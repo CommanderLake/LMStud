@@ -196,6 +196,8 @@ namespace LM_Stud.Tests{
 			using(var releaseChange = new ManualResetEventSlim()){
 				var legacySessions = 0;
 				var closedSessions = 0;
+				var extraLegacyTool = 0;
+				var failLegacyRefresh = 0;
 				var expireNext = 0;
 				var expiredCalls = 0;
 				var changed = 0;
@@ -228,12 +230,19 @@ namespace LM_Stud.Tests{
 							context.Response.StatusCode = 202;
 							break;
 						case "tools/list":
+							if(Interlocked.Exchange(ref failLegacyRefresh, 0) == 1){
+								context.Response.StatusCode = 503;
+								break;
+							}
 							var cursor = request["params"].GetString("cursor");
 							if(cursor == null)
 								Reply(context, RpcResult(request, Json.Object(Json.P("tools", Json.Array(McpTool("pages_echo"))), Json.P("nextCursor", "next"))));
 							else{
 								Assert.AreEqual("next", cursor);
-								Reply(context, RpcResult(request, Json.Object(Json.P("tools", Json.Array(McpTool("structured_error"))))));
+								var tail = Json.ArrayBuilder();
+								tail.Add(McpTool("structured_error"));
+								if(Volatile.Read(ref extraLegacyTool) != 0) tail.Add(McpTool("refreshed"));
+								Reply(context, RpcResult(request, Json.Object(Json.P("tools", tail.ToNode()))));
 							}
 							break;
 						case "tools/call":
@@ -297,13 +306,37 @@ namespace LM_Stud.Tests{
 					}
 				};
 				try{
+					SaveStdioSettingsThroughSlots();
 					AddMcpSlot(legacyName, legacy.Url);
-					OnForm(() => Assert.IsTrue(Control<TextBox>("textSlotsEditMcpUrl").Visible));
+					OnForm(() => {
+						Assert.IsTrue(Control<TextBox>("textSlotsEditMcpUrl").Visible);
+						Assert.IsTrue(Control<TextBox>("textSlotsEditMcpHeader").UseSystemPasswordChar);
+						Assert.IsFalse(Control<TextBox>("textSlotsEditMcpCommand").Visible);
+					});
 					allowConnection.Set();
-					WaitFor(() => McpTools(legacyName).Contains(failureTool), "both pages of legacy MCP tools");
+					WaitFor(() => VisibleMcpTools().Contains(failureTool) && Control<Button>("butRefreshMcpTools").Enabled, "both pages of legacy MCP tools in Slots");
+					OnForm(() => {
+						StringAssert.Contains(Control<Label>("labelMcpStatus").Text, legacyVersion);
+						var endpoint = Control<TextBox>("textSlotsEditMcpUrl");
+						endpoint.Text = legacy.Url + "/draft";
+						Assert.IsFalse(Control<Button>("butLoadSlot").Enabled);
+						Assert.IsFalse(Control<Button>("butRefreshMcpTools").Enabled);
+						endpoint.Text = legacy.Url;
+						Interlocked.Exchange(ref extraLegacyTool, 1);
+						Control<Button>("butRefreshMcpTools").PerformClick();
+					});
+					WaitFor(() => VisibleMcpTools().Contains("mcp_workflow_refreshed") && Control<Button>("butRefreshMcpTools").Enabled, "a manually refreshed tool list");
+					OnForm(() => {
+						Interlocked.Exchange(ref failLegacyRefresh, 1);
+						Control<Button>("butRefreshMcpTools").PerformClick();
+					});
+					WaitFor(() => Control<Label>("labelMcpStatus").Text.Contains("503") && VisibleMcpTools().Contains(failureTool), "an inline refresh error with the last tool list");
 					AddMcpSlot(modernName, modern.Url);
-					WaitFor(() => McpTools(modernName).Length == 1 && Volatile.Read(ref subscriptions) > 0, "stateless MCP tools and notifications");
-					var modernTool = OnForm(() => McpTools(modernName).Single());
+					WaitFor(() => VisibleMcpTools().Length == 1 && Control<Button>("butRefreshMcpTools").Enabled && Volatile.Read(ref subscriptions) > 0, "stateless MCP tools and notifications");
+					var modernTool = OnForm(() => {
+						StringAssert.Contains(Control<Label>("labelMcpStatus").Text, modernVersion);
+						return VisibleMcpTools().Single();
+					});
 					Assert.AreNotEqual(pagedTool, modernTool);
 
 					_upstream.Handle = context => {
@@ -337,10 +370,10 @@ namespace LM_Stud.Tests{
 					WaitForReply("Both MCP servers worked.");
 					Interlocked.Exchange(ref changed, 1);
 					releaseChange.Set();
-					WaitFor(() => McpTools(modernName).Length == 1 && McpTools(modernName)[0] != modernTool, "tool discovery after a change notification");
+					WaitFor(() => VisibleMcpTools().Length == 1 && VisibleMcpTools()[0] != modernTool, "tool discovery after a change notification");
 					var available = Tools.BuildApiToolsJson(Slot);
 					Assert.IsFalse(available.Contains("\"name\":\"" + modernTool + "\""));
-					StringAssert.Contains(available, OnForm(() => McpTools(modernName).Single()));
+					StringAssert.Contains(available, OnForm(() => VisibleMcpTools().Single()));
 
 					Interlocked.Exchange(ref expireNext, 1);
 					var retry = Tools.ExecuteToolCall(new APIClient.ToolCall("expired", failureTool, "{}"), Slot);
@@ -360,6 +393,39 @@ namespace LM_Stud.Tests{
 				}
 			}
 		}
+		private static void SaveStdioSettingsThroughSlots(){
+			const string name = "workflow-stdio";
+			const string startFolder = @"C:\Example Folder";
+			OnForm(() => {
+				Control<TabControl>("tabControlMain").SelectTab("tabPageModels");
+				Control<TabControl>("tabControlModelStuff").SelectTab("tabPageSlots");
+				var source = Control<ComboBox>("comboSlotsEditSource");
+				source.SelectedIndex = 0;
+				Assert.IsTrue(Control<TextBox>("textSlotsEditSystemPrompt").Visible);
+				source.SelectedIndex = 1;
+				Assert.IsTrue(Control<TextBox>("textSlotsEditApiSystemPrompt").Visible);
+				Assert.IsFalse(Control<TextBox>("textSlotsEditSystemPrompt").Visible);
+				source.SelectedIndex = 2;
+				var transport = Control<ComboBox>("comboSlotsEditMcpTransport");
+				transport.SelectedIndex = 1;
+				Control<TextBox>("textSlotsEditName").Text = name;
+				Assert.IsTrue(Control<TextBox>("textSlotsEditMcpCommand").Visible);
+				Assert.IsFalse(Control<TextBox>("textSlotsEditMcpUrl").Visible);
+				Control<TextBox>("textSlotsEditMcpCommand").Text = "example-server";
+				Control<TextBox>("textSlotsEditMcpDirectory").Text = startFolder;
+				Control<NumericUpDown>("numMcpTimeout").Value = 8123;
+				transport.SelectedIndex = 0;
+				transport.SelectedIndex = 1;
+				Control<CheckBox>("checkSlotsEditTool").Checked = false;
+				Control<Button>("butSlotsAdd").PerformClick();
+				Assert.AreEqual(startFolder, Control<TextBox>("textSlotsEditMcpDirectory").Text);
+				Assert.AreEqual(8123m, Control<NumericUpDown>("numMcpTimeout").Value);
+			});
+			var saved = Json.Parse(File.ReadAllText(Path.Combine(_profile, "ModelSlots.json")))["Slots"].Single(slot => slot.GetString("Name") == name);
+			Assert.AreEqual("example-server", saved.GetString("McpCommandLine"));
+			Assert.AreEqual(startFolder, saved.GetString("McpWorkingDirectory"));
+			Assert.AreEqual(8123, saved.GetInt("McpTimeoutMs"));
+		}
 		private static void AddMcpSlot(string name, string url){
 			OnForm(() => {
 				Control<TabControl>("tabControlMain").SelectTab("tabPageModels");
@@ -368,6 +434,7 @@ namespace LM_Stud.Tests{
 				Control<ComboBox>("comboSlotsEditSource").SelectedIndex = 2;
 				Control<ComboBox>("comboSlotsEditMcpTransport").SelectedIndex = 0;
 				Control<TextBox>("textSlotsEditMcpUrl").Text = url;
+				Control<CheckBox>("checkSlotsEditTool").Checked = true;
 				Control<Button>("butSlotsAdd").PerformClick();
 			});
 		}
@@ -379,10 +446,7 @@ namespace LM_Stud.Tests{
 			});
 			WaitFor(() => !McpServerManager.IsConnected(name) && Control<Button>("butLoadSlot").Enabled, "MCP disconnect");
 		}
-		private static string[] McpTools(string name){
-			return McpServerManager.GetStatuses().TryGetValue(name, out var status)
-				? status["tools"].Select(tool => tool.AsString()).ToArray() : Array.Empty<string>();
-		}
+		private static string[] VisibleMcpTools(){return Control<ListBox>("listMcpTools").Items.Cast<string>().ToArray();}
 		private static JsonNode RpcResult(JsonNode request, JsonNode result){return Json.Object(Json.P("jsonrpc", "2.0"), Json.P("id", request["id"]), Json.P("result", result));}
 		private static JsonNode McpNotification(string method, params JsonMember[] arguments){return Json.Object(Json.P("jsonrpc", "2.0"), Json.P("method", method), Json.P("params", Json.Object(arguments)));}
 		private static JsonNode McpToolCapability(bool changes){return Json.Object(Json.P("tools", Json.Object(Json.P("listChanged", changes))));}

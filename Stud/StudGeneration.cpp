@@ -7,6 +7,7 @@
 #include <condition_variable>
 #include <cstdlib>
 #include <cstring>
+#include <sampling.h>
 #include <thread>
 #include <utility>
 extern "C" void CloseCommandPrompt();
@@ -92,7 +93,7 @@ private:
 	Stud::StudModel* _model;
 	std::vector<common_chat_tool> _toolsSnapshot;
 	std::unordered_map<std::string, Stud::ToolHandlerFn> _handlersSnapshot;
-	common_chat_parser_params _syntaxSnapshot{};
+	Stud::StudChatSyntax _syntaxSnapshot{};
 	bool _restored = false;
 };
 static void NormalizeXmlToolBoolParameters(common_chat_input& response){
@@ -269,6 +270,50 @@ struct ApiUsage{
 	int output = 0;
 	bool lengthLimited = false;
 };
+class GenerationSampler{
+	const Stud::StudSession& session;
+	common_sampler_ptr constrained;
+	bool borrowed = false;
+public:
+	explicit GenerationSampler(const Stud::StudSession& session) : session(session){}
+	~GenerationSampler(){
+		if(borrowed) llama_sampler_chain_remove(common_sampler_get(constrained.get()), 0);
+	}
+	StudError Init(){
+		if(!session.lane.sampler) return StudError::CantCreateSampler;
+		const auto& syntax = session.syntax;
+		if(syntax.grammar.empty()) return StudError::Success;
+		try{
+			common_params_sampling params;
+			params.grammar = {COMMON_GRAMMAR_TYPE_TOOL_CALLS, syntax.grammar};
+			params.grammar_lazy = syntax.grammarLazy;
+			params.generation_prompt = syntax.generation_prompt.text;
+			params.samplers.clear();
+			common_sampling_add_preserved_tokens(params, session.vocab, syntax.preservedTokens);
+			common_sampling_add_grammar_triggers(params, session.vocab, syntax.grammarTriggers);
+			if(!syntax.thinkingStart.empty() && !syntax.thinkingEnds.empty()){
+				params.reasoning_budget_start = common_tokenize(session.vocab, syntax.thinkingStart, false, true);
+				for(const auto& end : syntax.thinkingEnds) params.reasoning_budget_end.push_back(common_tokenize(session.vocab, end, false, true));
+			}
+			constrained.reset(common_sampler_init(llama_get_model(session.ctx), params));
+			if(!constrained) return StudError::CantCreateSampler;
+			auto* chain = common_sampler_get(constrained.get());
+			while(llama_sampler_chain_n(chain) > 0) llama_sampler_free(llama_sampler_chain_remove(chain, 0));
+			llama_sampler_chain_add(chain, session.lane.sampler);
+			borrowed = true;
+		} catch(const std::exception& e){
+			Stud::Internal::LastErrorMessage() = e.what();
+			return StudError::CantCreateSampler;
+		}
+		return StudError::Success;
+	}
+	llama_token Sample(const int index){
+		if(!constrained) return llama_sampler_sample(session.lane.sampler, session.ctx, index);
+		const auto token = common_sampler_sample(constrained.get(), session.ctx, index);
+		if(token != LLAMA_TOKEN_NULL) common_sampler_accept(constrained.get(), token, true);
+		return token;
+	}
+};
 static StudError Generate(const char* slotName, const std::vector<PromptMessage>& messages, const int predictionCount, const bool callback, common_chat_msg& outputMessage, const bool emitFinalCallback = true, std::string* toolParseError = nullptr, ApiUsage* usage = nullptr){
 	if(toolParseError) toolParseError->clear();
 	const auto preparationStart = Clock::now();
@@ -282,7 +327,9 @@ static StudError Generate(const char* slotName, const std::vector<PromptMessage>
 	const auto promptError = DecodePromptMessages(slotName, messages, outputMessage);
 	if(promptError != StudError::Success) return promptError;
 	const size_t cacheStart = lane.cachedTokens.size();
-	const bool toolsEnabled = !session.tools.empty();
+	GenerationSampler sampler(session);
+	const auto samplerError = sampler.Init();
+	if(samplerError != StudError::Success) return RollbackGenerate(slotName, chatStart, messages.size(), cacheStart, outputMessage, samplerError);
 	common_chat_input response;
 	common_chat_msg message;
 	double firstTokenTime = 0.0;
@@ -305,7 +352,7 @@ static StudError Generate(const char* slotName, const std::vector<PromptMessage>
 		if(pendingError != StudError::Success) return failWith(pendingError);
 		const int positionStart = static_cast<int>(lane.cachedTokens.size());
 		if(positionStart + 1 > static_cast<int>(llama_n_ctx(session.ctx))) return failWith(StudError::ConvTooLong);
-		const llama_token sampledToken = nextSample == LLAMA_TOKEN_NULL ? llama_sampler_sample(lane.sampler, session.ctx, -1) : std::exchange(nextSample, LLAMA_TOKEN_NULL);
+		const llama_token sampledToken = nextSample == LLAMA_TOKEN_NULL ? sampler.Sample(-1) : std::exchange(nextSample, LLAMA_TOKEN_NULL);
 		if(sampledToken == LLAMA_TOKEN_NULL) return failWith(StudError::LlamaDecodeError);
 		const bool sampledEndOfGeneration = llama_vocab_is_eog(session.vocab, sampledToken);
 		draft.clear();
@@ -335,7 +382,7 @@ static StudError Generate(const char* slotName, const std::vector<PromptMessage>
 		size_t acceptedCount = 1;
 		if(!draft.empty()){
 			for(size_t draftIndex = 0; draftIndex < draft.size(); ++draftIndex){
-				const auto targetToken = llama_sampler_sample(lane.sampler, session.ctx, static_cast<int32_t>(draftIndex));
+				const auto targetToken = sampler.Sample(static_cast<int32_t>(draftIndex));
 				if(targetToken == LLAMA_TOKEN_NULL) return failWith(StudError::LlamaDecodeError);
 				if(targetToken != draft[draftIndex]){
 					nextSample = targetToken;
@@ -364,7 +411,7 @@ static StudError Generate(const char* slotName, const std::vector<PromptMessage>
 	postProcessor.Close();
 	if(postProcessor.Error() != StudError::Success) return RollbackGenerate(slotName, chatStart, messages.size(), cacheStart, outputMessage, postProcessor.Error());
 	try{
-		message = ParseGeneratedMessage(response, session.syntax, false, toolsEnabled, toolParseError);
+		message = ParseGeneratedMessage(response, session.syntax, false, !session.tools.empty(), toolParseError);
 		Stud::Internal::EnsureToolCallIds(message);
 	} catch(const std::exception& e){
 		Stud::Internal::LastErrorMessage() = e.what();

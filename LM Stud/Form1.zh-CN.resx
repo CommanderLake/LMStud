@@ -353,7 +353,7 @@
     <value />
   </data>
   <data name="checkSlotsEditLocalOverride.Location" type="System.Drawing.Point, System.Drawing">
-    <value>261, 157</value>
+    <value>264, 83</value>
   </data>
   <data name="checkSlotsEditLocalOverride.Size" type="System.Drawing.Size, System.Drawing">
     <value>110, 17</value>
@@ -380,9 +380,6 @@
     <value>本地模型：</value>
   </data>
   <data name="label44.ToolTip" xml:space="preserve">
-    <value />
-  </data>
-  <data name="panelSlotsEditLocal.ToolTip" xml:space="preserve">
     <value />
   </data>
   <data name="textSlotsEditApiUrl.ToolTip" xml:space="preserve">
@@ -467,7 +464,7 @@
     <value />
   </data>
   <data name="checkSlotsEditStore.Location" type="System.Drawing.Point, System.Drawing">
-    <value>330, 232</value>
+    <value>324, 186</value>
   </data>
   <data name="checkSlotsEditStore.Size" type="System.Drawing.Size, System.Drawing">
     <value>50, 17</value>
@@ -493,37 +490,31 @@
   <data name="textSlotsEditApiToolName.ToolTip" xml:space="preserve">
     <value>启用此 API 槽作为工具时，向模型公开的函数名称。</value>
   </data>
-  <data name="panelSlotsEditApi.ToolTip" xml:space="preserve">
-    <value />
-  </data>
   <data name="textSlotsEditMcpHeader.ToolTip" xml:space="preserve">
-    <value>MCP 服务器的请求标头。</value>
+    <value>可选的 Bearer 令牌，或格式为“名称: 值”的请求标头。</value>
   </data>
   <data name="label45.Text" xml:space="preserve">
-    <value>API URL：</value>
+    <value>认证标头：</value>
   </data>
   <data name="label45.ToolTip" xml:space="preserve">
     <value />
   </data>
   <data name="textSlotsEditMcpUrl.ToolTip" xml:space="preserve">
-    <value>MCP 服务器的 URL。</value>
+    <value>输入 MCP 的 HTTP 或 HTTPS 端点，包含路径。</value>
   </data>
   <data name="label41.Text" xml:space="preserve">
-    <value>URL：</value>
+    <value>端点 URL：</value>
   </data>
   <data name="label41.ToolTip" xml:space="preserve">
     <value />
   </data>
   <data name="comboSlotsEditMcpTransport.ToolTip" xml:space="preserve">
-    <value>MCP 传输方式。</value>
+    <value>选择 HTTP 端点或启动本地服务器命令。</value>
   </data>
   <data name="label40.Text" xml:space="preserve">
     <value>传输：</value>
   </data>
   <data name="label40.ToolTip" xml:space="preserve">
-    <value />
-  </data>
-  <data name="panelSlotsEditMcp.ToolTip" xml:space="preserve">
     <value />
   </data>
   <data name="butSlotsEditUseSelectedModel.Text" xml:space="preserve">
@@ -551,7 +542,7 @@
     <value>本地</value>
   </data>
   <data name="comboSlotsEditSource.ToolTip" xml:space="preserve">
-    <value>选择此槽指向本地 GGUF 模型还是 API 模型。</value>
+    <value>选择本地模型、API 模型或 MCP 服务器。</value>
   </data>
   <data name="butSlotsAdd.Text" xml:space="preserve">
     <value>新增</value>
@@ -566,7 +557,7 @@
     <value />
   </data>
   <data name="textSlotsEditSystemPrompt.ToolTip" xml:space="preserve">
-    <value>此槽被直接调用或作为工具调用时使用的可选系统指令。</value>
+    <value>当前生效的系统提示词。勾选覆盖选项后可为此槽位编辑提示词。</value>
   </data>
   <data name="label43.Text" xml:space="preserve">
     <value>来源：</value>
@@ -1441,5 +1432,62 @@
   </data>
   <data name="$this.ToolTip" xml:space="preserve">
     <value />
+  </data>
+  <data name="labelMcpStatus.Text" xml:space="preserve">
+    <value>未连接</value>
+  </data>
+  <data name="pageSlotLocal.Text" xml:space="preserve">
+    <value>本地</value>
+  </data>
+  <data name="pageMcpHttp.Text" xml:space="preserve">
+    <value>流式 HTTP</value>
+  </data>
+  <data name="pageMcpStdio.Text" xml:space="preserve">
+    <value>标准输入/输出 (stdio)</value>
+  </data>
+  <data name="comboSlotsEditMcpTransport.Items" xml:space="preserve">
+    <value>流式 HTTP</value>
+  </data>
+  <data name="comboSlotsEditMcpTransport.Items1" xml:space="preserve">
+    <value>标准输入/输出 (stdio)</value>
+  </data>
+  <data name="labelMcpCommand.Text" xml:space="preserve">
+    <value>命令：</value>
+  </data>
+  <data name="textSlotsEditMcpCommand.ToolTip" xml:space="preserve">
+    <value>输入可执行文件及其参数。包含空格的路径需加引号。</value>
+  </data>
+  <data name="labelMcpDirectory.Text" xml:space="preserve">
+    <value>启动目录：</value>
+  </data>
+  <data name="textSlotsEditMcpDirectory.ToolTip" xml:space="preserve">
+    <value>本地服务器命令的可选工作目录。</value>
+  </data>
+  <data name="labelMcpTimeout.Text" xml:space="preserve">
+    <value>超时（毫秒）：</value>
+  </data>
+  <data name="numMcpTimeout.ToolTip" xml:space="preserve">
+    <value>等待 MCP 请求完成的时间（毫秒）。</value>
+  </data>
+  <data name="labelMcpTools.Text" xml:space="preserve">
+    <value>工具名称：</value>
+  </data>
+  <data name="listMcpTools.AccessibleName" xml:space="preserve">
+    <value>MCP 工具名称</value>
+  </data>
+  <data name="listMcpTools.ToolTip" xml:space="preserve">
+    <value>模型调用此服务器工具时使用的名称。</value>
+  </data>
+  <data name="butRefreshMcpTools.Text" xml:space="preserve">
+    <value>刷新工具</value>
+  </data>
+  <data name="butRefreshMcpTools.ToolTip" xml:space="preserve">
+    <value>从当前服务器重新加载工具列表。</value>
+  </data>
+  <data name="labelApiSystemPrompt.Text" xml:space="preserve">
+    <value>系统提示词：</value>
+  </data>
+  <data name="textSlotsEditApiSystemPrompt.ToolTip" xml:space="preserve">
+    <value>发送给此 API 模型的系统指令。</value>
   </data>
 </root>

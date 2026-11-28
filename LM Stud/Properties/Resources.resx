@@ -646,4 +646,25 @@ state is null</value>
 <data name="Downloaded_GGUF_Parts" xml:space="preserve">
 	<value>Downloaded all {0} GGUF shards to “{1}”.</value>
 </data>
+  <data name="McpConnecting" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="McpDisconnecting" xml:space="preserve">
+    <value>Disconnecting…</value>
+  </data>
+  <data name="McpRefreshingTools" xml:space="preserve">
+    <value>Refreshing tools…</value>
+  </data>
+  <data name="McpConnectionError" xml:space="preserve">
+    <value>Connection error</value>
+  </data>
+  <data name="McpConnectedSummary" xml:space="preserve">
+    <value>Connected · {0} · Tools: {1}</value>
+  </data>
+  <data name="McpSaveToConnect" xml:space="preserve">
+    <value>Add the slot to connect.</value>
+  </data>
+  <data name="McpSaveChanges" xml:space="preserve">
+    <value>Save the slot to use these settings.</value>
+  </data>
 </root>

@@ -1550,5 +1550,46 @@ namespace LMStud.Properties {
                 return ResourceManager.GetString("VAD_model_not_found__use_Basic_VAD_", resourceCulture);
             }
         }
+        internal static string McpConnectedSummary {
+            get {
+                return ResourceManager.GetString("McpConnectedSummary", resourceCulture);
+            }
+        }
+
+        internal static string McpConnecting {
+            get {
+                return ResourceManager.GetString("McpConnecting", resourceCulture);
+            }
+        }
+
+        internal static string McpConnectionError {
+            get {
+                return ResourceManager.GetString("McpConnectionError", resourceCulture);
+            }
+        }
+
+        internal static string McpDisconnecting {
+            get {
+                return ResourceManager.GetString("McpDisconnecting", resourceCulture);
+            }
+        }
+
+        internal static string McpRefreshingTools {
+            get {
+                return ResourceManager.GetString("McpRefreshingTools", resourceCulture);
+            }
+        }
+
+        internal static string McpSaveChanges {
+            get {
+                return ResourceManager.GetString("McpSaveChanges", resourceCulture);
+            }
+        }
+
+        internal static string McpSaveToConnect {
+            get {
+                return ResourceManager.GetString("McpSaveToConnect", resourceCulture);
+            }
+        }
     }
 }

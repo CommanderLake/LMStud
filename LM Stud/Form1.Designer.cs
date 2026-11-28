@@ -38,6 +38,7 @@ namespace LMStud
 			this.components = new System.ComponentModel.Container();
 			System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form1));
 			this.splitContainer1 = new System.Windows.Forms.SplitContainer();
+			this.panelChat = new LMStud.MyFlowLayoutPanel();
 			this.textInput = new System.Windows.Forms.TextBox();
 			this.splitContainer2 = new System.Windows.Forms.SplitContainer();
 			this.checkLoadAuto = new System.Windows.Forms.CheckBox();
@@ -83,13 +84,18 @@ namespace LMStud
 			this.butLoadSlot = new System.Windows.Forms.Button();
 			this.butUnloadSlot = new System.Windows.Forms.Button();
 			this.groupBoxSlotConfig = new System.Windows.Forms.GroupBox();
-			this.panelSlotsEditLocal = new System.Windows.Forms.Panel();
-			this.checkSlotsEditLocalOverride = new System.Windows.Forms.CheckBox();
-			this.label54 = new System.Windows.Forms.Label();
-			this.textSlotsEditLocalToolName = new System.Windows.Forms.TextBox();
+			this.comboTabSlotSources = new LMStud.ComboTabControl();
+			this.comboSlotsEditSource = new System.Windows.Forms.ComboBox();
+			this.pageSlotLocal = new LMStud.ComboTabPage();
 			this.comboSlotsEditLocalModel = new System.Windows.Forms.ComboBox();
 			this.label44 = new System.Windows.Forms.Label();
-			this.panelSlotsEditApi = new System.Windows.Forms.Panel();
+			this.butSlotsEditUseSelectedModel = new System.Windows.Forms.Button();
+			this.textSlotsEditLocalToolName = new System.Windows.Forms.TextBox();
+			this.label54 = new System.Windows.Forms.Label();
+			this.checkSlotsEditLocalOverride = new System.Windows.Forms.CheckBox();
+			this.textSlotsEditSystemPrompt = new System.Windows.Forms.TextBox();
+			this.label48 = new System.Windows.Forms.Label();
+			this.pageSlotApi = new LMStud.ComboTabPage();
 			this.textSlotsEditApiUrl = new System.Windows.Forms.TextBox();
 			this.label53 = new System.Windows.Forms.Label();
 			this.label52 = new System.Windows.Forms.Label();
@@ -105,21 +111,32 @@ namespace LMStud
 			this.labelSlotsEditApiMode = new System.Windows.Forms.Label();
 			this.comboSlotsEditApiMode = new System.Windows.Forms.ComboBox();
 			this.textSlotsEditApiToolName = new System.Windows.Forms.TextBox();
-			this.panelSlotsEditMcp = new System.Windows.Forms.Panel();
-			this.textSlotsEditMcpHeader = new System.Windows.Forms.TextBox();
-			this.label45 = new System.Windows.Forms.Label();
-			this.textSlotsEditMcpUrl = new System.Windows.Forms.TextBox();
-			this.label41 = new System.Windows.Forms.Label();
+			this.textSlotsEditApiSystemPrompt = new System.Windows.Forms.TextBox();
+			this.labelApiSystemPrompt = new System.Windows.Forms.Label();
+			this.pageSlotMcp = new LMStud.ComboTabPage();
 			this.comboSlotsEditMcpTransport = new System.Windows.Forms.ComboBox();
 			this.label40 = new System.Windows.Forms.Label();
-			this.butSlotsEditUseSelectedModel = new System.Windows.Forms.Button();
+			this.comboTabMcpTransport = new LMStud.ComboTabControl();
+			this.pageMcpHttp = new LMStud.ComboTabPage();
+			this.textSlotsEditMcpUrl = new System.Windows.Forms.TextBox();
+			this.label41 = new System.Windows.Forms.Label();
+			this.textSlotsEditMcpHeader = new System.Windows.Forms.TextBox();
+			this.label45 = new System.Windows.Forms.Label();
+			this.pageMcpStdio = new LMStud.ComboTabPage();
+			this.textSlotsEditMcpCommand = new System.Windows.Forms.TextBox();
+			this.labelMcpCommand = new System.Windows.Forms.Label();
+			this.textSlotsEditMcpDirectory = new System.Windows.Forms.TextBox();
+			this.labelMcpDirectory = new System.Windows.Forms.Label();
+			this.numMcpTimeout = new System.Windows.Forms.NumericUpDown();
+			this.labelMcpTimeout = new System.Windows.Forms.Label();
+			this.labelMcpStatus = new System.Windows.Forms.Label();
+			this.butRefreshMcpTools = new System.Windows.Forms.Button();
+			this.listMcpTools = new System.Windows.Forms.ListBox();
+			this.labelMcpTools = new System.Windows.Forms.Label();
 			this.label50 = new System.Windows.Forms.Label();
 			this.textSlotsEditName = new System.Windows.Forms.TextBox();
 			this.butSlotsSave = new System.Windows.Forms.Button();
-			this.comboSlotsEditSource = new System.Windows.Forms.ComboBox();
 			this.butSlotsAdd = new System.Windows.Forms.Button();
-			this.label48 = new System.Windows.Forms.Label();
-			this.textSlotsEditSystemPrompt = new System.Windows.Forms.TextBox();
 			this.label43 = new System.Windows.Forms.Label();
 			this.checkSlotsEditChat = new System.Windows.Forms.CheckBox();
 			this.label42 = new System.Windows.Forms.Label();
@@ -281,11 +298,6 @@ namespace LMStud
 			this.saveFileDialog1 = new System.Windows.Forms.SaveFileDialog();
 			this.openChatDialog = new System.Windows.Forms.OpenFileDialog();
 			this.saveChatDialog = new System.Windows.Forms.SaveFileDialog();
-			this.panelChat = new LMStud.MyFlowLayoutPanel();
-			this.comboTabControl1 = new LMStud.ComboTabControl();
-			this.comboTabPage1 = new LMStud.ComboTabPage();
-			this.comboTabPage2 = new LMStud.ComboTabPage();
-			this.comboTabPage3 = new LMStud.ComboTabPage();
 			((System.ComponentModel.ISupportInitialize)(this.splitContainer1)).BeginInit();
 			this.splitContainer1.Panel1.SuspendLayout();
 			this.splitContainer1.Panel2.SuspendLayout();
@@ -308,9 +320,14 @@ namespace LMStud
 			this.tabPageMetadata.SuspendLayout();
 			this.tabPageSlots.SuspendLayout();
 			this.groupBoxSlotConfig.SuspendLayout();
-			this.panelSlotsEditLocal.SuspendLayout();
-			this.panelSlotsEditApi.SuspendLayout();
-			this.panelSlotsEditMcp.SuspendLayout();
+			((System.ComponentModel.ISupportInitialize)(this.comboTabSlotSources)).BeginInit();
+			this.pageSlotLocal.SuspendLayout();
+			this.pageSlotApi.SuspendLayout();
+			this.pageSlotMcp.SuspendLayout();
+			((System.ComponentModel.ISupportInitialize)(this.comboTabMcpTransport)).BeginInit();
+			this.pageMcpHttp.SuspendLayout();
+			this.pageMcpStdio.SuspendLayout();
+			((System.ComponentModel.ISupportInitialize)(this.numMcpTimeout)).BeginInit();
 			((System.ComponentModel.ISupportInitialize)(this.splitContainer3)).BeginInit();
 			this.splitContainer3.Panel1.SuspendLayout();
 			this.splitContainer3.Panel2.SuspendLayout();
@@ -355,10 +372,6 @@ namespace LMStud
 			this.tabPageHuggingFace.SuspendLayout();
 			this.statusStrip1.SuspendLayout();
 			this.menuStrip1.SuspendLayout();
-			((System.ComponentModel.ISupportInitialize)(this.comboTabControl1)).BeginInit();
-			this.comboTabPage1.SuspendLayout();
-			this.comboTabPage2.SuspendLayout();
-			this.comboTabPage3.SuspendLayout();
 			this.SuspendLayout();
 			// 
 			// splitContainer1
@@ -375,6 +388,14 @@ namespace LMStud
 			// splitContainer1.Panel2
 			// 
 			this.splitContainer1.Panel2.Controls.Add(this.textInput);
+			// 
+			// panelChat
+			// 
+			resources.ApplyResources(this.panelChat, "panelChat");
+			this.panelChat.BorderStyle = System.Windows.Forms.BorderStyle.Fixed3D;
+			this.panelChat.CausesValidation = false;
+			this.panelChat.Name = "panelChat";
+			this.panelChat.Layout += new System.Windows.Forms.LayoutEventHandler(this.PanelChat_Layout);
 			// 
 			// textInput
 			// 
@@ -791,15 +812,12 @@ namespace LMStud
 			// groupBoxSlotConfig
 			// 
 			resources.ApplyResources(this.groupBoxSlotConfig, "groupBoxSlotConfig");
-			this.groupBoxSlotConfig.Controls.Add(this.comboTabControl1);
-			this.groupBoxSlotConfig.Controls.Add(this.butSlotsEditUseSelectedModel);
+			this.groupBoxSlotConfig.Controls.Add(this.comboTabSlotSources);
 			this.groupBoxSlotConfig.Controls.Add(this.label50);
 			this.groupBoxSlotConfig.Controls.Add(this.textSlotsEditName);
 			this.groupBoxSlotConfig.Controls.Add(this.butSlotsSave);
 			this.groupBoxSlotConfig.Controls.Add(this.comboSlotsEditSource);
 			this.groupBoxSlotConfig.Controls.Add(this.butSlotsAdd);
-			this.groupBoxSlotConfig.Controls.Add(this.label48);
-			this.groupBoxSlotConfig.Controls.Add(this.textSlotsEditSystemPrompt);
 			this.groupBoxSlotConfig.Controls.Add(this.label43);
 			this.groupBoxSlotConfig.Controls.Add(this.checkSlotsEditChat);
 			this.groupBoxSlotConfig.Controls.Add(this.label42);
@@ -810,34 +828,43 @@ namespace LMStud
 			this.groupBoxSlotConfig.TabStop = false;
 			this.toolTip1.SetToolTip(this.groupBoxSlotConfig, resources.GetString("groupBoxSlotConfig.ToolTip"));
 			// 
-			// panelSlotsEditLocal
+			// comboTabSlotSources
 			// 
-			this.panelSlotsEditLocal.Controls.Add(this.checkSlotsEditLocalOverride);
-			this.panelSlotsEditLocal.Controls.Add(this.label54);
-			this.panelSlotsEditLocal.Controls.Add(this.textSlotsEditLocalToolName);
-			this.panelSlotsEditLocal.Controls.Add(this.comboSlotsEditLocalModel);
-			this.panelSlotsEditLocal.Controls.Add(this.label44);
-			resources.ApplyResources(this.panelSlotsEditLocal, "panelSlotsEditLocal");
-			this.panelSlotsEditLocal.Name = "panelSlotsEditLocal";
+			resources.ApplyResources(this.comboTabSlotSources, "comboTabSlotSources");
+			this.comboTabSlotSources.Name = "comboTabSlotSources";
+			this.comboTabSlotSources.SelectedIndex = 2;
+			this.comboTabSlotSources.Selector = this.comboSlotsEditSource;
+			this.comboTabSlotSources.TabPages.AddRange(new LMStud.ComboTabPage[] {
+            this.pageSlotLocal,
+            this.pageSlotApi,
+            this.pageSlotMcp});
+			this.comboTabSlotSources.TabStop = false;
 			// 
-			// checkSlotsEditLocalOverride
+			// comboSlotsEditSource
 			// 
-			resources.ApplyResources(this.checkSlotsEditLocalOverride, "checkSlotsEditLocalOverride");
-			this.checkSlotsEditLocalOverride.Name = "checkSlotsEditLocalOverride";
-			this.toolTip1.SetToolTip(this.checkSlotsEditLocalOverride, resources.GetString("checkSlotsEditLocalOverride.ToolTip"));
-			this.checkSlotsEditLocalOverride.UseVisualStyleBackColor = true;
-			this.checkSlotsEditLocalOverride.CheckedChanged += new System.EventHandler(this.CheckSlotsEditLocalOverride_CheckedChanged);
+			resources.ApplyResources(this.comboSlotsEditSource, "comboSlotsEditSource");
+			this.comboSlotsEditSource.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+			this.comboSlotsEditSource.FormattingEnabled = true;
+			this.comboSlotsEditSource.Items.AddRange(new object[] {
+            resources.GetString("comboSlotsEditSource.Items"),
+            resources.GetString("comboSlotsEditSource.Items1"),
+            resources.GetString("comboSlotsEditSource.Items2")});
+			this.comboSlotsEditSource.Name = "comboSlotsEditSource";
+			this.toolTip1.SetToolTip(this.comboSlotsEditSource, resources.GetString("comboSlotsEditSource.ToolTip"));
+			this.comboSlotsEditSource.SelectedIndexChanged += new System.EventHandler(this.ComboSlotsEditSource_SelectedIndexChanged);
 			// 
-			// label54
+			// pageSlotLocal
 			// 
-			resources.ApplyResources(this.label54, "label54");
-			this.label54.Name = "label54";
-			// 
-			// textSlotsEditLocalToolName
-			// 
-			resources.ApplyResources(this.textSlotsEditLocalToolName, "textSlotsEditLocalToolName");
-			this.textSlotsEditLocalToolName.Name = "textSlotsEditLocalToolName";
-			this.toolTip1.SetToolTip(this.textSlotsEditLocalToolName, resources.GetString("textSlotsEditLocalToolName.ToolTip"));
+			this.pageSlotLocal.Controls.Add(this.comboSlotsEditLocalModel);
+			this.pageSlotLocal.Controls.Add(this.label44);
+			this.pageSlotLocal.Controls.Add(this.butSlotsEditUseSelectedModel);
+			this.pageSlotLocal.Controls.Add(this.textSlotsEditLocalToolName);
+			this.pageSlotLocal.Controls.Add(this.label54);
+			this.pageSlotLocal.Controls.Add(this.checkSlotsEditLocalOverride);
+			this.pageSlotLocal.Controls.Add(this.textSlotsEditSystemPrompt);
+			this.pageSlotLocal.Controls.Add(this.label48);
+			resources.ApplyResources(this.pageSlotLocal, "pageSlotLocal");
+			this.pageSlotLocal.Name = "pageSlotLocal";
 			// 
 			// comboSlotsEditLocalModel
 			// 
@@ -853,25 +880,65 @@ namespace LMStud
 			resources.ApplyResources(this.label44, "label44");
 			this.label44.Name = "label44";
 			// 
-			// panelSlotsEditApi
+			// butSlotsEditUseSelectedModel
 			// 
-			this.panelSlotsEditApi.Controls.Add(this.textSlotsEditApiUrl);
-			this.panelSlotsEditApi.Controls.Add(this.label53);
-			this.panelSlotsEditApi.Controls.Add(this.label52);
-			this.panelSlotsEditApi.Controls.Add(this.textSlotsEditApiKey);
-			this.panelSlotsEditApi.Controls.Add(this.label51);
-			this.panelSlotsEditApi.Controls.Add(this.comboSlotsEditApiModel);
-			this.panelSlotsEditApi.Controls.Add(this.comboSlotEditReasonSummary);
-			this.panelSlotsEditApi.Controls.Add(this.label46);
-			this.panelSlotsEditApi.Controls.Add(this.label49);
-			this.panelSlotsEditApi.Controls.Add(this.comboSlotEditReasonEffort);
-			this.panelSlotsEditApi.Controls.Add(this.label47);
-			this.panelSlotsEditApi.Controls.Add(this.checkSlotsEditStore);
-			this.panelSlotsEditApi.Controls.Add(this.labelSlotsEditApiMode);
-			this.panelSlotsEditApi.Controls.Add(this.comboSlotsEditApiMode);
-			this.panelSlotsEditApi.Controls.Add(this.textSlotsEditApiToolName);
-			resources.ApplyResources(this.panelSlotsEditApi, "panelSlotsEditApi");
-			this.panelSlotsEditApi.Name = "panelSlotsEditApi";
+			resources.ApplyResources(this.butSlotsEditUseSelectedModel, "butSlotsEditUseSelectedModel");
+			this.butSlotsEditUseSelectedModel.Name = "butSlotsEditUseSelectedModel";
+			this.toolTip1.SetToolTip(this.butSlotsEditUseSelectedModel, resources.GetString("butSlotsEditUseSelectedModel.ToolTip"));
+			this.butSlotsEditUseSelectedModel.UseVisualStyleBackColor = true;
+			this.butSlotsEditUseSelectedModel.Click += new System.EventHandler(this.ButSlotsEditUseSelectedModel_Click);
+			// 
+			// textSlotsEditLocalToolName
+			// 
+			resources.ApplyResources(this.textSlotsEditLocalToolName, "textSlotsEditLocalToolName");
+			this.textSlotsEditLocalToolName.Name = "textSlotsEditLocalToolName";
+			this.toolTip1.SetToolTip(this.textSlotsEditLocalToolName, resources.GetString("textSlotsEditLocalToolName.ToolTip"));
+			// 
+			// label54
+			// 
+			resources.ApplyResources(this.label54, "label54");
+			this.label54.Name = "label54";
+			// 
+			// checkSlotsEditLocalOverride
+			// 
+			resources.ApplyResources(this.checkSlotsEditLocalOverride, "checkSlotsEditLocalOverride");
+			this.checkSlotsEditLocalOverride.Name = "checkSlotsEditLocalOverride";
+			this.toolTip1.SetToolTip(this.checkSlotsEditLocalOverride, resources.GetString("checkSlotsEditLocalOverride.ToolTip"));
+			this.checkSlotsEditLocalOverride.UseVisualStyleBackColor = true;
+			this.checkSlotsEditLocalOverride.CheckedChanged += new System.EventHandler(this.CheckSlotsEditLocalOverride_CheckedChanged);
+			// 
+			// textSlotsEditSystemPrompt
+			// 
+			resources.ApplyResources(this.textSlotsEditSystemPrompt, "textSlotsEditSystemPrompt");
+			this.textSlotsEditSystemPrompt.Name = "textSlotsEditSystemPrompt";
+			this.toolTip1.SetToolTip(this.textSlotsEditSystemPrompt, resources.GetString("textSlotsEditSystemPrompt.ToolTip"));
+			// 
+			// label48
+			// 
+			resources.ApplyResources(this.label48, "label48");
+			this.label48.Name = "label48";
+			// 
+			// pageSlotApi
+			// 
+			this.pageSlotApi.Controls.Add(this.textSlotsEditApiUrl);
+			this.pageSlotApi.Controls.Add(this.label53);
+			this.pageSlotApi.Controls.Add(this.label52);
+			this.pageSlotApi.Controls.Add(this.textSlotsEditApiKey);
+			this.pageSlotApi.Controls.Add(this.label51);
+			this.pageSlotApi.Controls.Add(this.comboSlotsEditApiModel);
+			this.pageSlotApi.Controls.Add(this.comboSlotEditReasonSummary);
+			this.pageSlotApi.Controls.Add(this.label46);
+			this.pageSlotApi.Controls.Add(this.label49);
+			this.pageSlotApi.Controls.Add(this.comboSlotEditReasonEffort);
+			this.pageSlotApi.Controls.Add(this.label47);
+			this.pageSlotApi.Controls.Add(this.checkSlotsEditStore);
+			this.pageSlotApi.Controls.Add(this.labelSlotsEditApiMode);
+			this.pageSlotApi.Controls.Add(this.comboSlotsEditApiMode);
+			this.pageSlotApi.Controls.Add(this.textSlotsEditApiToolName);
+			this.pageSlotApi.Controls.Add(this.textSlotsEditApiSystemPrompt);
+			this.pageSlotApi.Controls.Add(this.labelApiSystemPrompt);
+			resources.ApplyResources(this.pageSlotApi, "pageSlotApi");
+			this.pageSlotApi.Name = "pageSlotApi";
 			// 
 			// textSlotsEditApiUrl
 			// 
@@ -980,38 +1047,30 @@ namespace LMStud
 			this.textSlotsEditApiToolName.Name = "textSlotsEditApiToolName";
 			this.toolTip1.SetToolTip(this.textSlotsEditApiToolName, resources.GetString("textSlotsEditApiToolName.ToolTip"));
 			// 
-			// panelSlotsEditMcp
+			// textSlotsEditApiSystemPrompt
 			// 
-			this.panelSlotsEditMcp.Controls.Add(this.textSlotsEditMcpHeader);
-			this.panelSlotsEditMcp.Controls.Add(this.label45);
-			this.panelSlotsEditMcp.Controls.Add(this.textSlotsEditMcpUrl);
-			this.panelSlotsEditMcp.Controls.Add(this.label41);
-			this.panelSlotsEditMcp.Controls.Add(this.comboSlotsEditMcpTransport);
-			this.panelSlotsEditMcp.Controls.Add(this.label40);
-			resources.ApplyResources(this.panelSlotsEditMcp, "panelSlotsEditMcp");
-			this.panelSlotsEditMcp.Name = "panelSlotsEditMcp";
+			resources.ApplyResources(this.textSlotsEditApiSystemPrompt, "textSlotsEditApiSystemPrompt");
+			this.textSlotsEditApiSystemPrompt.Name = "textSlotsEditApiSystemPrompt";
+			this.toolTip1.SetToolTip(this.textSlotsEditApiSystemPrompt, resources.GetString("textSlotsEditApiSystemPrompt.ToolTip"));
 			// 
-			// textSlotsEditMcpHeader
+			// labelApiSystemPrompt
 			// 
-			resources.ApplyResources(this.textSlotsEditMcpHeader, "textSlotsEditMcpHeader");
-			this.textSlotsEditMcpHeader.Name = "textSlotsEditMcpHeader";
-			this.toolTip1.SetToolTip(this.textSlotsEditMcpHeader, resources.GetString("textSlotsEditMcpHeader.ToolTip"));
+			resources.ApplyResources(this.labelApiSystemPrompt, "labelApiSystemPrompt");
+			this.labelApiSystemPrompt.Name = "labelApiSystemPrompt";
 			// 
-			// label45
+			// pageSlotMcp
 			// 
-			resources.ApplyResources(this.label45, "label45");
-			this.label45.Name = "label45";
-			// 
-			// textSlotsEditMcpUrl
-			// 
-			resources.ApplyResources(this.textSlotsEditMcpUrl, "textSlotsEditMcpUrl");
-			this.textSlotsEditMcpUrl.Name = "textSlotsEditMcpUrl";
-			this.toolTip1.SetToolTip(this.textSlotsEditMcpUrl, resources.GetString("textSlotsEditMcpUrl.ToolTip"));
-			// 
-			// label41
-			// 
-			resources.ApplyResources(this.label41, "label41");
-			this.label41.Name = "label41";
+			this.pageSlotMcp.Controls.Add(this.comboSlotsEditMcpTransport);
+			this.pageSlotMcp.Controls.Add(this.label40);
+			this.pageSlotMcp.Controls.Add(this.comboTabMcpTransport);
+			this.pageSlotMcp.Controls.Add(this.numMcpTimeout);
+			this.pageSlotMcp.Controls.Add(this.labelMcpTimeout);
+			this.pageSlotMcp.Controls.Add(this.labelMcpStatus);
+			this.pageSlotMcp.Controls.Add(this.butRefreshMcpTools);
+			this.pageSlotMcp.Controls.Add(this.listMcpTools);
+			this.pageSlotMcp.Controls.Add(this.labelMcpTools);
+			resources.ApplyResources(this.pageSlotMcp, "pageSlotMcp");
+			this.pageSlotMcp.Name = "pageSlotMcp";
 			// 
 			// comboSlotsEditMcpTransport
 			// 
@@ -1030,13 +1089,142 @@ namespace LMStud
 			resources.ApplyResources(this.label40, "label40");
 			this.label40.Name = "label40";
 			// 
-			// butSlotsEditUseSelectedModel
+			// comboTabMcpTransport
 			// 
-			resources.ApplyResources(this.butSlotsEditUseSelectedModel, "butSlotsEditUseSelectedModel");
-			this.butSlotsEditUseSelectedModel.Name = "butSlotsEditUseSelectedModel";
-			this.toolTip1.SetToolTip(this.butSlotsEditUseSelectedModel, resources.GetString("butSlotsEditUseSelectedModel.ToolTip"));
-			this.butSlotsEditUseSelectedModel.UseVisualStyleBackColor = true;
-			this.butSlotsEditUseSelectedModel.Click += new System.EventHandler(this.ButSlotsEditUseSelectedModel_Click);
+			resources.ApplyResources(this.comboTabMcpTransport, "comboTabMcpTransport");
+			this.comboTabMcpTransport.Name = "comboTabMcpTransport";
+			this.comboTabMcpTransport.SelectedIndex = 1;
+			this.comboTabMcpTransport.Selector = this.comboSlotsEditMcpTransport;
+			this.comboTabMcpTransport.TabPages.AddRange(new LMStud.ComboTabPage[] {
+            this.pageMcpHttp,
+            this.pageMcpStdio});
+			this.comboTabMcpTransport.TabStop = false;
+			// 
+			// pageMcpHttp
+			// 
+			this.pageMcpHttp.Controls.Add(this.textSlotsEditMcpUrl);
+			this.pageMcpHttp.Controls.Add(this.label41);
+			this.pageMcpHttp.Controls.Add(this.textSlotsEditMcpHeader);
+			this.pageMcpHttp.Controls.Add(this.label45);
+			resources.ApplyResources(this.pageMcpHttp, "pageMcpHttp");
+			this.pageMcpHttp.Name = "pageMcpHttp";
+			// 
+			// textSlotsEditMcpUrl
+			// 
+			resources.ApplyResources(this.textSlotsEditMcpUrl, "textSlotsEditMcpUrl");
+			this.textSlotsEditMcpUrl.Name = "textSlotsEditMcpUrl";
+			this.toolTip1.SetToolTip(this.textSlotsEditMcpUrl, resources.GetString("textSlotsEditMcpUrl.ToolTip"));
+			this.textSlotsEditMcpUrl.TextChanged += new System.EventHandler(this.McpSettingChanged);
+			// 
+			// label41
+			// 
+			resources.ApplyResources(this.label41, "label41");
+			this.label41.Name = "label41";
+			// 
+			// textSlotsEditMcpHeader
+			// 
+			resources.ApplyResources(this.textSlotsEditMcpHeader, "textSlotsEditMcpHeader");
+			this.textSlotsEditMcpHeader.Name = "textSlotsEditMcpHeader";
+			this.toolTip1.SetToolTip(this.textSlotsEditMcpHeader, resources.GetString("textSlotsEditMcpHeader.ToolTip"));
+			this.textSlotsEditMcpHeader.UseSystemPasswordChar = true;
+			this.textSlotsEditMcpHeader.TextChanged += new System.EventHandler(this.McpSettingChanged);
+			// 
+			// label45
+			// 
+			resources.ApplyResources(this.label45, "label45");
+			this.label45.Name = "label45";
+			// 
+			// pageMcpStdio
+			// 
+			this.pageMcpStdio.Controls.Add(this.textSlotsEditMcpCommand);
+			this.pageMcpStdio.Controls.Add(this.labelMcpCommand);
+			this.pageMcpStdio.Controls.Add(this.textSlotsEditMcpDirectory);
+			this.pageMcpStdio.Controls.Add(this.labelMcpDirectory);
+			resources.ApplyResources(this.pageMcpStdio, "pageMcpStdio");
+			this.pageMcpStdio.Name = "pageMcpStdio";
+			// 
+			// textSlotsEditMcpCommand
+			// 
+			resources.ApplyResources(this.textSlotsEditMcpCommand, "textSlotsEditMcpCommand");
+			this.textSlotsEditMcpCommand.Name = "textSlotsEditMcpCommand";
+			this.toolTip1.SetToolTip(this.textSlotsEditMcpCommand, resources.GetString("textSlotsEditMcpCommand.ToolTip"));
+			this.textSlotsEditMcpCommand.TextChanged += new System.EventHandler(this.McpSettingChanged);
+			// 
+			// labelMcpCommand
+			// 
+			resources.ApplyResources(this.labelMcpCommand, "labelMcpCommand");
+			this.labelMcpCommand.Name = "labelMcpCommand";
+			// 
+			// textSlotsEditMcpDirectory
+			// 
+			resources.ApplyResources(this.textSlotsEditMcpDirectory, "textSlotsEditMcpDirectory");
+			this.textSlotsEditMcpDirectory.Name = "textSlotsEditMcpDirectory";
+			this.toolTip1.SetToolTip(this.textSlotsEditMcpDirectory, resources.GetString("textSlotsEditMcpDirectory.ToolTip"));
+			this.textSlotsEditMcpDirectory.TextChanged += new System.EventHandler(this.McpSettingChanged);
+			// 
+			// labelMcpDirectory
+			// 
+			resources.ApplyResources(this.labelMcpDirectory, "labelMcpDirectory");
+			this.labelMcpDirectory.Name = "labelMcpDirectory";
+			// 
+			// numMcpTimeout
+			// 
+			this.numMcpTimeout.Increment = new decimal(new int[] {
+            1000,
+            0,
+            0,
+            0});
+			resources.ApplyResources(this.numMcpTimeout, "numMcpTimeout");
+			this.numMcpTimeout.Maximum = new decimal(new int[] {
+            2147483647,
+            0,
+            0,
+            0});
+			this.numMcpTimeout.Minimum = new decimal(new int[] {
+            1,
+            0,
+            0,
+            0});
+			this.numMcpTimeout.Name = "numMcpTimeout";
+			this.toolTip1.SetToolTip(this.numMcpTimeout, resources.GetString("numMcpTimeout.ToolTip"));
+			this.numMcpTimeout.Value = new decimal(new int[] {
+            30000,
+            0,
+            0,
+            0});
+			this.numMcpTimeout.ValueChanged += new System.EventHandler(this.McpSettingChanged);
+			// 
+			// labelMcpTimeout
+			// 
+			resources.ApplyResources(this.labelMcpTimeout, "labelMcpTimeout");
+			this.labelMcpTimeout.Name = "labelMcpTimeout";
+			// 
+			// labelMcpStatus
+			// 
+			resources.ApplyResources(this.labelMcpStatus, "labelMcpStatus");
+			this.labelMcpStatus.AutoEllipsis = true;
+			this.labelMcpStatus.Name = "labelMcpStatus";
+			this.labelMcpStatus.UseMnemonic = false;
+			// 
+			// butRefreshMcpTools
+			// 
+			resources.ApplyResources(this.butRefreshMcpTools, "butRefreshMcpTools");
+			this.butRefreshMcpTools.Name = "butRefreshMcpTools";
+			this.toolTip1.SetToolTip(this.butRefreshMcpTools, resources.GetString("butRefreshMcpTools.ToolTip"));
+			this.butRefreshMcpTools.UseVisualStyleBackColor = true;
+			this.butRefreshMcpTools.Click += new System.EventHandler(this.ButRefreshMcpTools_Click);
+			// 
+			// listMcpTools
+			// 
+			resources.ApplyResources(this.listMcpTools, "listMcpTools");
+			this.listMcpTools.FormattingEnabled = true;
+			this.listMcpTools.Name = "listMcpTools";
+			this.toolTip1.SetToolTip(this.listMcpTools, resources.GetString("listMcpTools.ToolTip"));
+			// 
+			// labelMcpTools
+			// 
+			resources.ApplyResources(this.labelMcpTools, "labelMcpTools");
+			this.labelMcpTools.Name = "labelMcpTools";
 			// 
 			// label50
 			// 
@@ -1058,19 +1246,6 @@ namespace LMStud
 			this.butSlotsSave.UseVisualStyleBackColor = true;
 			this.butSlotsSave.Click += new System.EventHandler(this.ButSlotsSave_Click);
 			// 
-			// comboSlotsEditSource
-			// 
-			resources.ApplyResources(this.comboSlotsEditSource, "comboSlotsEditSource");
-			this.comboSlotsEditSource.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-			this.comboSlotsEditSource.FormattingEnabled = true;
-			this.comboSlotsEditSource.Items.AddRange(new object[] {
-            resources.GetString("comboSlotsEditSource.Items"),
-            resources.GetString("comboSlotsEditSource.Items1"),
-            resources.GetString("comboSlotsEditSource.Items2")});
-			this.comboSlotsEditSource.Name = "comboSlotsEditSource";
-			this.toolTip1.SetToolTip(this.comboSlotsEditSource, resources.GetString("comboSlotsEditSource.ToolTip"));
-			this.comboSlotsEditSource.SelectedIndexChanged += new System.EventHandler(this.ComboSlotsEditSource_SelectedIndexChanged);
-			// 
 			// butSlotsAdd
 			// 
 			resources.ApplyResources(this.butSlotsAdd, "butSlotsAdd");
@@ -1078,17 +1253,6 @@ namespace LMStud
 			this.toolTip1.SetToolTip(this.butSlotsAdd, resources.GetString("butSlotsAdd.ToolTip"));
 			this.butSlotsAdd.UseVisualStyleBackColor = true;
 			this.butSlotsAdd.Click += new System.EventHandler(this.ButSlotsAdd_Click);
-			// 
-			// label48
-			// 
-			resources.ApplyResources(this.label48, "label48");
-			this.label48.Name = "label48";
-			// 
-			// textSlotsEditSystemPrompt
-			// 
-			resources.ApplyResources(this.textSlotsEditSystemPrompt, "textSlotsEditSystemPrompt");
-			this.textSlotsEditSystemPrompt.Name = "textSlotsEditSystemPrompt";
-			this.toolTip1.SetToolTip(this.textSlotsEditSystemPrompt, resources.GetString("textSlotsEditSystemPrompt.ToolTip"));
 			// 
 			// label43
 			// 
@@ -2509,43 +2673,6 @@ namespace LMStud
 			resources.ApplyResources(this.saveChatDialog, "saveChatDialog");
 			this.saveChatDialog.RestoreDirectory = true;
 			// 
-			// panelChat
-			// 
-			resources.ApplyResources(this.panelChat, "panelChat");
-			this.panelChat.BorderStyle = System.Windows.Forms.BorderStyle.Fixed3D;
-			this.panelChat.CausesValidation = false;
-			this.panelChat.Name = "panelChat";
-			this.panelChat.Layout += new System.Windows.Forms.LayoutEventHandler(this.PanelChat_Layout);
-			// 
-			// comboTabControl1
-			// 
-			resources.ApplyResources(this.comboTabControl1, "comboTabControl1");
-			this.comboTabControl1.Name = "comboTabControl1";
-			this.comboTabControl1.SelectedIndex = 1;
-			this.comboTabControl1.Selector = this.comboSlotsEditSource;
-			this.comboTabControl1.TabPages.AddRange(new LMStud.ComboTabPage[] {
-            this.comboTabPage1,
-            this.comboTabPage2,
-            this.comboTabPage3});
-			// 
-			// comboTabPage1
-			// 
-			this.comboTabPage1.Controls.Add(this.panelSlotsEditLocal);
-			resources.ApplyResources(this.comboTabPage1, "comboTabPage1");
-			this.comboTabPage1.Name = "comboTabPage1";
-			// 
-			// comboTabPage2
-			// 
-			this.comboTabPage2.Controls.Add(this.panelSlotsEditApi);
-			resources.ApplyResources(this.comboTabPage2, "comboTabPage2");
-			this.comboTabPage2.Name = "comboTabPage2";
-			// 
-			// comboTabPage3
-			// 
-			this.comboTabPage3.Controls.Add(this.panelSlotsEditMcp);
-			resources.ApplyResources(this.comboTabPage3, "comboTabPage3");
-			this.comboTabPage3.Name = "comboTabPage3";
-			// 
 			// Form1
 			// 
 			resources.ApplyResources(this, "$this");
@@ -2590,12 +2717,19 @@ namespace LMStud
 			this.tabPageSlots.ResumeLayout(false);
 			this.groupBoxSlotConfig.ResumeLayout(false);
 			this.groupBoxSlotConfig.PerformLayout();
-			this.panelSlotsEditLocal.ResumeLayout(false);
-			this.panelSlotsEditLocal.PerformLayout();
-			this.panelSlotsEditApi.ResumeLayout(false);
-			this.panelSlotsEditApi.PerformLayout();
-			this.panelSlotsEditMcp.ResumeLayout(false);
-			this.panelSlotsEditMcp.PerformLayout();
+			((System.ComponentModel.ISupportInitialize)(this.comboTabSlotSources)).EndInit();
+			this.pageSlotLocal.ResumeLayout(false);
+			this.pageSlotLocal.PerformLayout();
+			this.pageSlotApi.ResumeLayout(false);
+			this.pageSlotApi.PerformLayout();
+			this.pageSlotMcp.ResumeLayout(false);
+			this.pageSlotMcp.PerformLayout();
+			((System.ComponentModel.ISupportInitialize)(this.comboTabMcpTransport)).EndInit();
+			this.pageMcpHttp.ResumeLayout(false);
+			this.pageMcpHttp.PerformLayout();
+			this.pageMcpStdio.ResumeLayout(false);
+			this.pageMcpStdio.PerformLayout();
+			((System.ComponentModel.ISupportInitialize)(this.numMcpTimeout)).EndInit();
 			this.splitContainer3.Panel1.ResumeLayout(false);
 			this.splitContainer3.Panel2.ResumeLayout(false);
 			((System.ComponentModel.ISupportInitialize)(this.splitContainer3)).EndInit();
@@ -2649,10 +2783,6 @@ namespace LMStud
 			this.statusStrip1.PerformLayout();
 			this.menuStrip1.ResumeLayout(false);
 			this.menuStrip1.PerformLayout();
-			((System.ComponentModel.ISupportInitialize)(this.comboTabControl1)).EndInit();
-			this.comboTabPage1.ResumeLayout(false);
-			this.comboTabPage2.ResumeLayout(false);
-			this.comboTabPage3.ResumeLayout(false);
 			this.ResumeLayout(false);
 			this.PerformLayout();
 
@@ -2869,9 +2999,6 @@ namespace LMStud
 		private System.Windows.Forms.Label label39;
 		private System.Windows.Forms.ComboBox comboKType;
 		private System.Windows.Forms.Label label38;
-		private System.Windows.Forms.Panel panelSlotsEditMcp;
-		private System.Windows.Forms.Panel panelSlotsEditApi;
-		private System.Windows.Forms.Panel panelSlotsEditLocal;
 		private System.Windows.Forms.ComboBox comboSlotsEditLocalModel;
 		private System.Windows.Forms.TextBox textSlotsEditMcpHeader;
 		private System.Windows.Forms.Label label45;
@@ -2904,9 +3031,24 @@ namespace LMStud
 		private System.Windows.Forms.CheckBox checkOffloadOP;
 		private System.Windows.Forms.CheckBox checkOffloadOPModel;
 		private System.Windows.Forms.CheckBox checkOffloadKQVModel;
-		private ComboTabControl comboTabControl1;
-		private ComboTabPage comboTabPage1;
-		private ComboTabPage comboTabPage2;
-		private ComboTabPage comboTabPage3;
+		private ComboTabControl comboTabSlotSources;
+		private ComboTabPage pageSlotLocal;
+		private ComboTabPage pageSlotApi;
+		private ComboTabPage pageSlotMcp;
+		private System.Windows.Forms.Label labelApiSystemPrompt;
+		private System.Windows.Forms.TextBox textSlotsEditApiSystemPrompt;
+		private LMStud.ComboTabControl comboTabMcpTransport;
+		private LMStud.ComboTabPage pageMcpHttp;
+		private LMStud.ComboTabPage pageMcpStdio;
+		private System.Windows.Forms.Label labelMcpCommand;
+		private System.Windows.Forms.TextBox textSlotsEditMcpCommand;
+		private System.Windows.Forms.Label labelMcpDirectory;
+		private System.Windows.Forms.TextBox textSlotsEditMcpDirectory;
+		private System.Windows.Forms.Label labelMcpTimeout;
+		private System.Windows.Forms.NumericUpDown numMcpTimeout;
+		private System.Windows.Forms.Label labelMcpStatus;
+		private System.Windows.Forms.Button butRefreshMcpTools;
+		private System.Windows.Forms.Label labelMcpTools;
+		private System.Windows.Forms.ListBox listMcpTools;
 	}
 }

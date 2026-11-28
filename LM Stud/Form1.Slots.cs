@@ -51,23 +51,13 @@ namespace LMStud{
 		private void TextSlotsEditName_TextChanged(object sender, EventArgs e){
 			if(_populatingSlotEditor) return;
 			UpdateAutoToolNamesForNameChange();
+			McpSettingChanged(sender, e);
 		}
 		private void ComboSlotsEditSource_SelectedIndexChanged(object sender, EventArgs e){
 			if(comboSlotsEditSource.SelectedIndex < 0) comboSlotsEditSource.SelectedIndex = 0;
 			var source = GetSlotEditorSource();
 			var local = source == ModelSlotSource.Local;
-			var api = source == ModelSlotSource.Api;
 			var mcp = source == ModelSlotSource.Mcp;
-			panelSlotsEditLocal.Visible = local;
-			panelSlotsEditApi.Visible = api;
-			panelSlotsEditMcp.Visible = mcp;
-			if(local) panelSlotsEditLocal.BringToFront();
-			else if(api) panelSlotsEditApi.BringToFront();
-			else if(mcp) panelSlotsEditMcp.BringToFront();
-			if(mcp && comboSlotsEditMcpTransport.SelectedIndex < 0) SetMcpTransportCombo(McpSlotTransport.Stdio);
-			UpdateMcpTransportUi();
-			textSlotsEditSystemPrompt.Enabled = label48.Enabled = !mcp;
-			butSlotsEditUseSelectedModel.Enabled = local;
 			checkSlotsEditChat.Enabled = !mcp;
 			checkSlotsEditDialectic.Enabled = local;
 			checkSlotsEditServer.Enabled = !mcp;
@@ -80,8 +70,8 @@ namespace LMStud{
 				checkSlotsEditTool.Checked = true;
 			}
 			if(!_populatingSlotEditor && !local) checkSlotsEditDialectic.Checked = false;
-			if(!_populatingSlotEditor && !local) checkSlotsEditLocalOverride.Checked = false;
 			UpdateSlotSystemPromptUi();
+			McpSettingChanged(sender, e);
 		}
 		private void ComboSlotsEditLocalModel_SelectedIndexChanged(object sender, EventArgs e){
 			if(!_populatingSlotEditor && GetSlotEditorSource() == ModelSlotSource.Local && !checkSlotsEditLocalOverride.Checked)
@@ -100,7 +90,7 @@ namespace LMStud{
 		private void ButSlotsRemove_Click(object sender, EventArgs e){
 			if(listViewSlots.SelectedItems.Count != 1) return;
 			var slot = (ModelSlot)listViewSlots.SelectedItems[0].Tag;
-			if(_mcpOperations.Contains(slot.Name)) return;
+			if(_mcpOperations.ContainsKey(slot.Name)) return;
 			if(MessageBox.Show(this, string.Format(Resources.Remove_the__0__slot_, slot.Name), Resources.LM_Stud, MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
 			var unloadLocalSlot = SlotHasLoadedLocalModel(slot.Name);
 			if(slot.Source == ModelSlotSource.Mcp) QueueMcpDisconnect(slot.Name);
@@ -120,7 +110,7 @@ namespace LMStud{
 			}
 			var slot = (ModelSlot)listViewSlots.SelectedItems[0].Tag;
 			if(slot.Source == ModelSlotSource.Mcp){
-				QueueMcpDisconnect(slot.Name, true);
+				QueueMcpDisconnect(slot.Name);
 				return;
 			}
 			if(slot.Source != ModelSlotSource.Local){
@@ -157,8 +147,7 @@ namespace LMStud{
 			});
 		}
 		private void ComboSlotsEditMcpTransport_SelectedIndexChanged(object sender, EventArgs e){
-			if(_populatingSlotEditor || GetSlotEditorSource() != ModelSlotSource.Mcp) return;
-			UpdateMcpTransportUi();
+			McpSettingChanged(sender, e);
 		}
 		private void ButSlotsEditUseSelectedModel_Click(object sender, EventArgs e){
 			if(listViewModels.SelectedItems.Count == 0) return;
@@ -182,7 +171,7 @@ namespace LMStud{
 					var item = new ListViewItem(slot.Name);
 					item.SubItems.Add(FormatSlotSource(slot.Source));
 					item.SubItems.Add(slot.DisplayModel());
-					item.SubItems.Add(ModelSlotManager.GetSlotState(slot));
+					item.SubItems.Add(GetSlotDisplayState(slot));
 					item.SubItems.Add(ModelSlotManager.FormatUse(slot));
 					item.Tag = slot;
 					if(slot.HasUse(ModelSlotUse.Chat)) item.Font = new Font(listViewSlots.Font, FontStyle.Bold);
@@ -203,24 +192,25 @@ namespace LMStud{
 			try{
 				textSlotsEditName.Text = slot.Name ?? "";
 				comboSlotsEditSource.SelectedIndex = GetSlotSourceIndex(slot.Source);
-				if(slot.Source == ModelSlotSource.Mcp){
-					SetMcpTransportCombo(slot.McpTransport);
-					textSlotsEditMcpUrl.Text = slot.GetMcpEndpoint();
-					textSlotsEditMcpHeader.Text = slot.McpTransport == McpSlotTransport.Http ? slot.McpAuthHeader ?? "" : "";
-				} else{
-					SetSlotsEditLocalModel(slot.Source == ModelSlotSource.Local ? slot.LocalPath ?? "" : "");
-					textSlotsEditApiUrl.Text = slot.Source == ModelSlotSource.Api ? slot.ApiBaseUrl ?? "" : "";
-					textSlotsEditApiKey.Text = slot.ApiKey ?? "";
-					comboSlotsEditApiModel.Text = slot.Source == ModelSlotSource.Api ? slot.ApiModel ?? "" : "";
-				}
+				var mcp = slot.Source == ModelSlotSource.Mcp;
+				SetMcpTransportCombo(mcp ? slot.McpTransport : McpSlotTransport.Stdio);
+				textSlotsEditMcpUrl.Text = mcp ? slot.McpUrl ?? "" : "";
+				textSlotsEditMcpHeader.Text = mcp ? slot.McpAuthHeader ?? "" : "";
+				textSlotsEditMcpCommand.Text = mcp ? slot.McpCommandLine ?? "" : "";
+				textSlotsEditMcpDirectory.Text = mcp ? slot.McpWorkingDirectory ?? "" : "";
+				numMcpTimeout.Value = mcp && slot.McpTimeoutMs > 0 ? slot.McpTimeoutMs : McpServerManager.DefaultTimeoutMs;
+				SetSlotsEditLocalModel(slot.Source == ModelSlotSource.Local ? slot.LocalPath ?? "" : "");
+				textSlotsEditApiUrl.Text = slot.Source == ModelSlotSource.Api ? slot.ApiBaseUrl ?? "" : "";
+				textSlotsEditApiKey.Text = slot.Source == ModelSlotSource.Api ? slot.ApiKey ?? "" : "";
+				comboSlotsEditApiModel.Text = slot.Source == ModelSlotSource.Api ? slot.ApiModel ?? "" : "";
 				checkSlotsEditStore.Checked = slot.ApiStore;
 				SetComboSelectedIndex(comboSlotEditReasonEffort, slot.ApiReasoningEffort);
 				SetComboSelectedIndex(comboSlotEditReasonSummary, slot.ApiReasoningSummary);
 				SetComboSelectedIndex(comboSlotsEditApiMode, (int)slot.ApiMode);
 				checkSlotsEditLocalOverride.Checked = slot.Source == ModelSlotSource.Local && slot.OverrideSystemPrompt;
-				if(slot.Source == ModelSlotSource.Mcp) textSlotsEditSystemPrompt.Text = "";
-				else if(slot.Source == ModelSlotSource.Local && !slot.OverrideSystemPrompt) textSlotsEditSystemPrompt.Text = GetSystemPromptForModel(slot.ResolveLocalPath());
-				else textSlotsEditSystemPrompt.Text = slot.Instructions ?? "";
+				textSlotsEditSystemPrompt.Text = slot.Source == ModelSlotSource.Local && slot.OverrideSystemPrompt
+					? slot.Instructions ?? "" : GetSystemPromptForModel(GetSlotsEditLocalModelPath());
+				textSlotsEditApiSystemPrompt.Text = slot.Source == ModelSlotSource.Api ? slot.Instructions ?? "" : "";
 				_slotEditorAutoToolName = string.IsNullOrWhiteSpace(slot.ToolName) ? ModelSlotManager.BuildToolName(slot.Name) : slot.ToolName;
 				textSlotsEditLocalToolName.Text = slot.Source == ModelSlotSource.Local ? _slotEditorAutoToolName : "";
 				textSlotsEditApiToolName.Text = slot.Source == ModelSlotSource.Api ? _slotEditorAutoToolName : "";
@@ -234,19 +224,20 @@ namespace LMStud{
 		private void UpdateSlotButtons(){
 			var hasSelection = listViewSlots != null && listViewSlots.SelectedItems.Count == 1;
 			var slot = hasSelection ? (ModelSlot)listViewSlots.SelectedItems[0].Tag : null;
-			var busy = hasSelection && _mcpOperations.Contains(slot.Name);
+			var busy = hasSelection && _mcpOperations.ContainsKey(slot.Name);
 			butSlotsSave.Enabled = hasSelection && !busy;
 			butSlotsRemove.Enabled = hasSelection && !busy && !string.Equals(slot.Name, ModelSlotManager.MainSlotName, StringComparison.OrdinalIgnoreCase);
 			butLoadSlot.Text = hasSelection && slot.Source == ModelSlotSource.Mcp ? Resources.Connect : _slotLoadButtonText;
 			butUnloadSlot.Text = hasSelection && slot.Source == ModelSlotSource.Mcp ? Resources.Disconnect : _slotUnloadButtonText;
-			butLoadSlot.Enabled = hasSelection && !busy && (slot.Source == ModelSlotSource.Local || slot.Source == ModelSlotSource.Mcp);
+			butLoadSlot.Enabled = hasSelection && !busy && (slot.Source == ModelSlotSource.Local || McpSettingsMatch(slot));
 			var localSlotLoaded = hasSelection && slot.Source == ModelSlotSource.Local && (ModelSlotManager.CanServeLocalSlot(slot) || SlotHasLoadedLocalModel(slot.Name));
 			butUnloadSlot.Enabled = hasSelection && !busy && (localSlotLoaded || ModelSlotManager.CanServeMcpSlot(slot));
+			UpdateMcpEditorStatus(slot);
 		}
 		private void SaveSelectedSlot(){
 			if(listViewSlots.SelectedItems.Count != 1) return;
 			var original = (ModelSlot)listViewSlots.SelectedItems[0].Tag;
-			if(_mcpOperations.Contains(original.Name)) return;
+			if(_mcpOperations.ContainsKey(original.Name)) return;
 			if(!TryReadSlotEditor(original.Name, false, out var slot)) return;
 			Common.LoadedLocalSlots.TryGetValue(original.Name, out var loadedModel);
 			var unloadStaleLocalSlot = SlotEditInvalidatesLoadedLocalSlot(original, slot, loadedModel) && SlotHasLoadedLocalModel(original.Name);
@@ -317,7 +308,8 @@ namespace LMStud{
 			var mcpTransport = GetMcpEditorTransport();
 			var localModel = GetSlotsEditLocalModelPath();
 			var apiBaseUrl = textSlotsEditApiUrl.Text.Trim();
-			var mcpEndpoint = textSlotsEditMcpUrl.Text.Trim();
+			var mcpEndpointField = mcpTransport == McpSlotTransport.Http ? textSlotsEditMcpUrl : textSlotsEditMcpCommand;
+			var mcpEndpoint = mcpEndpointField.Text.Trim();
 			if(source == ModelSlotSource.Mcp && checkSlotsEditTool.Checked && string.IsNullOrWhiteSpace(mcpEndpoint)){
 				MessageBox.Show(this,
 								mcpTransport == McpSlotTransport.Http ? Resources.MCP_URL_is_required_when_the_MCP_slot_is_enabled_as_a_tool_
@@ -325,14 +317,11 @@ namespace LMStud{
 								Resources.LM_Stud,
 								MessageBoxButtons.OK,
 								MessageBoxIcon.Exclamation);
-				textSlotsEditMcpUrl.Focus();
+				mcpEndpointField.Focus();
 				return false;
 			}
-			var existingSlot = string.IsNullOrWhiteSpace(originalName) ? null : ModelSlotManager.GetSlot(originalName);
-			var existingMcpTimeoutMs = existingSlot != null && existingSlot.McpTimeoutMs > 0 ? existingSlot.McpTimeoutMs : McpServerManager.DefaultTimeoutMs;
-			var existingMcpWorkingDirectory = existingSlot?.McpWorkingDirectory ?? "";
 			var localSystemPromptOverride = source == ModelSlotSource.Local && checkSlotsEditLocalOverride.Checked;
-			var apiSystemPromptOverride = source == ModelSlotSource.Api && !string.IsNullOrWhiteSpace(textSlotsEditSystemPrompt.Text);
+			var apiSystemPromptOverride = source == ModelSlotSource.Api && !string.IsNullOrWhiteSpace(textSlotsEditApiSystemPrompt.Text);
 			slot = new ModelSlot{
 				Name = name,
 				Source = source,
@@ -344,13 +333,13 @@ namespace LMStud{
 				ApiReasoningEffort = GetComboSelectedIndex(comboSlotEditReasonEffort),
 				ApiReasoningSummary = GetComboSelectedIndex(comboSlotEditReasonSummary),
 				ApiStore = checkSlotsEditStore.Checked,
-				Instructions = source == ModelSlotSource.Mcp ? "" : localSystemPromptOverride || apiSystemPromptOverride ? textSlotsEditSystemPrompt.Text.Trim() : "",
+				Instructions = localSystemPromptOverride ? textSlotsEditSystemPrompt.Text.Trim() : apiSystemPromptOverride ? textSlotsEditApiSystemPrompt.Text.Trim() : "",
 				McpAuthHeader = source == ModelSlotSource.Mcp && mcpTransport == McpSlotTransport.Http ? textSlotsEditMcpHeader.Text.Trim() : "",
 				McpCommandLine = source == ModelSlotSource.Mcp && mcpTransport == McpSlotTransport.Stdio ? mcpEndpoint : "",
-				McpTimeoutMs = source == ModelSlotSource.Mcp ? existingMcpTimeoutMs : McpServerManager.DefaultTimeoutMs,
+				McpTimeoutMs = source == ModelSlotSource.Mcp ? (int)numMcpTimeout.Value : McpServerManager.DefaultTimeoutMs,
 				McpTransport = mcpTransport,
 				McpUrl = source == ModelSlotSource.Mcp && mcpTransport == McpSlotTransport.Http ? mcpEndpoint : "",
-				McpWorkingDirectory = source == ModelSlotSource.Mcp && mcpTransport == McpSlotTransport.Stdio ? existingMcpWorkingDirectory : "",
+				McpWorkingDirectory = source == ModelSlotSource.Mcp && mcpTransport == McpSlotTransport.Stdio ? textSlotsEditMcpDirectory.Text.Trim() : "",
 				OverrideSystemPrompt = localSystemPromptOverride || apiSystemPromptOverride,
 				ToolName = source == ModelSlotSource.Local ? textSlotsEditLocalToolName.Text.Trim() : source == ModelSlotSource.Api ? textSlotsEditApiToolName.Text.Trim() : "",
 				Use = use
@@ -358,15 +347,9 @@ namespace LMStud{
 			return true;
 		}
 		private void UpdateSlotSystemPromptUi(){
-			var source = GetSlotEditorSource();
-			var local = source == ModelSlotSource.Local;
-			var mcp = source == ModelSlotSource.Mcp;
-			checkSlotsEditLocalOverride.Enabled = local;
-			label48.Enabled = !mcp;
-			textSlotsEditSystemPrompt.Enabled = !mcp && (!local || checkSlotsEditLocalOverride.Checked);
-			if(_populatingSlotEditor) return;
-			if(mcp) textSlotsEditSystemPrompt.Text = "";
-			else if(local && !checkSlotsEditLocalOverride.Checked) textSlotsEditSystemPrompt.Text = GetSystemPromptForModel(GetSlotsEditLocalModelPath());
+			textSlotsEditSystemPrompt.Enabled = checkSlotsEditLocalOverride.Checked;
+			if(!_populatingSlotEditor && GetSlotEditorSource() == ModelSlotSource.Local && !checkSlotsEditLocalOverride.Checked)
+				textSlotsEditSystemPrompt.Text = GetSystemPromptForModel(GetSlotsEditLocalModelPath());
 		}
 		private TextBox GetToolNameTextBox(ModelSlotSource source){
 			switch(source){
@@ -418,7 +401,7 @@ namespace LMStud{
 			if(tabControlModelStuff.SelectedTab != tabPageSlots || listViewSlots.SelectedItems.Count != 1) return false;
 			var slot = (ModelSlot)listViewSlots.SelectedItems[0].Tag;
 			if(slot.Source == ModelSlotSource.Mcp){
-				QueueMcpConnect(slot);
+				if(McpSettingsMatch(slot)) QueueMcpConnect(slot);
 				return true;
 			}
 			if(slot.Source == ModelSlotSource.Api){
@@ -466,13 +449,6 @@ namespace LMStud{
 		}
 		private McpSlotTransport GetMcpEditorTransport(){return comboSlotsEditMcpTransport.SelectedIndex == 0 ? McpSlotTransport.Http : McpSlotTransport.Stdio;}
 		private void SetMcpTransportCombo(McpSlotTransport transport){comboSlotsEditMcpTransport.SelectedIndex = transport == McpSlotTransport.Http ? 0 : 1;}
-		private void UpdateMcpTransportUi(){
-			var http = GetMcpEditorTransport() == McpSlotTransport.Http;
-			label41.Text = http ? Resources.URL_ : Resources.Command_;
-			label45.Visible = textSlotsEditMcpHeader.Visible = http;
-			label45.Enabled = textSlotsEditMcpHeader.Enabled = http;
-			if(!http && !_populatingSlotEditor) textSlotsEditMcpHeader.Text = "";
-		}
 		private ModelSlotSource GetSlotEditorSource(){
 			switch(comboSlotsEditSource.SelectedIndex){
 				case 1: return ModelSlotSource.Api;

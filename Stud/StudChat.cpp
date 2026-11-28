@@ -321,10 +321,16 @@ namespace Stud::Internal{
 	}
 	StudError LoadChatSyntax(StudSession& session, common_chat_params& chatData){
 		try{
-			common_chat_parser_params syntax;
+			StudChatSyntax syntax;
 			syntax.format = chatData.format;
 			syntax.generation_prompt = common_chat_input_tokenize(session.vocab, chatData.generation_prompt);
 			syntax.parser = std::move(chatData.parser);
+			syntax.grammar = std::move(chatData.grammar);
+			syntax.grammarLazy = chatData.grammar_lazy;
+			syntax.grammarTriggers = std::move(chatData.grammar_triggers);
+			syntax.preservedTokens = std::move(chatData.preserved_tokens);
+			syntax.thinkingStart = std::move(chatData.thinking_start_tag);
+			syntax.thinkingEnds = std::move(chatData.thinking_end_tags);
 			session.syntax = std::move(syntax);
 		} catch(const std::exception& e){
 			LastErrorMessage() = e.what();

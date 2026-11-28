@@ -18,6 +18,14 @@ namespace Stud{
 		std::vector<llama_token> cachedTokens;
 		bool endsWithEOG = true;
 	};
+	struct StudChatSyntax : common_chat_parser_params{
+		std::string grammar;
+		bool grammarLazy = false;
+		std::vector<common_grammar_trigger> grammarTriggers;
+		std::vector<std::string> preservedTokens;
+		std::string thinkingStart;
+		std::vector<std::string> thinkingEnds;
+	};
 	struct StudSession{
 		struct Sampling{
 			float minP = 0.0f;
@@ -38,7 +46,7 @@ namespace Stud{
 		std::string toolsPrompt;
 		std::vector<common_chat_tool> tools;
 		std::unordered_map<std::string, ToolHandlerFn> toolHandlers;
-		common_chat_parser_params syntax;
+		StudChatSyntax syntax;
 		std::atomic_bool stop{false};
 		int batchSize = 1;
 		int mtpDraftTokens = 0;
