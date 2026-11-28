@@ -398,8 +398,7 @@ namespace LMStud{
 			private IComponentChangeService changes;
 			private ComboTabControl Tabs => (ComboTabControl)Control;
 			public override ICollection AssociatedComponents => Tabs.TabPages;
-			public override DesignerActionListCollection ActionLists =>
-				actionLists ?? (actionLists = new DesignerActionListCollection{ new TabActions(Tabs) });
+			public override DesignerActionListCollection ActionLists => actionLists ?? (actionLists = new DesignerActionListCollection{ new TabActions(Tabs) });
 			public override DesignerVerbCollection Verbs =>
 				new DesignerVerbCollection{
 					new DesignerVerb("Add Tab", (_, __) => EditTabs(true)){ Enabled = Tabs.Selector == null },
@@ -439,16 +438,11 @@ namespace LMStud{
 			}
 		}
 		private sealed class TabActions : DesignerActionList{
-			internal TabActions(ComboTabControl tabs) : base(tabs){ Tabs = tabs; }
-			internal ComboTabControl Tabs{ get; }
-
+			internal TabActions(ComboTabControl tabs) : base(tabs){Tabs = tabs;}
+			internal ComboTabControl Tabs{get;}
 			[TypeConverter(typeof(PageIndexConverter))]
 			[Editor(typeof(PageIndexEditor), typeof(UITypeEditor))]
-			public int PageIndex{
-				get => Tabs.SelectedIndex;
-				set => TypeDescriptor.GetProperties(Tabs)[nameof(SelectedIndex)].SetValue(Tabs, value);
-			}
-
+			public int PageIndex{get => Tabs.SelectedIndex; set => TypeDescriptor.GetProperties(Tabs)[nameof(SelectedIndex)].SetValue(Tabs, value);}
 			public override DesignerActionItemCollection GetSortedActionItems(){
 				var items = new DesignerActionItemCollection();
 				if(Tabs.TabCount > 0) items.Add(new DesignerActionPropertyItem(nameof(PageIndex), "Selected page"));
@@ -465,14 +459,11 @@ namespace LMStud{
 			}
 		}
 		private sealed class PageIndexEditor : UITypeEditor{
-			public override UITypeEditorEditStyle GetEditStyle(ITypeDescriptorContext context) => UITypeEditorEditStyle.DropDown;
-
+			public override UITypeEditorEditStyle GetEditStyle(ITypeDescriptorContext context){return UITypeEditorEditStyle.DropDown;}
 			public override object EditValue(ITypeDescriptorContext context, IServiceProvider provider, object value){
-				if(!(context?.Instance is TabActions actions) ||
-					!(provider?.GetService(typeof(IWindowsFormsEditorService)) is IWindowsFormsEditorService editor)) return value;
+				if(!(context?.Instance is TabActions actions) || !(provider?.GetService(typeof(IWindowsFormsEditorService)) is IWindowsFormsEditorService editor)) return value;
 				var titles = actions.Tabs.TabPages.Select(page => page.Text).ToArray();
 				if(titles.Length == 0) return value;
-
 				using(var list = new ListBox{ BorderStyle = BorderStyle.None }){
 					list.Items.AddRange(titles);
 					list.SelectedIndex = actions.PageIndex;

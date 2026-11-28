@@ -126,8 +126,9 @@ namespace LM_Stud.Tests{
 						return;
 					}
 					CollectionAssert.AreEqual(new[]{ edited, "Regenerated answer", "Continue the saved chat" },
-						input.Where(item => item["role"].Exists).Select(item => item["content"].IsString ? item.GetString("content") : item["content"][0].GetString("text")).ToArray(),
-						"The reopened conversation must reach the model.");
+											input.Where(item => item["role"].Exists).Select(item => item["content"].IsString ? item.GetString("content") : item["content"][0].GetString("text"))
+												.ToArray(),
+											"The reopened conversation must reach the model.");
 					Assert.AreEqual("test-state", input.Single(item => item.GetString("id") == "rs_regenerated").GetString("encrypted_content"));
 					Reply(context, Message("Continued from saved history"));
 				};
@@ -189,207 +190,213 @@ namespace LM_Stud.Tests{
 			const string pagedTool = "mcp_workflow_pages_echo";
 			const string failureTool = "mcp_workflow_structured_error";
 			const string greeting = "\u4e2d ";
-			using(var legacy = new LoopbackServer())
-			using(var modern = new LoopbackServer(true))
-			using(var allowConnection = new ManualResetEventSlim())
-			using(var releaseReply = new ManualResetEventSlim())
-			using(var releaseChange = new ManualResetEventSlim()){
-				var legacySessions = 0;
-				var closedSessions = 0;
-				var extraLegacyTool = 0;
-				var failLegacyRefresh = 0;
-				var expireNext = 0;
-				var expiredCalls = 0;
-				var changed = 0;
-				var subscriptions = 0;
-				legacy.Handle = context => {
-					if(context.Request.HttpMethod == "DELETE"){
-						Assert.AreEqual(legacyVersion, context.Request.Headers["MCP-Protocol-Version"]);
-						Assert.AreEqual("workflow-" + legacySessions, context.Request.Headers["MCP-Session-Id"]);
-						Interlocked.Increment(ref closedSessions);
-						context.Response.StatusCode = 204;
-						return;
-					}
-					var request = ReadRequest(context);
-					var method = request.GetString("method");
-					if(method == "server/discover"){
-						Assert.IsTrue(allowConnection.Wait(TimeoutMs));
-						context.Response.StatusCode = 400;
-						return;
-					}
-					if(method == "initialize"){
-						context.Response.Headers["MCP-Session-Id"] = "workflow-" + ++legacySessions;
-						Reply(context, RpcResult(request, Json.Object(Json.P("protocolVersion", legacyVersion),
-							Json.P("serverInfo", Json.Object(Json.P("name", "Legacy workflow"))), Json.P("capabilities", McpToolCapability(false)))));
-						return;
-					}
-					Assert.AreEqual(legacyVersion, context.Request.Headers["MCP-Protocol-Version"]);
-					Assert.AreEqual("workflow-" + legacySessions, context.Request.Headers["MCP-Session-Id"]);
-					switch(method){
-						case "notifications/initialized":
-							context.Response.StatusCode = 202;
-							break;
-						case "tools/list":
-							if(Interlocked.Exchange(ref failLegacyRefresh, 0) == 1){
-								context.Response.StatusCode = 503;
-								break;
+			using(var legacy = new LoopbackServer()){
+				using(var modern = new LoopbackServer(true)){
+					using(var allowConnection = new ManualResetEventSlim()){
+						using(var releaseReply = new ManualResetEventSlim()){
+							using(var releaseChange = new ManualResetEventSlim()){
+								var legacySessions = 0;
+								var closedSessions = 0;
+								var extraLegacyTool = 0;
+								var failLegacyRefresh = 0;
+								var expireNext = 0;
+								var expiredCalls = 0;
+								var changed = 0;
+								var subscriptions = 0;
+								legacy.Handle = context => {
+									if(context.Request.HttpMethod == "DELETE"){
+										Assert.AreEqual(legacyVersion, context.Request.Headers["MCP-Protocol-Version"]);
+										Assert.AreEqual("workflow-" + legacySessions, context.Request.Headers["MCP-Session-Id"]);
+										Interlocked.Increment(ref closedSessions);
+										context.Response.StatusCode = 204;
+										return;
+									}
+									var request = ReadRequest(context);
+									var method = request.GetString("method");
+									if(method == "server/discover"){
+										Assert.IsTrue(allowConnection.Wait(TimeoutMs));
+										context.Response.StatusCode = 400;
+										return;
+									}
+									if(method == "initialize"){
+										context.Response.Headers["MCP-Session-Id"] = "workflow-" + ++legacySessions;
+										Reply(context,
+											RpcResult(request,
+													Json.Object(Json.P("protocolVersion", legacyVersion),
+																Json.P("serverInfo", Json.Object(Json.P("name", "Legacy workflow"))),
+																Json.P("capabilities", McpToolCapability(false)))));
+										return;
+									}
+									Assert.AreEqual(legacyVersion, context.Request.Headers["MCP-Protocol-Version"]);
+									Assert.AreEqual("workflow-" + legacySessions, context.Request.Headers["MCP-Session-Id"]);
+									switch(method){
+										case "notifications/initialized":
+											context.Response.StatusCode = 202;
+											break;
+										case "tools/list":
+											if(Interlocked.Exchange(ref failLegacyRefresh, 0) == 1){
+												context.Response.StatusCode = 503;
+												break;
+											}
+											var cursor = request["params"].GetString("cursor");
+											if(cursor == null){
+												Reply(context, RpcResult(request, Json.Object(Json.P("tools", Json.Array(McpTool("pages_echo"))), Json.P("nextCursor", "next"))));
+											} else{
+												Assert.AreEqual("next", cursor);
+												var tail = Json.ArrayBuilder();
+												tail.Add(McpTool("structured_error"));
+												if(Volatile.Read(ref extraLegacyTool) != 0) tail.Add(McpTool("refreshed"));
+												Reply(context, RpcResult(request, Json.Object(Json.P("tools", tail.ToNode()))));
+											}
+											break;
+										case "tools/call":
+											if(Interlocked.Exchange(ref expireNext, 0) == 1){
+												Interlocked.Increment(ref expiredCalls);
+												context.Response.StatusCode = 404;
+											} else if(request["params"].GetString("name") == "pages_echo"){
+												context.Response.ContentType = "text/event-stream";
+												context.Response.SendChunked = true;
+												WriteSse(context.Response, "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\",\"params\":{\"progressToken\":1,\"progress\":1}}");
+												WriteSse(context.Response, RpcResult(request, McpTextResult("Legacy SSE worked")).ToJson());
+												Assert.IsTrue(releaseReply.Wait(TimeoutMs), "The form did not finish the tool call while the stream stayed open.");
+											} else{
+												Assert.AreEqual("structured_error", request["params"].GetString("name"));
+												Reply(context, RpcResult(request, Json.Object(Json.P("isError", true), Json.P("structuredContent", Json.Object(Json.P("message", "Workflow error"))))));
+											}
+											break;
+										default:
+											Assert.Fail(method);
+											break;
+									}
+								};
+								modern.Handle = context => {
+									var request = ReadRequest(context);
+									var method = request.GetString("method");
+									Assert.AreEqual(modernVersion, context.Request.Headers["MCP-Protocol-Version"]);
+									Assert.AreEqual(method, context.Request.Headers["Mcp-Method"]);
+									Assert.AreEqual(modernVersion, request["params"]["_meta"].GetString("io.modelcontextprotocol/protocolVersion"));
+									Assert.IsNull(context.Request.Headers["MCP-Session-Id"]);
+									switch(method){
+										case "server/discover":
+											Reply(context, RpcResult(request, Json.Object(Json.P("supportedVersions", Json.Array(modernVersion)), Json.P("capabilities", McpToolCapability(true)))));
+											break;
+										case "tools/list":
+											var fields = Json.Object(Json.P("text", Json.Object(Json.P("type", "string"), Json.P("x-mcp-header", "Greeting"))));
+											var schema = Json.Object(Json.P("type", "object"),
+																	Json.P("properties", Json.Object(Json.P("input", Json.Object(Json.P("type", "object"), Json.P("properties", fields))))));
+											Reply(context, RpcResult(request, Json.Object(Json.P("tools", Json.Array(McpTool(Volatile.Read(ref changed) == 0 ? "echo" : "new_echo", schema))))));
+											break;
+										case "subscriptions/listen":
+											if(Interlocked.Increment(ref subscriptions) > 1){
+												context.Response.StatusCode = 405;
+												break;
+											}
+											Assert.AreEqual(true, request["params"]["notifications"].GetBool("toolsListChanged"));
+											context.Response.ContentType = "text/event-stream";
+											context.Response.SendChunked = true;
+											var meta = Json.Object(Json.P("io.modelcontextprotocol/subscriptionId", request["id"]));
+											var filter = Json.Object(Json.P("toolsListChanged", true));
+											WriteSse(context.Response, McpNotification("notifications/subscriptions/acknowledged", Json.P("_meta", meta), Json.P("notifications", filter)).ToJson());
+											Assert.IsTrue(releaseChange.Wait(TimeoutMs));
+											if(Volatile.Read(ref changed) != 0) WriteSse(context.Response, McpNotification("notifications/tools/list_changed", Json.P("_meta", meta)).ToJson());
+											break;
+										case "tools/call":
+											Assert.AreEqual("echo", context.Request.Headers["Mcp-Name"]);
+											Assert.AreEqual("=?base64?" + Convert.ToBase64String(Encoding.UTF8.GetBytes(greeting)) + "?=", context.Request.Headers["Mcp-Param-Greeting"]);
+											Assert.AreEqual(greeting, request["params"]["arguments"]["input"].GetString("text"));
+											Reply(context, RpcResult(request, McpTextResult("Modern tool worked")));
+											break;
+										default:
+											Assert.Fail(method);
+											break;
+									}
+								};
+								try{
+									SaveStdioSettingsThroughSlots();
+									AddMcpSlot(legacyName, legacy.Url);
+									OnForm(() => {
+										Assert.IsTrue(Control<TextBox>("textSlotsEditMcpUrl").Visible);
+										Assert.IsTrue(Control<TextBox>("textSlotsEditMcpHeader").UseSystemPasswordChar);
+										Assert.IsFalse(Control<TextBox>("textSlotsEditMcpCommand").Visible);
+									});
+									allowConnection.Set();
+									WaitFor(() => VisibleMcpTools().Contains(failureTool) && Control<Button>("butRefreshMcpTools").Enabled, "both pages of legacy MCP tools in Slots");
+									OnForm(() => {
+										StringAssert.Contains(Control<Label>("labelMcpStatus").Text, legacyVersion);
+										var endpoint = Control<TextBox>("textSlotsEditMcpUrl");
+										endpoint.Text = legacy.Url + "/draft";
+										Assert.IsFalse(Control<Button>("butLoadSlot").Enabled);
+										Assert.IsFalse(Control<Button>("butRefreshMcpTools").Enabled);
+										endpoint.Text = legacy.Url;
+										Interlocked.Exchange(ref extraLegacyTool, 1);
+										Control<Button>("butRefreshMcpTools").PerformClick();
+									});
+									WaitFor(() => VisibleMcpTools().Contains("mcp_workflow_refreshed") && Control<Button>("butRefreshMcpTools").Enabled, "a manually refreshed tool list");
+									OnForm(() => {
+										Interlocked.Exchange(ref failLegacyRefresh, 1);
+										Control<Button>("butRefreshMcpTools").PerformClick();
+									});
+									WaitFor(() => Control<Label>("labelMcpStatus").Text.Contains("503") && VisibleMcpTools().Contains(failureTool), "an inline refresh error with the last tool list");
+									AddMcpSlot(modernName, modern.Url);
+									WaitFor(() => VisibleMcpTools().Length == 1 && Control<Button>("butRefreshMcpTools").Enabled && Volatile.Read(ref subscriptions) > 0,
+											"stateless MCP tools and notifications");
+									var modernTool = OnForm(() => {
+										StringAssert.Contains(Control<Label>("labelMcpStatus").Text, modernVersion);
+										return VisibleMcpTools().Single();
+									});
+									Assert.AreNotEqual(pagedTool, modernTool);
+									_upstream.Handle = context => {
+										var request = ReadRequest(context);
+										var results = request["input"].Where(item => item.GetString("type") == "function_call_output").ToArray();
+										switch(results.Length){
+											case 0:
+												foreach(var name in new[]{ pagedTool, failureTool, modernTool }) Assert.IsTrue(request["tools"].Any(tool => tool.GetString("name") == name), name);
+												Reply(context, ToolCall("legacy", pagedTool, Json.Object()));
+												break;
+											case 1:
+												Assert.AreEqual("Legacy SSE worked", results[0].GetString("output"));
+												releaseReply.Set();
+												Reply(context, ToolCall("error", failureTool, Json.Object()));
+												break;
+											case 2:
+												var error = Json.Parse(results[1].GetString("output"));
+												Assert.AreEqual(true, error.GetBool("isError"));
+												Assert.AreEqual("Workflow error", error["structuredContent"].GetString("message"));
+												Reply(context, ToolCall("modern", modernTool, Json.Object(Json.P("input", Json.Object(Json.P("text", greeting))))));
+												break;
+											default:
+												Assert.AreEqual("Modern tool worked", results[2].GetString("output"), modern.Error?.ToString());
+												Reply(context, Message("Both MCP servers worked."));
+												break;
+										}
+									};
+									OnForm(() => Control<TabControl>("tabControlMain").SelectTab("tabPageChat"));
+									Send("Check both MCP servers");
+									WaitForReply("Both MCP servers worked.");
+									Interlocked.Exchange(ref changed, 1);
+									releaseChange.Set();
+									WaitFor(() => VisibleMcpTools().Length == 1 && VisibleMcpTools()[0] != modernTool, "tool discovery after a change notification");
+									var available = Tools.BuildApiToolsJson(Slot);
+									Assert.IsFalse(available.Contains("\"name\":\"" + modernTool + "\""));
+									StringAssert.Contains(available, OnForm(() => VisibleMcpTools().Single()));
+									Interlocked.Exchange(ref expireNext, 1);
+									var retry = Tools.ExecuteToolCall(new APIClient.ToolCall("expired", failureTool, "{}"), Slot);
+									StringAssert.Contains(retry, "reconnected");
+									Assert.AreEqual(1, Volatile.Read(ref expiredCalls), "A failed call must never be repeated on a fresh session.");
+									Assert.AreEqual(2, legacySessions);
+									DisconnectMcpSlot(modernName);
+									DisconnectMcpSlot(legacyName);
+									Assert.AreEqual(1, Volatile.Read(ref closedSessions));
+									Assert.IsNull(legacy.Error, legacy.Error?.ToString());
+									Assert.IsNull(modern.Error, modern.Error?.ToString());
+								} finally{
+									allowConnection.Set();
+									releaseReply.Set();
+									releaseChange.Set();
+								}
 							}
-							var cursor = request["params"].GetString("cursor");
-							if(cursor == null)
-								Reply(context, RpcResult(request, Json.Object(Json.P("tools", Json.Array(McpTool("pages_echo"))), Json.P("nextCursor", "next"))));
-							else{
-								Assert.AreEqual("next", cursor);
-								var tail = Json.ArrayBuilder();
-								tail.Add(McpTool("structured_error"));
-								if(Volatile.Read(ref extraLegacyTool) != 0) tail.Add(McpTool("refreshed"));
-								Reply(context, RpcResult(request, Json.Object(Json.P("tools", tail.ToNode()))));
-							}
-							break;
-						case "tools/call":
-							if(Interlocked.Exchange(ref expireNext, 0) == 1){
-								Interlocked.Increment(ref expiredCalls);
-								context.Response.StatusCode = 404;
-							} else if(request["params"].GetString("name") == "pages_echo"){
-								context.Response.ContentType = "text/event-stream";
-								context.Response.SendChunked = true;
-								WriteSse(context.Response, "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\",\"params\":{\"progressToken\":1,\"progress\":1}}");
-								WriteSse(context.Response, RpcResult(request, McpTextResult("Legacy SSE worked")).ToJson());
-								Assert.IsTrue(releaseReply.Wait(TimeoutMs), "The form did not finish the tool call while the stream stayed open.");
-							} else{
-								Assert.AreEqual("structured_error", request["params"].GetString("name"));
-								Reply(context, RpcResult(request, Json.Object(Json.P("isError", true), Json.P("structuredContent", Json.Object(Json.P("message", "Workflow error"))))));
-							}
-							break;
-						default: Assert.Fail(method); break;
-					}
-				};
-				modern.Handle = context => {
-					var request = ReadRequest(context);
-					var method = request.GetString("method");
-					Assert.AreEqual(modernVersion, context.Request.Headers["MCP-Protocol-Version"]);
-					Assert.AreEqual(method, context.Request.Headers["Mcp-Method"]);
-					Assert.AreEqual(modernVersion, request["params"]["_meta"].GetString("io.modelcontextprotocol/protocolVersion"));
-					Assert.IsNull(context.Request.Headers["MCP-Session-Id"]);
-					switch(method){
-						case "server/discover":
-							Reply(context, RpcResult(request, Json.Object(Json.P("supportedVersions", Json.Array(modernVersion)),
-								Json.P("capabilities", McpToolCapability(true)))));
-							break;
-						case "tools/list":
-							var fields = Json.Object(Json.P("text", Json.Object(Json.P("type", "string"), Json.P("x-mcp-header", "Greeting"))));
-							var schema = Json.Object(Json.P("type", "object"), Json.P("properties", Json.Object(
-								Json.P("input", Json.Object(Json.P("type", "object"), Json.P("properties", fields))))));
-							Reply(context, RpcResult(request, Json.Object(Json.P("tools", Json.Array(McpTool(Volatile.Read(ref changed) == 0 ? "echo" : "new_echo", schema))))));
-							break;
-						case "subscriptions/listen":
-							if(Interlocked.Increment(ref subscriptions) > 1){
-								context.Response.StatusCode = 405;
-								break;
-							}
-							Assert.AreEqual(true, request["params"]["notifications"].GetBool("toolsListChanged"));
-							context.Response.ContentType = "text/event-stream";
-							context.Response.SendChunked = true;
-							var meta = Json.Object(Json.P("io.modelcontextprotocol/subscriptionId", request["id"]));
-							var filter = Json.Object(Json.P("toolsListChanged", true));
-							WriteSse(context.Response, McpNotification("notifications/subscriptions/acknowledged", Json.P("_meta", meta), Json.P("notifications", filter)).ToJson());
-							Assert.IsTrue(releaseChange.Wait(TimeoutMs));
-							if(Volatile.Read(ref changed) != 0)
-								WriteSse(context.Response, McpNotification("notifications/tools/list_changed", Json.P("_meta", meta)).ToJson());
-							break;
-						case "tools/call":
-							Assert.AreEqual("echo", context.Request.Headers["Mcp-Name"]);
-							Assert.AreEqual("=?base64?" + Convert.ToBase64String(Encoding.UTF8.GetBytes(greeting)) + "?=", context.Request.Headers["Mcp-Param-Greeting"]);
-							Assert.AreEqual(greeting, request["params"]["arguments"]["input"].GetString("text"));
-							Reply(context, RpcResult(request, McpTextResult("Modern tool worked")));
-							break;
-						default: Assert.Fail(method); break;
-					}
-				};
-				try{
-					SaveStdioSettingsThroughSlots();
-					AddMcpSlot(legacyName, legacy.Url);
-					OnForm(() => {
-						Assert.IsTrue(Control<TextBox>("textSlotsEditMcpUrl").Visible);
-						Assert.IsTrue(Control<TextBox>("textSlotsEditMcpHeader").UseSystemPasswordChar);
-						Assert.IsFalse(Control<TextBox>("textSlotsEditMcpCommand").Visible);
-					});
-					allowConnection.Set();
-					WaitFor(() => VisibleMcpTools().Contains(failureTool) && Control<Button>("butRefreshMcpTools").Enabled, "both pages of legacy MCP tools in Slots");
-					OnForm(() => {
-						StringAssert.Contains(Control<Label>("labelMcpStatus").Text, legacyVersion);
-						var endpoint = Control<TextBox>("textSlotsEditMcpUrl");
-						endpoint.Text = legacy.Url + "/draft";
-						Assert.IsFalse(Control<Button>("butLoadSlot").Enabled);
-						Assert.IsFalse(Control<Button>("butRefreshMcpTools").Enabled);
-						endpoint.Text = legacy.Url;
-						Interlocked.Exchange(ref extraLegacyTool, 1);
-						Control<Button>("butRefreshMcpTools").PerformClick();
-					});
-					WaitFor(() => VisibleMcpTools().Contains("mcp_workflow_refreshed") && Control<Button>("butRefreshMcpTools").Enabled, "a manually refreshed tool list");
-					OnForm(() => {
-						Interlocked.Exchange(ref failLegacyRefresh, 1);
-						Control<Button>("butRefreshMcpTools").PerformClick();
-					});
-					WaitFor(() => Control<Label>("labelMcpStatus").Text.Contains("503") && VisibleMcpTools().Contains(failureTool), "an inline refresh error with the last tool list");
-					AddMcpSlot(modernName, modern.Url);
-					WaitFor(() => VisibleMcpTools().Length == 1 && Control<Button>("butRefreshMcpTools").Enabled && Volatile.Read(ref subscriptions) > 0, "stateless MCP tools and notifications");
-					var modernTool = OnForm(() => {
-						StringAssert.Contains(Control<Label>("labelMcpStatus").Text, modernVersion);
-						return VisibleMcpTools().Single();
-					});
-					Assert.AreNotEqual(pagedTool, modernTool);
-
-					_upstream.Handle = context => {
-						var request = ReadRequest(context);
-						var results = request["input"].Where(item => item.GetString("type") == "function_call_output").ToArray();
-						switch(results.Length){
-							case 0:
-								foreach(var name in new[]{pagedTool, failureTool, modernTool})
-									Assert.IsTrue(request["tools"].Any(tool => tool.GetString("name") == name), name);
-								Reply(context, ToolCall("legacy", pagedTool, Json.Object()));
-								break;
-							case 1:
-								Assert.AreEqual("Legacy SSE worked", results[0].GetString("output"));
-								releaseReply.Set();
-								Reply(context, ToolCall("error", failureTool, Json.Object()));
-								break;
-							case 2:
-								var error = Json.Parse(results[1].GetString("output"));
-								Assert.AreEqual(true, error.GetBool("isError"));
-								Assert.AreEqual("Workflow error", error["structuredContent"].GetString("message"));
-								Reply(context, ToolCall("modern", modernTool, Json.Object(Json.P("input", Json.Object(Json.P("text", greeting))))));
-								break;
-							default:
-								Assert.AreEqual("Modern tool worked", results[2].GetString("output"), modern.Error?.ToString());
-								Reply(context, Message("Both MCP servers worked."));
-								break;
 						}
-					};
-					OnForm(() => Control<TabControl>("tabControlMain").SelectTab("tabPageChat"));
-					Send("Check both MCP servers");
-					WaitForReply("Both MCP servers worked.");
-					Interlocked.Exchange(ref changed, 1);
-					releaseChange.Set();
-					WaitFor(() => VisibleMcpTools().Length == 1 && VisibleMcpTools()[0] != modernTool, "tool discovery after a change notification");
-					var available = Tools.BuildApiToolsJson(Slot);
-					Assert.IsFalse(available.Contains("\"name\":\"" + modernTool + "\""));
-					StringAssert.Contains(available, OnForm(() => VisibleMcpTools().Single()));
-
-					Interlocked.Exchange(ref expireNext, 1);
-					var retry = Tools.ExecuteToolCall(new APIClient.ToolCall("expired", failureTool, "{}"), Slot);
-					StringAssert.Contains(retry, "reconnected");
-					Assert.AreEqual(1, Volatile.Read(ref expiredCalls), "A failed call must never be repeated on a fresh session.");
-					Assert.AreEqual(2, legacySessions);
-
-					DisconnectMcpSlot(modernName);
-					DisconnectMcpSlot(legacyName);
-					Assert.AreEqual(1, Volatile.Read(ref closedSessions));
-					Assert.IsNull(legacy.Error, legacy.Error?.ToString());
-					Assert.IsNull(modern.Error, modern.Error?.ToString());
-				} finally{
-					allowConnection.Set();
-					releaseReply.Set();
-					releaseChange.Set();
+					}
 				}
 			}
 		}
@@ -448,9 +455,13 @@ namespace LM_Stud.Tests{
 		}
 		private static string[] VisibleMcpTools(){return Control<ListBox>("listMcpTools").Items.Cast<string>().ToArray();}
 		private static JsonNode RpcResult(JsonNode request, JsonNode result){return Json.Object(Json.P("jsonrpc", "2.0"), Json.P("id", request["id"]), Json.P("result", result));}
-		private static JsonNode McpNotification(string method, params JsonMember[] arguments){return Json.Object(Json.P("jsonrpc", "2.0"), Json.P("method", method), Json.P("params", Json.Object(arguments)));}
+		private static JsonNode McpNotification(string method, params JsonMember[] arguments){
+			return Json.Object(Json.P("jsonrpc", "2.0"), Json.P("method", method), Json.P("params", Json.Object(arguments)));
+		}
 		private static JsonNode McpToolCapability(bool changes){return Json.Object(Json.P("tools", Json.Object(Json.P("listChanged", changes))));}
-		private static JsonNode McpTool(string name, JsonNode schema = default(JsonNode)){return Json.Object(Json.P("name", name), Json.P("inputSchema", schema.IsNull ? Json.Object(Json.P("type", "object")) : schema));}
+		private static JsonNode McpTool(string name, JsonNode schema = default){
+			return Json.Object(Json.P("name", name), Json.P("inputSchema", schema.IsNull ? Json.Object(Json.P("type", "object")) : schema));
+		}
 		private static JsonNode McpTextResult(string text){return Json.Object(Json.P("content", Json.Array(Json.Object(Json.P("type", "text"), Json.P("text", text)))));}
 		[TestMethod]
 		public void DownloadAndFindASplitModelInTheLibrary(){
@@ -470,7 +481,8 @@ namespace LM_Stud.Tests{
 						Reply(context, Json.Array(Json.Object(Json.P("id", repo))));
 						break;
 					case "/api/models/" + repo:
-						Reply(context, Json.Object(Json.P("sha", "fixture-revision"), Json.P("siblings", Json.Array(Json.Object(Json.P("rfilename", first)), Json.Object(Json.P("rfilename", second))))));
+						Reply(context,
+							Json.Object(Json.P("sha", "fixture-revision"), Json.P("siblings", Json.Array(Json.Object(Json.P("rfilename", first)), Json.Object(Json.P("rfilename", second))))));
 						break;
 					case "/" + repo + "/resolve/fixture-revision/" + first:
 						Write(context, ++attempt == 1 ? model : replacement);
@@ -498,8 +510,10 @@ namespace LM_Stud.Tests{
 			var destination = Path.Combine(_models, "fixtures", "split-model");
 			var firstPath = Path.GetFullPath(Path.Combine(destination, first));
 			var secondPath = Path.GetFullPath(Path.Combine(destination, second));
-			WaitFor(() => _downloadNotice == MessageBoxIcon.Information && _form.listViewModels.Items.Count == 1
-				&& Path.GetFileName(_form.listViewModels.Items[0].SubItems[1].Text) == Path.GetFileName(first), "one downloaded model in the local library");
+			WaitFor(() => _downloadNotice == MessageBoxIcon.Information
+						&& _form.listViewModels.Items.Count == 1
+						&& Path.GetFileName(_form.listViewModels.Items[0].SubItems[1].Text) == Path.GetFileName(first),
+					"one downloaded model in the local library");
 			OnForm(() => Control<Button>("butDownload").PerformClick());
 			WaitFor(() => Volatile.Read(ref secondPartRequests) == 2 && _downloadNotice == MessageBoxIcon.Error, "the failed replacement to finish");
 			CollectionAssert.AreEqual(model, File.ReadAllBytes(firstPath));
@@ -520,16 +534,14 @@ namespace LM_Stud.Tests{
 			});
 			try{
 				Assert.AreEqual(HttpStatusCode.Unauthorized, ReadApiError(() => ApiRequest(address + "/v1/models", null)));
-				using(var models = ApiRequest(address + "/v1/models", token))
-				using(var reader = new StreamReader(models.GetResponseStream()))
-					Assert.IsTrue(Json.Parse(reader.ReadToEnd())["data"].Any(item => item.GetString("id") == "lmstud/" + Slot));
-
+				using(var models = ApiRequest(address + "/v1/models", token)){
+					using(var reader = new StreamReader(models.GetResponseStream())){ Assert.IsTrue(Json.Parse(reader.ReadToEnd())["data"].Any(item => item.GetString("id") == "lmstud/" + Slot)); }
+				}
 				var prefix = address + "/v1/responses";
-				var transcript = Json.Array(
-					Json.Object(Json.P("role", "developer"), Json.P("content", "Use the supplied context.")),
-					Json.Object(Json.P("role", "user"), Json.P("content", "Prior context")),
-					Json.Object(Json.P("role", "assistant"), Json.P("content", "Acknowledged")),
-					Json.Object(Json.P("role", "user"), Json.P("content", "Parent")));
+				var transcript = Json.Array(Json.Object(Json.P("role", "developer"), Json.P("content", "Use the supplied context.")),
+											Json.Object(Json.P("role", "user"), Json.P("content", "Prior context")),
+											Json.Object(Json.P("role", "assistant"), Json.P("content", "Acknowledged")),
+											Json.Object(Json.P("role", "user"), Json.P("content", "Parent")));
 				_upstream.Handle = context => {
 					Assert.AreEqual("/gateway/openai/responses", context.Request.Url.AbsolutePath);
 					var request = ReadRequest(context);
@@ -552,7 +564,6 @@ namespace LM_Stud.Tests{
 				Assert.AreEqual(HttpStatusCode.NotFound, ReadApiError(() => ApiRequest(prefix + "/" + privateBranch.GetString("id"), token)));
 				PostApi(prefix, token, Json.P("input", "Third branch"), Json.P("previous_response_id", id));
 				Assert.AreEqual(HttpStatusCode.NotFound, ReadApiError(() => PostApi(prefix, token, Json.P("input", "Missing parent"), Json.P("previous_response_id", "resp_missing"))));
-
 				using(var finish = new ManualResetEventSlim()){
 					_upstream.Handle = context => {
 						var request = ReadRequest(context);
@@ -560,35 +571,43 @@ namespace LM_Stud.Tests{
 						Assert.AreEqual(7, request.GetInt("max_output_tokens"));
 						context.Response.ContentType = "text/event-stream";
 						context.Response.SendChunked = true;
-						WriteSse(context.Response, "{\"type\":\"response.output_item.added\",\"output_index\":0,\"item\":{\"id\":\"msg_stream\",\"type\":\"message\",\"role\":\"assistant\",\"status\":\"in_progress\",\"content\":[]}}");
+						WriteSse(context.Response,
+								"{\"type\":\"response.output_item.added\",\"output_index\":0,\"item\":{\"id\":\"msg_stream\",\"type\":\"message\",\"role\":\"assistant\",\"status\":\"in_progress\",\"content\":[]}}");
 						WriteSse(context.Response, "{\"type\":\"response.output_text.delta\",\"output_index\":0,\"content_index\":0,\"item_id\":\"msg_stream\",\"delta\":\"Streamed\"}");
 						if(!finish.Wait(TimeoutMs)) throw new TimeoutException("The server buffered the upstream stream.");
-						var item = Json.Object(Json.P("id", "msg_stream"), Json.P("type", "message"), Json.P("status", "incomplete"), Json.P("role", "assistant"),
-							Json.P("content", Message("Streamed")["output"][0]["content"]));
+						var item = Json.Object(Json.P("id", "msg_stream"),
+												Json.P("type", "message"),
+												Json.P("status", "incomplete"),
+												Json.P("role", "assistant"),
+												Json.P("content", Message("Streamed")["output"][0]["content"]));
 						WriteSse(context.Response, Json.Object(Json.P("type", "response.output_item.done"), Json.P("output_index", 0), Json.P("item", item)).ToJson());
-						WriteSse(context.Response, Json.Object(Json.P("type", "response.incomplete"), Json.P("response",
-							Json.Object(Json.P("output", Json.Array(item)), Json.P("status", "incomplete"),
-								Json.P("incomplete_details", Json.Object(Json.P("reason", "max_output_tokens"))),
-								Json.P("usage", Json.Object(Json.P("input_tokens", 9), Json.P("output_tokens", 7), Json.P("total_tokens", 16)))))).ToJson());
+						WriteSse(context.Response,
+								Json.Object(Json.P("type", "response.incomplete"),
+											Json.P("response",
+													Json.Object(Json.P("output", Json.Array(item)),
+																Json.P("status", "incomplete"),
+																Json.P("incomplete_details", Json.Object(Json.P("reason", "max_output_tokens"))),
+																Json.P("usage", Json.Object(Json.P("input_tokens", 9), Json.P("output_tokens", 7), Json.P("total_tokens", 16)))))).ToJson());
 					};
 					try{
-						using(var response = ApiRequest(prefix, token, Json.Object(Json.P("model", "lmstud/" + Slot), Json.P("input", "Stream"),
-							Json.P("stream", true), Json.P("max_output_tokens", 7))))
-						using(var reader = new StreamReader(response.GetResponseStream())){
-							StringAssert.StartsWith(response.ContentType, "text/event-stream");
-							var delta = ReadApiEvent(reader, "response.output_text.delta");
-							Assert.AreEqual("Streamed", delta.GetString("delta"));
-							Assert.AreEqual("msg_stream", delta.GetString("item_id"));
-							finish.Set();
-							var completed = ReadApiEvent(reader, "response.incomplete")["response"];
-							Assert.AreEqual("max_output_tokens", completed["incomplete_details"].GetString("reason"));
-							Assert.AreEqual(16, completed["usage"].GetInt("total_tokens"));
-							Assert.AreEqual("msg_stream", completed["output"][0].GetString("id"));
+						using(var response = ApiRequest(prefix,
+														token,
+														Json.Object(Json.P("model", "lmstud/" + Slot), Json.P("input", "Stream"), Json.P("stream", true), Json.P("max_output_tokens", 7)))){
+							using(var reader = new StreamReader(response.GetResponseStream())){
+								StringAssert.StartsWith(response.ContentType, "text/event-stream");
+								var delta = ReadApiEvent(reader, "response.output_text.delta");
+								Assert.AreEqual("Streamed", delta.GetString("delta"));
+								Assert.AreEqual("msg_stream", delta.GetString("item_id"));
+								finish.Set();
+								var completed = ReadApiEvent(reader, "response.incomplete")["response"];
+								Assert.AreEqual("max_output_tokens", completed["incomplete_details"].GetString("reason"));
+								Assert.AreEqual(16, completed["usage"].GetInt("total_tokens"));
+								Assert.AreEqual("msg_stream", completed["output"][0].GetString("id"));
+							}
 						}
 					} finally{ finish.Set(); }
 				}
 				CheckChatCompletionsFallback(address, token);
-
 				slot.ApiModel = "gpt-6.2-sol";
 				slot.ApiReasoningEffort = 1;
 				OnForm(() => ModelSlotManager.AddOrUpdate(slot));
@@ -601,8 +620,7 @@ namespace LM_Stud.Tests{
 					context.Response.StatusCode = 400;
 					Reply(context, Json.Object(Json.P("error", Json.Object(Json.P("code", "invalid_value"), Json.P("message", "Invalid input")))));
 				};
-				Assert.AreEqual(HttpStatusCode.BadRequest,
-					ReadApiError(() => PostApi(prefix, token, Json.P("input", "No fallback on rejected input"), Json.P("temperature", 0.4))));
+				Assert.AreEqual(HttpStatusCode.BadRequest, ReadApiError(() => PostApi(prefix, token, Json.P("input", "No fallback on rejected input"), Json.P("temperature", 0.4))));
 				Assert.IsNull(_upstream.Error, _upstream.Error?.ToString());
 			} finally{
 				OnForm(() => {
@@ -613,15 +631,15 @@ namespace LM_Stud.Tests{
 			CheckClientStreamFailures();
 		}
 		private static void CheckChatCompletionsFallback(string address, string token){
-			var tool = Json.Object(Json.P("name", "lookup"), Json.P("strict", true),
-				Json.P("parameters", Json.Object(Json.P("type", "object"), Json.P("properties", Json.Object()), Json.P("additionalProperties", false), Json.P("required", Json.Array()))));
-			var calls = NativeChat.BuildChatCompletionToolCalls(new[]{
-				new APIClient.ToolCall("call_a", "lookup", "{}"), new APIClient.ToolCall("call_b", "lookup", "{}")
-			});
+			var tool = Json.Object(Json.P("name", "lookup"),
+									Json.P("strict", true),
+									Json.P("parameters",
+											Json.Object(Json.P("type", "object"), Json.P("properties", Json.Object()), Json.P("additionalProperties", false), Json.P("required", Json.Array()))));
+			var calls = NativeChat.BuildChatCompletionToolCalls(new[]{ new APIClient.ToolCall("call_a", "lookup", "{}"), new APIClient.ToolCall("call_b", "lookup", "{}") });
 			var messages = Json.Array(Json.Object(Json.P("role", "user"), Json.P("content", "Look up both items.")),
-				Json.Object(Json.P("role", "assistant"), Json.P("tool_calls", calls)),
-				Json.Object(Json.P("role", "tool"), Json.P("tool_call_id", "call_a"), Json.P("content", "First result")),
-				Json.Object(Json.P("role", "tool"), Json.P("tool_call_id", "call_b"), Json.P("content", "Second result")));
+									Json.Object(Json.P("role", "assistant"), Json.P("tool_calls", calls)),
+									Json.Object(Json.P("role", "tool"), Json.P("tool_call_id", "call_a"), Json.P("content", "First result")),
+									Json.Object(Json.P("role", "tool"), Json.P("tool_call_id", "call_b"), Json.P("content", "Second result")));
 			var probes = 0;
 			_upstream.Handle = context => {
 				var request = ReadRequest(context);
@@ -647,40 +665,45 @@ namespace LM_Stud.Tests{
 				WriteSse(context.Response, "{\"choices\":[],\"usage\":{\"prompt_tokens\":11,\"completion_tokens\":3,\"total_tokens\":14}}");
 				WriteSse(context.Response, "[DONE]");
 			};
-			var body = Json.Object(Json.P("model", "lmstud/" + Slot), Json.P("messages", messages), Json.P("stream", true),
-				Json.P("stream_options", Json.Object(Json.P("include_usage", true))), Json.P("parallel_tool_calls", false),
-				Json.P("tools", Json.Array(Json.Object(Json.P("type", "function"), Json.P("function", tool)))),
-				Json.P("tool_choice", Json.Object(Json.P("type", "function"), Json.P("function", Json.Object(Json.P("name", "lookup"))))));
-			using(var response = ApiRequest(address + "/v1/chat/completions", token, body))
-			using(var reader = new StreamReader(response.GetResponseStream())){
-				StringAssert.StartsWith(response.ContentType, "text/event-stream");
-				var stream = reader.ReadToEnd();
-				StringAssert.Contains(stream, "Both items found");
-				StringAssert.Contains(stream, "\"finish_reason\":\"stop\"");
-				StringAssert.Contains(stream, "\"total_tokens\":14");
-				StringAssert.Contains(stream, "data: [DONE]");
+			var body = Json.Object(Json.P("model", "lmstud/" + Slot),
+									Json.P("messages", messages),
+									Json.P("stream", true),
+									Json.P("stream_options", Json.Object(Json.P("include_usage", true))),
+									Json.P("parallel_tool_calls", false),
+									Json.P("tools", Json.Array(Json.Object(Json.P("type", "function"), Json.P("function", tool)))),
+									Json.P("tool_choice", Json.Object(Json.P("type", "function"), Json.P("function", Json.Object(Json.P("name", "lookup"))))));
+			using(var response = ApiRequest(address + "/v1/chat/completions", token, body)){
+				using(var reader = new StreamReader(response.GetResponseStream())){
+					StringAssert.StartsWith(response.ContentType, "text/event-stream");
+					var stream = reader.ReadToEnd();
+					StringAssert.Contains(stream, "Both items found");
+					StringAssert.Contains(stream, "\"finish_reason\":\"stop\"");
+					StringAssert.Contains(stream, "\"total_tokens\":14");
+					StringAssert.Contains(stream, "data: [DONE]");
+				}
 			}
 			Assert.AreEqual(1, Volatile.Read(ref probes));
 		}
 		private static void CheckClientStreamFailures(){
-			using(var release = new ManualResetEventSlim())
-			using(var finished = new ManualResetEventSlim()){
-				_upstream.Handle = context => {
-					context.Response.ContentType = "text/event-stream";
-					context.Response.SendChunked = true;
-					WriteEvent(context.Response, "Pending text");
-					release.Wait(TimeoutMs);
-					finished.Set();
-				};
-				Send("Stop this stream");
-				try{
-					WaitFor(() => Generation.Generating && VisibleReply() == "Pending text", "stream text before Stop");
-					OnForm(() => _form.butGen.PerformClick());
-					WaitFor(() => ChatIsIdle() && !_form.ChatMessages.Last().NativeBacked, "Stop to release the blocked response");
-					Assert.IsFalse(release.IsSet);
-				} finally{
-					release.Set();
-					Assert.IsTrue(finished.Wait(TimeoutMs));
+			using(var release = new ManualResetEventSlim()){
+				using(var finished = new ManualResetEventSlim()){
+					_upstream.Handle = context => {
+						context.Response.ContentType = "text/event-stream";
+						context.Response.SendChunked = true;
+						WriteEvent(context.Response, "Pending text");
+						release.Wait(TimeoutMs);
+						finished.Set();
+					};
+					Send("Stop this stream");
+					try{
+						WaitFor(() => Generation.Generating && VisibleReply() == "Pending text", "stream text before Stop");
+						OnForm(() => _form.butGen.PerformClick());
+						WaitFor(() => ChatIsIdle() && !_form.ChatMessages.Last().NativeBacked, "Stop to release the blocked response");
+						Assert.IsFalse(release.IsSet);
+					} finally{
+						release.Set();
+						Assert.IsTrue(finished.Wait(TimeoutMs));
+					}
 				}
 			}
 			_upstream.Handle = context => {
@@ -690,10 +713,10 @@ namespace LM_Stud.Tests{
 				WriteSse(context.Response, "{\"type\":\"response.failed\",\"response\":{\"status\":\"failed\",\"error\":{\"message\":\"Workflow failure\"}}}");
 			};
 			Send("Fail this stream");
-			WaitFor(() => ChatIsIdle() && VisibleReply() == "Failed text" && !_form.ChatMessages.Last().NativeBacked
-				&& _form.ChatMessages.Last().labelRole.Text == Resources.Incomplete, "failed text to be marked incomplete and kept out of conversation history");
+			WaitFor(() => ChatIsIdle() && VisibleReply() == "Failed text" && !_form.ChatMessages.Last().NativeBacked && _form.ChatMessages.Last().labelRole.Text == Resources.Incomplete,
+					"failed text to be marked incomplete and kept out of conversation history");
 		}
-		private static HttpWebResponse ApiRequest(string url, string token, JsonNode body = default(JsonNode)){
+		private static HttpWebResponse ApiRequest(string url, string token, JsonNode body = default){
 			var request = (HttpWebRequest)WebRequest.Create(url);
 			request.Proxy = null;
 			request.Timeout = request.ReadWriteTimeout = TimeoutMs;
@@ -703,19 +726,19 @@ namespace LM_Stud.Tests{
 				request.ContentType = "application/json";
 				var data = Encoding.UTF8.GetBytes(body.ToJson());
 				request.ContentLength = data.Length;
-				using(var stream = request.GetRequestStream()) stream.Write(data, 0, data.Length);
+				using(var stream = request.GetRequestStream()){ stream.Write(data, 0, data.Length); }
 			}
 			return (HttpWebResponse)request.GetResponse();
 		}
 		private static JsonNode PostApi(string url, string token, params JsonMember[] fields){
 			var payload = Json.ObjectBuilder(fields);
 			payload.Set("model", "lmstud/" + Slot);
-			using(var response = ApiRequest(url, token, payload.ToNode()))
-			using(var reader = new StreamReader(response.GetResponseStream())){ return Json.Parse(reader.ReadToEnd()); }
+			using(var response = ApiRequest(url, token, payload.ToNode())){
+				using(var reader = new StreamReader(response.GetResponseStream())){ return Json.Parse(reader.ReadToEnd()); }
+			}
 		}
 		private static HttpStatusCode ReadApiError(Action send){
-			try{ send(); }
-			catch(WebException ex) when(ex.Response is HttpWebResponse){
+			try{ send(); } catch(WebException ex) when(ex.Response is HttpWebResponse){
 				using(var response = (HttpWebResponse)ex.Response){ return response.StatusCode; }
 			}
 			Assert.Fail("Expected an HTTP error.");
@@ -768,17 +791,22 @@ namespace LM_Stud.Tests{
 		private static JsonNode ReadRequest(HttpListenerContext context){
 			using(var reader = new StreamReader(context.Request.InputStream, Encoding.UTF8)){ return Json.Parse(reader.ReadToEnd()); }
 		}
-		private static JsonNode Message(string text){return Json.Object(Json.P("output", Json.Array(Json.Object(Json.P("type", "message"), Json.P("role", "assistant"), Json.P("content", Json.Array(Json.Object(Json.P("type", "output_text"), Json.P("text", text))))))));}
-		private static JsonNode ToolCall(string id, string name, JsonNode arguments){return Json.Object(Json.P("output", Json.Array(Json.Object(Json.P("type", "function_call"), Json.P("call_id", id), Json.P("name", name), Json.P("arguments", arguments.ToJson())))));}
+		private static JsonNode Message(string text){
+			return Json.Object(Json.P("output",
+									Json.Array(Json.Object(Json.P("type", "message"),
+															Json.P("role", "assistant"),
+															Json.P("content", Json.Array(Json.Object(Json.P("type", "output_text"), Json.P("text", text))))))));
+		}
+		private static JsonNode ToolCall(string id, string name, JsonNode arguments){
+			return Json.Object(Json.P("output", Json.Array(Json.Object(Json.P("type", "function_call"), Json.P("call_id", id), Json.P("name", name), Json.P("arguments", arguments.ToJson())))));
+		}
 		private static void Reply(HttpListenerContext context, JsonNode body){Write(context, Encoding.UTF8.GetBytes(body.ToJson()), "application/json");}
 		private static void Write(HttpListenerContext context, byte[] bytes, string type = "application/octet-stream"){
 			context.Response.ContentType = type;
 			context.Response.ContentLength64 = bytes.Length;
 			context.Response.OutputStream.Write(bytes, 0, bytes.Length);
 		}
-		private static void WriteEvent(HttpListenerResponse response, string text){
-			WriteSse(response, Json.Object(Json.P("type", "response.output_text.delta"), Json.P("delta", text)).ToJson());
-		}
+		private static void WriteEvent(HttpListenerResponse response, string text){WriteSse(response, Json.Object(Json.P("type", "response.output_text.delta"), Json.P("delta", text)).ToJson());}
 		private static void WriteSse(HttpListenerResponse response, string data){
 			var bytes = Encoding.UTF8.GetBytes("data: " + data + "\n\n");
 			response.OutputStream.Write(bytes, 0, bytes.Length);
@@ -791,12 +819,12 @@ namespace LM_Stud.Tests{
 		private static IntPtr FindDialog(){
 			var dialog = IntPtr.Zero;
 			EnumThreadWindows(GetCurrentThreadId(),
-				(window, state) => {
-					if(window == _form.Handle || GetDlgItem(window, 1) == IntPtr.Zero) return true;
-					dialog = window;
-					return false;
-				},
-				IntPtr.Zero);
+							(window, state) => {
+								if(window == _form.Handle || GetDlgItem(window, 1) == IntPtr.Zero) return true;
+								dialog = window;
+								return false;
+							},
+							IntPtr.Zero);
 			return dialog;
 		}
 		[DllImport("kernel32.dll")]
@@ -835,8 +863,7 @@ namespace LM_Stud.Tests{
 				while(_listener.IsListening){
 					HttpListenerContext context;
 					try{ context = _listener.GetContext(); } catch(HttpListenerException){ return; } catch(ObjectDisposedException){ return; }
-					if(_workers == null) Serve(context);
-					else{
+					if(_workers == null){ Serve(context); } else{
 						_workers.AddCount();
 						ThreadPool.QueueUserWorkItem(_ => {
 							try{ Serve(context); } finally{ _workers.Signal(); }

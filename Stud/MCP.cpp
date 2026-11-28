@@ -15,16 +15,14 @@
 #include <map>
 #include <memory>
 #include <mutex>
-#include <nlohmann/json.hpp>
+#include <nlohmann\json.hpp>
 #include <set>
 #include <sstream>
 #include <string>
 #include <thread>
 #include <vector>
-
 extern std::string FormatWin32Error(const char* context);
 void ClearMcpToolSchemas(const char* slotName);
-
 namespace{
 	using Json = nlohmann::json;
 	using Clock = std::chrono::steady_clock;
@@ -34,7 +32,6 @@ namespace{
 	constexpr int kDefaultTimeout = 30000;
 	constexpr size_t kMaxMessageSize = 32 * 1024 * 1024;
 	const Json kClientInfo = {{"name", "LM Stud"}, {"version", "1.0"}};
-
 	enum class Transport{ Stdio, Http };
 	struct MirroredParameter{
 		std::vector<std::string> path;
@@ -60,8 +57,7 @@ namespace{
 		std::vector<Tool> tools;
 	};
 	struct Server{
-		Server(std::string id, const Transport transport, const int timeout) :
-			id(std::move(id)), transport(transport), timeout(timeout > 0 ? timeout : kDefaultTimeout){}
+		Server(std::string id, const Transport transport, const int timeout) : id(std::move(id)), transport(transport), timeout(timeout > 0 ? timeout : kDefaultTimeout){}
 		const std::string id;
 		const Transport transport;
 		const int timeout;
@@ -94,7 +90,6 @@ namespace{
 	std::map<std::string, std::shared_ptr<Server>> servers;
 	std::atomic_uint catalogRevision{0};
 	bool acceptingConnections = true;
-
 	std::string Dump(const Json& value){ return value.dump(-1, ' ', false, Json::error_handler_t::replace); }
 	char* Copy(const std::string& value){
 		auto* buffer = static_cast<char*>(std::malloc(value.size() + 1));
@@ -122,15 +117,12 @@ namespace{
 		return field.is_string() ? field.get<std::string>() : std::string();
 	}
 	Deadline Until(const int timeout){ return Clock::now() + std::chrono::milliseconds(timeout); }
-	long Remaining(const Deadline deadline){
-		return static_cast<long>(std::max<int64_t>(0, std::chrono::duration_cast<std::chrono::milliseconds>(deadline - Clock::now()).count()));
-	}
+	long Remaining(const Deadline deadline){ return static_cast<long>(std::max<int64_t>(0, std::chrono::duration_cast<std::chrono::milliseconds>(deadline - Clock::now()).count())); }
 	std::string WaitError(const Server& server){ return server.cancelled ? "MCP connection was closed." : "MCP request timed out."; }
 	bool IsModern(const HttpBinding& binding){ return binding.version == kModernVersion; }
 	bool IsResponse(const Json& message, const uint64_t id){
 		const auto& responseId = Field(message, "id");
-		return id != 0 && responseId.is_number_integer() && responseId == id && Text(message, "jsonrpc") == "2.0"
-			&& !message.contains("method") && (message.contains("result") != message.contains("error"));
+		return id != 0 && responseId.is_number_integer() && responseId == id && Text(message, "jsonrpc") == "2.0" && !message.contains("method") && (message.contains("result") != message.contains("error"));
 	}
 	Json Request(const HttpBinding& binding, const char* method, Json params, const uint64_t id = 0){
 		if(IsModern(binding)){
@@ -151,9 +143,7 @@ namespace{
 		else reply["error"] = {{"code", -32601}, {"message", "LM Stud does not support this client method."}};
 		return reply;
 	}
-	bool ToolsChanged(const Json& message){
-		return Text(message, "jsonrpc") == "2.0" && Text(message, "method") == "notifications/tools/list_changed" && !message.contains("id");
-	}
+	bool ToolsChanged(const Json& message){ return Text(message, "jsonrpc") == "2.0" && Text(message, "method") == "notifications/tools/list_changed" && !message.contains("id"); }
 	void CloseHandleIfSet(HANDLE& handle){
 		if(handle) CloseHandle(handle);
 		handle = nullptr;
@@ -195,10 +185,8 @@ namespace{
 		auto& output = si.StartupInfo.hStdOutput;
 		auto& diagnostics = si.StartupInfo.hStdError;
 		DWORD mode = PIPE_NOWAIT;
-		bool ok = CreatePipe(&input, &server.input, &sa, 0) && CreatePipe(&server.output, &output, &sa, 0)
-			&& CreatePipe(&server.diagnostics, &diagnostics, &sa, 0) && SetNamedPipeHandleState(server.input, &mode, nullptr, nullptr)
-			&& SetHandleInformation(server.input, HANDLE_FLAG_INHERIT, 0) && SetHandleInformation(server.output, HANDLE_FLAG_INHERIT, 0)
-			&& SetHandleInformation(server.diagnostics, HANDLE_FLAG_INHERIT, 0);
+		bool ok = CreatePipe(&input, &server.input, &sa, 0) && CreatePipe(&server.output, &output, &sa, 0) && CreatePipe(&server.diagnostics, &diagnostics, &sa, 0) && SetNamedPipeHandleState(server.input, &mode, nullptr, nullptr) && SetHandleInformation(server.input, HANDLE_FLAG_INHERIT, 0) &&
+			SetHandleInformation(server.output, HANDLE_FLAG_INHERIT, 0) && SetHandleInformation(server.diagnostics, HANDLE_FLAG_INHERIT, 0);
 		if(!ok) error = FormatWin32Error("MCP stdio pipes");
 		// Restrict this child to its own pipe ends even when other servers are starting.
 		si.lpAttributeList = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(storage.get());
@@ -208,9 +196,8 @@ namespace{
 		} else if(ok){
 			PROCESS_INFORMATION pi{};
 			HANDLE handles[]{input, output, diagnostics};
-			ok = UpdateProcThreadAttribute(si.lpAttributeList, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, handles, sizeof(handles), nullptr, nullptr)
-				&& CreateProcessW(nullptr, &wideCommand[0], nullptr, nullptr, TRUE, EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW,
-					nullptr, cwd.empty() ? nullptr : cwd.c_str(), &si.StartupInfo, &pi);
+			ok = UpdateProcThreadAttribute(si.lpAttributeList, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, handles, sizeof(handles), nullptr, nullptr) && CreateProcessW(nullptr, &wideCommand[0], nullptr, nullptr, TRUE, EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW, nullptr,
+																																									cwd.empty() ? nullptr : cwd.c_str(), &si.StartupInfo, &pi);
 			if(!ok) error = FormatWin32Error("MCP process launch");
 			else server.process = pi.hProcess;
 			CloseHandleIfSet(pi.hThread);
@@ -237,8 +224,7 @@ namespace{
 		if(read && server.pending.size() <= kMaxMessageSize) return true;
 		error = read ? "MCP stdio message is too large." : "MCP server closed its output.";
 		DWORD exitCode = STILL_ACTIVE;
-		if(server.process && GetExitCodeProcess(server.process, &exitCode) && exitCode != STILL_ACTIVE)
-			error = "MCP process exited with code " + std::to_string(exitCode) + ".";
+		if(server.process && GetExitCodeProcess(server.process, &exitCode) && exitCode != STILL_ACTIVE) error = "MCP process exited with code " + std::to_string(exitCode) + ".";
 		if(!server.stderrTail.empty()) error += "\n" + Trim(server.stderrTail);
 		return false;
 	}
@@ -288,9 +274,7 @@ namespace{
 			if(server.subscription && IsResponse(message, server.subscription)){
 				server.subscription = 0;
 				server.subscriptionAcknowledged = false;
-			} else if(server.subscription && HandleSubscription(message, server.subscription, server.subscriptionAcknowledged, server)){
-				server.refresh = true;
-			}
+			} else if(server.subscription && HandleSubscription(message, server.subscription, server.subscriptionAcknowledged, server)){ server.refresh = true; }
 			return;
 		}
 		if(server.listChanged && ToolsChanged(message)) server.refresh = true;
@@ -317,7 +301,6 @@ namespace{
 		}
 		return {};
 	}
-
 	using Url = std::unique_ptr<CURLU, decltype(&curl_url_cleanup)>;
 	std::string UrlPart(CURLU* url, const CURLUPart part, const unsigned int flags = 0){
 		char* raw = nullptr;
@@ -333,17 +316,11 @@ namespace{
 	bool SameOrigin(const std::string& first, const std::string& second){
 		Url a(curl_url(), curl_url_cleanup);
 		Url b(curl_url(), curl_url_cleanup);
-		return ParseHttpUrl(a.get(), first) && ParseHttpUrl(b.get(), second)
-			&& UrlPart(a.get(), CURLUPART_SCHEME) == UrlPart(b.get(), CURLUPART_SCHEME)
-			&& Lower(UrlPart(a.get(), CURLUPART_HOST)) == Lower(UrlPart(b.get(), CURLUPART_HOST))
-			&& UrlPart(a.get(), CURLUPART_PORT, CURLU_DEFAULT_PORT) == UrlPart(b.get(), CURLUPART_PORT, CURLU_DEFAULT_PORT);
+		return ParseHttpUrl(a.get(), first) && ParseHttpUrl(b.get(), second) && UrlPart(a.get(), CURLUPART_SCHEME) == UrlPart(b.get(), CURLUPART_SCHEME) && Lower(UrlPart(a.get(), CURLUPART_HOST)) == Lower(UrlPart(b.get(), CURLUPART_HOST)) && UrlPart(a.get(), CURLUPART_PORT, CURLU_DEFAULT_PORT) ==
+			UrlPart(b.get(), CURLUPART_PORT, CURLU_DEFAULT_PORT);
 	}
-	bool HeaderToken(const std::string& name){
-		return !name.empty() && name.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&'*+-.^_\x60|~") == std::string::npos;
-	}
-	bool VisibleAscii(const std::string& value){
-		return std::all_of(value.begin(), value.end(), [](const unsigned char c){ return (c >= ' ' && c <= '~') || c == '\t'; });
-	}
+	bool HeaderToken(const std::string& name){ return !name.empty() && name.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&'*+-.^_\x60|~") == std::string::npos; }
+	bool VisibleAscii(const std::string& value){ return std::all_of(value.begin(), value.end(), [](const unsigned char c){ return (c >= ' ' && c <= '~') || c == '\t'; }); }
 	std::vector<std::string> ParseHeaders(const std::string& value){
 		std::vector<std::string> headers;
 		std::istringstream stream(value);
@@ -353,9 +330,8 @@ namespace{
 			if(line.empty()) continue;
 			if(line.find(':') == std::string::npos) line = "Authorization: Bearer " + line;
 			const auto name = Lower(Trim(line.substr(0, line.find(':'))));
-			if(!VisibleAscii(line) || !HeaderToken(name) || name == "accept" || name == "content-type" || name == "content-length"
-				|| name == "host" || name == "transfer-encoding" || name.compare(0, 4, "mcp-") == 0)
-				throw std::invalid_argument("The MCP authentication headers contain an invalid or reserved header.");
+			if(!VisibleAscii(line) || !HeaderToken(name) || name == "accept" || name == "content-type" || name == "content-length" || name == "host" || name == "transfer-encoding" || name.compare(0, 4, "mcp-") == 0) throw std::invalid_argument(
+				"The MCP authentication headers contain an invalid or reserved header.");
 			headers.push_back(std::move(line));
 		}
 		return headers;
@@ -377,7 +353,6 @@ namespace{
 		return encoded + "?=";
 	}
 	std::string Header(const std::string& name, const std::string& value){ return value.empty() ? name + ";" : name + ": " + value; }
-
 	using Receive = std::function<bool(const Json&, const std::string&)>;
 	struct HttpExchange{
 		const Receive& receive;
@@ -389,7 +364,6 @@ namespace{
 		std::string body;
 		std::string line;
 		std::string data;
-
 		bool FinishLine(){
 			if(line.compare(0, 3, "\xEF\xBB\xBF") == 0) line.erase(0, 3);
 			if(line.empty()){
@@ -467,8 +441,7 @@ namespace{
 	};
 	int CheckHttpProgress(void* context, curl_off_t, curl_off_t, curl_off_t, curl_off_t){
 		const auto& progress = *static_cast<HttpProgress*>(context);
-		return (!progress.cleanup && progress.server.cancelled) || progress.server.bindingRevision != progress.revision
-			|| ((!progress.listen || !progress.exchange.sse || progress.exchange.status != 200) && Clock::now() >= progress.deadline);
+		return (!progress.cleanup && progress.server.cancelled) || progress.server.bindingRevision != progress.revision || ((!progress.listen || !progress.exchange.sse || progress.exchange.status != 200) && Clock::now() >= progress.deadline);
 	}
 	struct HttpResult{
 		long status = 0;
@@ -476,9 +449,16 @@ namespace{
 		std::string body;
 		std::string error;
 	};
-	HttpResult ExchangeHttp(const Server& server, const HttpBinding& binding, const char* verb, const Json& message,
-							const Deadline deadline, const Receive& receive = {}, const std::vector<std::string>& extra = {},
-							const bool listen = false, const bool cleanup = false, const unsigned int revision = 0){
+	HttpResult ExchangeHttp(const Server& server,
+							const HttpBinding& binding,
+							const char* verb,
+							const Json& message,
+							const Deadline deadline,
+							const Receive& receive = {},
+							const std::vector<std::string>& extra = {},
+							const bool listen = false,
+							const bool cleanup = false,
+							const unsigned int revision = 0){
 		using Easy = std::unique_ptr<CURL, decltype(&curl_easy_cleanup)>;
 		struct Headers{
 			curl_slist* list = nullptr;
@@ -565,7 +545,6 @@ namespace{
 		int code = 0;
 		bool rpcError = false;
 		bool timeout = false;
-
 		explicit operator bool() const{ return error.empty(); }
 	};
 	Reply Call(Server& server, const char* method, Json params, const Deadline deadline, const std::vector<std::string>& headers = {}){
@@ -610,11 +589,8 @@ namespace{
 			reply.details = Field(error, "data");
 			reply.error = Text(error, "message");
 			if(reply.error.empty()) reply.error = "MCP returned JSON-RPC error " + std::to_string(reply.code) + ".";
-		} else if(reply.status && (reply.status < 200 || reply.status >= 300)){
-			reply.error = "MCP HTTP request failed with status " + std::to_string(reply.status) + ".";
-		} else if(!matched || !Field(message, "result").is_object()){
-			reply.error = "MCP did not return a matching JSON-RPC result.";
-		} else{
+		} else if(reply.status && (reply.status < 200 || reply.status >= 300)){ reply.error = "MCP HTTP request failed with status " + std::to_string(reply.status) + "."; } else if(!matched || !Field(message, "result").
+			is_object()){ reply.error = "MCP did not return a matching JSON-RPC result."; } else{
 			reply.data = std::move(message["result"]);
 			if(std::strcmp(method, "initialize") == 0) server.binding.sessionId = std::move(sessionId);
 		}
@@ -627,14 +603,8 @@ namespace{
 		else if(reply.status < 200 || reply.status >= 300) error = "MCP notification failed with HTTP status " + std::to_string(reply.status) + ".";
 		return error.empty();
 	}
-
-	bool Supports(const Json& versions, const std::string& version){
-		return versions.is_array() && std::find(versions.begin(), versions.end(), Json(version)) != versions.end();
-	}
-	bool IsLegacyVersion(const std::string& version, const Transport transport){
-		return version == kLegacyVersion || version == "2025-06-18" || version == "2025-03-26"
-			|| (version == "2024-11-05" && transport == Transport::Stdio);
-	}
+	bool Supports(const Json& versions, const std::string& version){ return versions.is_array() && std::find(versions.begin(), versions.end(), Json(version)) != versions.end(); }
+	bool IsLegacyVersion(const std::string& version, const Transport transport){ return version == kLegacyVersion || version == "2025-06-18" || version == "2025-03-26" || (version == "2024-11-05" && transport == Transport::Stdio); }
 	void SetCapabilities(Server& server, const Json& result, const Json& info){
 		const auto& tools = Field(Field(result, "capabilities"), "tools");
 		server.hasTools = tools.is_object();
@@ -644,7 +614,7 @@ namespace{
 	}
 	bool InitializeLegacy(Server& server, const std::string& offered, const Deadline deadline, std::string& error){
 		server.binding = {offered, ""};
-		server.bindingRevision++;
+		++server.bindingRevision;
 		const auto reply = Call(server, "initialize", {{"protocolVersion", offered}, {"capabilities", Json::object()}, {"clientInfo", kClientInfo}}, deadline);
 		if(!reply){
 			error = "MCP initialize failed: " + reply.error;
@@ -671,13 +641,11 @@ namespace{
 		}
 		if(probe.code == -32022){
 			const auto& versions = Field(probe.details, "supported");
-			for(const auto version : {kLegacyVersion, "2025-06-18", "2025-03-26", "2024-11-05"})
-				if(IsLegacyVersion(version, server.transport) && Supports(versions, version)) return InitializeLegacy(server, version, Until(server.timeout), error);
+			for(const auto version : {kLegacyVersion, "2025-06-18", "2025-03-26", "2024-11-05"}) if(IsLegacyVersion(version, server.transport) && Supports(versions, version)) return InitializeLegacy(server, version, Until(server.timeout), error);
 		}
-		const bool legacy = probe.code != -32020 && probe.code != -32021 && probe.code != -32022
-			&& (server.transport == Transport::Stdio ? (probe.timeout || probe.rpcError)
-				: (probe.status == 400 || probe.status == 404 || probe.status == 405 || probe.status == 422
-					|| (probe.status >= 200 && probe.status < 300 && (probe.code == -32601 || probe.code == -32600 || probe.code == -32602))));
+		const bool legacy = probe.code != -32020 && probe.code != -32021 && probe.code != -32022 && (server.transport == Transport::Stdio ? (probe.timeout || probe.rpcError)
+																										: (probe.status == 400 || probe.status == 404 || probe.status == 405 || probe.status == 422 || (probe.status >= 200 && probe.status < 300 && (probe.code == -32601 || probe.code == -32600 || probe.
+																											code == -32602))));
 		if(legacy && !server.cancelled) return InitializeLegacy(server, kLegacyVersion, Until(server.timeout), error);
 		error = "MCP discovery failed: " + probe.error;
 		return false;
@@ -735,19 +703,16 @@ namespace{
 		const auto server = Lower(id);
 		std::string readable = server + "_" + Lower(name);
 		// Keep simple existing aliases. An underscore in a server id makes the name boundary ambiguous.
-		if(!server.empty() && server.find('_') == std::string::npos && name.front() != '_' && name == Lower(name)
-			&& readable.size() <= 60 && std::all_of(readable.begin(), readable.end(), AliasCharacter)) return "mcp_" + readable;
+		if(!server.empty() && server.find('_') == std::string::npos && name.front() != '_' && name == Lower(name) && readable.size() <= 60 && std::all_of(readable.begin(), readable.end(), AliasCharacter)) return "mcp_" + readable;
 		const auto key = std::to_string(server.size()) + ":" + server + name;
 		uint64_t hash = 14695981039346656037ULL;
 		for(const unsigned char c : key) hash = (hash ^ c) * 1099511628211ULL;
 		char suffix[17];
-		std::snprintf(suffix, sizeof(suffix), "%016llx", static_cast<unsigned long long>(hash));
+		std::snprintf(suffix, sizeof(suffix), "%016llx", hash);
 		for(auto& c : readable) if(!AliasCharacter(c)) c = '_';
 		return "mcp__" + readable.substr(0, 42) + "_" + suffix;
 	}
-	bool IsExpired(const Server& server, const Reply& reply){
-		return reply.status == 404 && !server.binding.sessionId.empty();
-	}
+	bool IsExpired(const Server& server, const Reply& reply){ return reply.status == 404 && !server.binding.sessionId.empty(); }
 	bool LoadTools(Server& server, const Deadline deadline, std::vector<Tool>& catalog, bool& expired, std::string& error){
 		if(!server.hasTools) return true;
 		Json params = Json::object();
@@ -827,10 +792,7 @@ namespace{
 		SetFailure(server, error, lostSession || (server.transport == Transport::Stdio && !server.process));
 		return false;
 	}
-
-	Json ListenRequest(const HttpBinding& binding, const uint64_t id){
-		return Request(binding, "subscriptions/listen", {{"notifications", {{"toolsListChanged", true}}}}, id);
-	}
+	Json ListenRequest(const HttpBinding& binding, const uint64_t id){ return Request(binding, "subscriptions/listen", {{"notifications", {{"toolsListChanged", true}}}}, id); }
 	void WatchStdio(Server& server){
 		while(!server.cancelled){
 			{
@@ -874,19 +836,18 @@ namespace{
 				bool completed = false;
 				if(!modern && legacyReconnect) server.refresh = true;
 				const auto message = modern ? ListenRequest(binding, id) : Json();
-				const auto reply = ExchangeHttp(server, binding, modern ? "POST" : "GET", message, Until(server.timeout),
-					[&](const Json& event, const std::string&){
-						if(modern){
-							completed = IsResponse(event, id);
-							if(completed) return false;
-							if(HandleSubscription(event, id, acknowledged, server)) server.refresh = true;
-						} else{
-							if(ToolsChanged(event)) server.refresh = true;
-							const auto response = ServerReply(event);
-							if(!response.is_null()) ExchangeHttp(server, binding, "POST", response, Until(std::min(server.timeout, 1000)));
-						}
-						return true;
-					}, {}, true, false, revision);
+				const auto reply = ExchangeHttp(server, binding, modern ? "POST" : "GET", message, Until(server.timeout), [&](const Json& event, const std::string&){
+					if(modern){
+						completed = IsResponse(event, id);
+						if(completed) return false;
+						if(HandleSubscription(event, id, acknowledged, server)) server.refresh = true;
+					} else{
+						if(ToolsChanged(event)) server.refresh = true;
+						const auto response = ServerReply(event);
+						if(!response.is_null()) ExchangeHttp(server, binding, "POST", response, Until(std::min(server.timeout, 1000)));
+					}
+					return true;
+				}, {}, true, false, revision);
 				const bool expired = reply.status == 404 && !binding.sessionId.empty();
 				if(expired && server.bindingRevision == revision){
 					server.expiredBinding = revision;
@@ -913,9 +874,7 @@ namespace{
 		{
 			std::lock_guard<std::mutex> lock(server.requests);
 			watcher = std::move(server.watcher);
-			if(!server.binding.sessionId.empty() && server.expiredBinding != server.bindingRevision){
-				try{ ExchangeHttp(server, server.binding, "DELETE", {}, Until(std::min(server.timeout, 2000)), {}, {}, false, true); } catch(...){}
-			}
+			if(!server.binding.sessionId.empty() && server.expiredBinding != server.bindingRevision){ try{ ExchangeHttp(server, server.binding, "DELETE", {}, Until(std::min(server.timeout, 2000)), {}, {}, false, true); } catch(...){} }
 			server.binding.sessionId.clear();
 			CloseStdio(server);
 		}
@@ -953,8 +912,7 @@ namespace{
 		std::string error;
 		try{
 			std::lock_guard<std::mutex> lock(server->requests);
-			if(!server->cancelled && (server->transport == Transport::Http || StartStdio(*server, command, directory, error))
-				&& Discover(*server, error) && Refresh(*server, false, error)){
+			if(!server->cancelled && (server->transport == Transport::Http || StartStdio(*server, command, directory, error)) && Discover(*server, error) && Refresh(*server, false, error)){
 				if(server->transport == Transport::Stdio && IsModern(server->binding) && server->listChanged){
 					server->subscription = server->nextId++;
 					if(!WriteStdio(*server, ListenRequest(server->binding, server->subscription), Until(server->timeout), error)){
@@ -1043,26 +1001,21 @@ namespace{
 				return Error(error);
 			}
 			// A header mismatch is rejected before the tool runs. Re-read its schema before retrying.
-			if(attempt == 0 && reply.status == 400 && reply.code == -32020){
-				if(!Refresh(server, false, error)) return Error(error);
-			} else return Error(reply.error);
+			if(attempt == 0 && reply.status == 400 && reply.code == -32020){ if(!Refresh(server, false, error)) return Error(error); } else return Error(reply.error);
 		}
 		return Error("MCP tool execution failed.");
 	}
 	std::string Description(const Server& server, const Tool& tool){ return "[MCP " + server.id + "] " + tool.description; }
-	template<typename F> void ForAvailableTools(F visit){
+	template <typename F> void ForAvailableTools(F visit){
 		std::map<std::string, size_t> aliases;
-		for(const auto& pair : servers) if(pair.second->catalog.ready && !pair.second->cancelled)
-			for(const auto& tool : pair.second->catalog.tools) ++aliases[tool.alias];
-		for(const auto& pair : servers) if(pair.second->catalog.ready && !pair.second->cancelled)
-			for(const auto& tool : pair.second->catalog.tools) if(aliases[tool.alias] == 1) visit(*pair.second, tool);
+		for(const auto& pair : servers)
+			if(pair.second->catalog.ready && !pair.second->cancelled) for(const auto& tool : pair.second->catalog.tools) ++aliases[tool.alias];
+		for(const auto& pair : servers)
+			if(pair.second->catalog.ready && !pair.second->cancelled) for(const auto& tool : pair.second->catalog.tools) if(aliases[tool.alias] == 1) visit(*pair.second, tool);
 	}
 }
-
 char* MCPConnectStdio(const char* serverId, const char* commandLine, const char* directory, const int timeout){
-	try{
-		return Copy(Connect(std::make_shared<Server>(serverId ? serverId : "", Transport::Stdio, timeout), commandLine ? commandLine : "", directory ? directory : ""));
-	} catch(const std::exception& ex){ return Copy(Error(ex.what())); }
+	try{ return Copy(Connect(std::make_shared<Server>(serverId ? serverId : "", Transport::Stdio, timeout), commandLine ? commandLine : "", directory ? directory : "")); } catch(const std::exception& ex){ return Copy(Error(ex.what())); }
 }
 char* MCPConnectHttp(const char* serverId, const char* url, const char* customHeader, const int timeout){
 	try{
@@ -1126,9 +1079,7 @@ char* MCPBuildToolsJson(){
 		Json tools = Json::array();
 		{
 			std::lock_guard<std::mutex> lock(serversMutex);
-			ForAvailableTools([&](const Server& server, const Tool& tool){
-				tools.push_back({{"type", "function"}, {"function", {{"name", tool.alias}, {"description", Description(server, tool)}, {"parameters", tool.schema}}}});
-			});
+			ForAvailableTools([&](const Server& server, const Tool& tool){ tools.push_back({{"type", "function"}, {"function", {{"name", tool.alias}, {"description", Description(server, tool)}, {"parameters", tool.schema}}}}); });
 		}
 		return Copy(Dump(tools));
 	} catch(const std::exception& ex){ return Copy(Error(ex.what())); }
@@ -1141,19 +1092,13 @@ void MCPRegisterToolsForSlot(const char* slotName){
 		std::vector<Schema> schemas;
 		{
 			std::lock_guard<std::mutex> lock(serversMutex);
-			ForAvailableTools([&](const Server& server, const Tool& tool){
-				schemas.push_back({tool.alias, Description(server, tool), Dump(tool.schema)});
-			});
+			ForAvailableTools([&](const Server& server, const Tool& tool){ schemas.push_back({tool.alias, Description(server, tool), Dump(tool.schema)}); });
 		}
 		ClearMcpToolSchemas(slotName);
 		for(const auto& tool : schemas) AddTool(slotName, tool.name.c_str(), tool.description.c_str(), tool.parameters.c_str(), nullptr);
 	} catch(...){}
 }
-bool MCPHasTool(const char* exposedName){
-	try{
-		return exposedName && _strnicmp(exposedName, "mcp_", 4) == 0 && FindTool(Lower(exposedName)) != nullptr;
-	} catch(...){ return false; }
-}
+bool MCPHasTool(const char* exposedName){ try{ return exposedName && _strnicmp(exposedName, "mcp_", 4) == 0 && FindTool(Lower(exposedName)) != nullptr; } catch(...){ return false; } }
 char* MCPExecuteTool(const char* exposedName, const char* argumentsJson){
 	try{
 		Tool tool;
@@ -1175,10 +1120,17 @@ char* MCPListServers(){
 				const auto& catalog = server.catalog;
 				Json tools = Json::array();
 				for(const auto& tool : catalog.tools) tools.push_back(tool.alias);
-				list.push_back({{"id", server.id}, {"initialized", catalog.ready && !server.cancelled},
-					{"protocol_version", catalog.version}, {"name", catalog.name}, {"error", catalog.error},
+				list.push_back({
+					{"id", server.id},
+					{"initialized", catalog.ready && !server.cancelled},
+					{"protocol_version", catalog.version},
+					{"name", catalog.name},
+					{"error", catalog.error},
 					{"transport", server.transport == Transport::Http ? "http" : "stdio"},
-					{"tool_count", catalog.tools.size()}, {"tools", std::move(tools)}, {"refresh", server.refresh.load() && !server.cancelled}});
+					{"tool_count", catalog.tools.size()},
+					{"tools", std::move(tools)},
+					{"refresh", server.refresh.load() && !server.cancelled}
+				});
 			}
 		}
 		return Copy(Dump(list));

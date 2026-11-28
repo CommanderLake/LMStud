@@ -276,9 +276,7 @@ class GenerationSampler{
 	bool borrowed = false;
 public:
 	explicit GenerationSampler(const Stud::StudSession& session) : session(session){}
-	~GenerationSampler(){
-		if(borrowed) llama_sampler_chain_remove(common_sampler_get(constrained.get()), 0);
-	}
+	~GenerationSampler(){ if(borrowed) llama_sampler_chain_remove(common_sampler_get(constrained.get()), 0); }
 	StudError Init(){
 		if(!session.lane.sampler) return StudError::CantCreateSampler;
 		const auto& syntax = session.syntax;
@@ -535,8 +533,7 @@ public:
 		llama_sampler* replacement = nullptr;
 		const auto error = Stud::Internal::CreateSampler(_session.vocab, options, replacement);
 		if(error != StudError::Success) return error;
-		for(const auto token : _session.lane.cachedTokens)
-			if(token != LLAMA_TOKEN_NULL) llama_sampler_accept(replacement, token);
+		for(const auto token : _session.lane.cachedTokens) if(token != LLAMA_TOKEN_NULL) llama_sampler_accept(replacement, token);
 		_saved = _session.lane.sampler;
 		_session.lane.sampler = replacement;
 		return StudError::Success;

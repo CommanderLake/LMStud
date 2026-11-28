@@ -122,15 +122,6 @@
       <DependentUpon>ComboTabControl.cs</DependentUpon>
     </Compile>
     <Compile Include="Common.cs" />
-    <Compile Include="Form1.Mcp.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Form1.ModelSettings.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Form1.Slots.cs">
-      <SubType>Form</SubType>
-    </Compile>
     <Compile Include="Generation.cs" />
     <Compile Include="JsonCommon.cs" />
     <Compile Include="LVColumnClickHandler.cs" />
@@ -145,12 +136,27 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Form1.Huggingface.cs">
+      <DependentUpon>Form1.cs</DependentUpon>
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Form1.Models.cs">
+      <DependentUpon>Form1.cs</DependentUpon>
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Form1.Settings.cs">
+      <DependentUpon>Form1.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Form1.Mcp.cs">
+      <DependentUpon>Form1.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Form1.ModelSettings.cs">
+      <DependentUpon>Form1.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Form1.Slots.cs">
+      <DependentUpon>Form1.cs</DependentUpon>
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="GGUFMetadataManager.cs" />

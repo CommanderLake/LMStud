@@ -7,11 +7,9 @@ namespace LMStud{
 		internal static string Connect(ModelSlot slot){
 			if(slot?.Source != ModelSlotSource.Mcp) return Error(Resources.Slot_is_not_an_MCP_server_);
 			if(string.IsNullOrWhiteSpace(slot.Name)) return Error(Resources.MCP_slot_name_is_required_);
-			if(string.IsNullOrWhiteSpace(slot.GetMcpEndpoint()))
-				return Error(slot.McpTransport == McpSlotTransport.Http ? Resources.MCP_URL_is_required_ : Resources.MCP_command_line_is_required_);
-			return Read(() => slot.McpTransport == McpSlotTransport.Http
-				? NativeMethods.MCPConnectHttp(slot.Name, slot.McpUrl, slot.McpAuthHeader ?? "", slot.McpTimeoutMs)
-				: NativeMethods.MCPConnectStdio(slot.Name, slot.McpCommandLine, slot.McpWorkingDirectory ?? "", slot.McpTimeoutMs));
+			if(string.IsNullOrWhiteSpace(slot.GetMcpEndpoint())) return Error(slot.McpTransport == McpSlotTransport.Http ? Resources.MCP_URL_is_required_ : Resources.MCP_command_line_is_required_);
+			return Read(() => slot.McpTransport == McpSlotTransport.Http ? NativeMethods.MCPConnectHttp(slot.Name, slot.McpUrl, slot.McpAuthHeader ?? "", slot.McpTimeoutMs)
+							: NativeMethods.MCPConnectStdio(slot.Name, slot.McpCommandLine, slot.McpWorkingDirectory ?? "", slot.McpTimeoutMs));
 		}
 		internal static string Disconnect(string serverId){return Read(() => NativeMethods.MCPDisconnect(serverId));}
 		internal static string Refresh(string serverId){return Read(() => NativeMethods.MCPRefreshTools(serverId));}

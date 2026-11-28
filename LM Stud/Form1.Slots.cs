@@ -146,9 +146,7 @@ namespace LMStud{
 				} catch(InvalidOperationException){}
 			});
 		}
-		private void ComboSlotsEditMcpTransport_SelectedIndexChanged(object sender, EventArgs e){
-			McpSettingChanged(sender, e);
-		}
+		private void ComboSlotsEditMcpTransport_SelectedIndexChanged(object sender, EventArgs e){McpSettingChanged(sender, e);}
 		private void ButSlotsEditUseSelectedModel_Click(object sender, EventArgs e){
 			if(listViewModels.SelectedItems.Count == 0) return;
 			SetSlotsEditLocalModel(listViewModels.SelectedItems[0].SubItems[1].Text);
@@ -208,8 +206,7 @@ namespace LMStud{
 				SetComboSelectedIndex(comboSlotEditReasonSummary, slot.ApiReasoningSummary);
 				SetComboSelectedIndex(comboSlotsEditApiMode, (int)slot.ApiMode);
 				checkSlotsEditLocalOverride.Checked = slot.Source == ModelSlotSource.Local && slot.OverrideSystemPrompt;
-				textSlotsEditSystemPrompt.Text = slot.Source == ModelSlotSource.Local && slot.OverrideSystemPrompt
-					? slot.Instructions ?? "" : GetSystemPromptForModel(GetSlotsEditLocalModelPath());
+				textSlotsEditSystemPrompt.Text = slot.Source == ModelSlotSource.Local && slot.OverrideSystemPrompt ? slot.Instructions ?? "" : GetSystemPromptForModel(GetSlotsEditLocalModelPath());
 				textSlotsEditApiSystemPrompt.Text = slot.Source == ModelSlotSource.Api ? slot.Instructions ?? "" : "";
 				_slotEditorAutoToolName = string.IsNullOrWhiteSpace(slot.ToolName) ? ModelSlotManager.BuildToolName(slot.Name) : slot.ToolName;
 				textSlotsEditLocalToolName.Text = slot.Source == ModelSlotSource.Local ? _slotEditorAutoToolName : "";
