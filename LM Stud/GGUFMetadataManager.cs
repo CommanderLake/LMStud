@@ -77,8 +77,21 @@ namespace LMStud{
 		}
 		public static int GetGGUFLayerCount(List<GGUFMetadataEntry> metadata){
 			var architecture = metadata.Find(entry => entry.Key == "general.architecture").Val.Value as string;
-			if(string.IsNullOrEmpty(architecture)) return 0;
-			var key = architecture + ".block_count";
+			return string.IsNullOrEmpty(architecture) ? 0 : GetGGUFCount(metadata, architecture + ".block_count");
+		}
+		internal static int GetGGUFOffloadLayerCount(List<GGUFMetadataEntry> metadata){
+			var blocks = GetGGUFLayerCount(metadata);
+			if(blocks == 0) return 0;
+			var architecture = metadata.Find(entry => entry.Key == "general.architecture").Val.Value as string;
+			if(architecture != "inkling2_loop") return blocks + 1;
+			var loopStart = GetGGUFCount(metadata, architecture + ".loop.start");
+			var loopEnd = GetGGUFCount(metadata, architecture + ".loop.end");
+			var passes = GetGGUFCount(metadata, architecture + ".loop.count");
+			if(loopStart == 0 || loopEnd <= loopStart || loopEnd > blocks || passes == 0) return 0;
+			var slots = blocks + (long)(passes - 1)*(loopEnd - loopStart);
+			return slots < int.MaxValue ? (int)slots + 1 : 0;
+		}
+		private static int GetGGUFCount(List<GGUFMetadataEntry> metadata, string key){
 			switch(metadata.Find(entry => entry.Key == key).Val.Value){
 				case uint count when count < int.MaxValue: return (int)count;
 				case int count when count > 0 && count < int.MaxValue: return count;

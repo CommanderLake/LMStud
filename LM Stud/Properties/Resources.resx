@@ -622,8 +622,8 @@ state is null</value>
 <data name="Max_context_size_of_selected_model__" xml:space="preserve">
 	<value>Max context size of selected model: </value>
 </data>
-<data name="Max_gpu_layers_of_selected_model" xml:space="preserve">
-	<value>Max GPU layers for the selected model: {0}</value>
+<data name="Gpu_layers_for_full_offload" xml:space="preserve">
+	<value>Set GPU layers to {0} to offload all blocks and the output layer.</value>
 </data>
 <data name="Replace_Current_Chat" xml:space="preserve">
 	<value>Replace the current chat and draft with the saved chat?</value>

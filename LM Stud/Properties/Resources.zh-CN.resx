@@ -592,8 +592,8 @@ state 为 null</value>
 <data name="Tool_name__" xml:space="preserve">
 	<value>工具名称：</value>
 </data>
-<data name="Max_gpu_layers_of_selected_model" xml:space="preserve">
-	<value>所选模型最多可交由 GPU 处理的层数：{0}</value>
+<data name="Gpu_layers_for_full_offload" xml:space="preserve">
+	<value>将 GPU 层数设为 {0}，可将所有模型块和输出层卸载到 GPU。</value>
 </data>
 <data name="Max_context_size_of_selected_model__" xml:space="preserve">
 	<value>所选模型的最大上下文大小：</value>

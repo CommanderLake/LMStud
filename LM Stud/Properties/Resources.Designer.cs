@@ -898,11 +898,11 @@ namespace LMStud.Properties {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to Max GPU layers for the selected model: {0}.
+        ///   Looks up a localized string similar to Set GPU layers to {0} to offload all blocks and the output layer.
         /// </summary>
-        internal static string Max_gpu_layers_of_selected_model {
+        internal static string Gpu_layers_for_full_offload {
             get {
-                return ResourceManager.GetString("Max_gpu_layers_of_selected_model", resourceCulture);
+                return ResourceManager.GetString("Gpu_layers_for_full_offload", resourceCulture);
             }
         }
         

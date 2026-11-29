@@ -92,9 +92,9 @@ namespace LMStud{
 			var meta = modelLvi?.Tag as List<GGUFMetadataManager.GGUFMetadataEntry>;
 			return meta == null ? 0 : GGUFMetadataManager.GetGGUFCtxMax(meta);
 		}
-		private static int GetModelLayerCount(ListViewItem modelLvi){
+		private static int GetModelOffloadLayerCount(ListViewItem modelLvi){
 			var meta = modelLvi?.Tag as List<GGUFMetadataManager.GGUFMetadataEntry>;
-			return meta == null ? 0 : GGUFMetadataManager.GetGGUFLayerCount(meta);
+			return meta == null ? 0 : GGUFMetadataManager.GetGGUFOffloadLayerCount(meta);
 		}
 		private static int ClampContextSize(ListViewItem modelLvi, int requestedCtxSize){
 			var modelCtxMax = GetModelContextMax(modelLvi);
@@ -247,9 +247,9 @@ namespace LMStud{
 			var ctxSizeToolTip = _numCtxSizeToolTip;
 			if(modelCtxMax > 0) ctxSizeToolTip += "\r\n" + Resources.Max_context_size_of_selected_model__ + modelCtxMax;
 			toolTip1.SetToolTip(numCtxSizeModel, ctxSizeToolTip);
-			var layerCount = GetModelLayerCount(modelLvi);
+			var layerCount = GetModelOffloadLayerCount(modelLvi);
 			var gpuLayersToolTip = toolTip1.GetToolTip(numGPULayers);
-			if(layerCount > 0) gpuLayersToolTip += "\r\n" + string.Format(Resources.Max_gpu_layers_of_selected_model, layerCount + 1);
+			if(layerCount > 0) gpuLayersToolTip += "\r\n" + string.Format(Resources.Gpu_layers_for_full_offload, layerCount);
 			toolTip1.SetToolTip(numGPULayersModel, gpuLayersToolTip);
 			if(TryGetModelSettings(modelPath, out var ms)){
 				checkOverrideSettings.Checked = ms.OverrideSettings;
