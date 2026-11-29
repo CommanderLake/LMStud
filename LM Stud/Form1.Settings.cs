@@ -426,7 +426,10 @@ namespace LMStud{
 					if(reloadCtx){
 						UpdateCommonContextLimitForSlot(slot.SlotName, slot.LoadedModel, contextSize);
 						reloads.Add(new ReloadRequest{
-							SlotName = slot.SlotName, ReloadContext = true, ContextSize = contextSize, FlashAttn = flash,
+							SlotName = slot.SlotName,
+							ReloadContext = true,
+							ContextSize = contextSize,
+							FlashAttn = flash,
 							OffloadKQV = slot.HasOverrides ? settings.OffloadKQV : Common.OffloadKQV,
 							OffloadOP = slot.HasOverrides ? settings.OffloadOP : Common.OffloadOP
 						});

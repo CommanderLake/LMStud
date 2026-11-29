@@ -11,7 +11,9 @@ namespace LMStud{
 		private const string DefaultPrompt = "Assist the user to the best of your ability.";
 		private const string FetchPrompt =
 			"\nAfter calling the web_search tool you must subsequently call the get_webpage tool with a url followed by the get_webpage_text tool with the id of any relevant preview.";
+		private int _modelOperations;
 		internal volatile SemaphoreSlim PopulateLock = new SemaphoreSlim(1, 1);
+		private bool ModelActionsBusy => _modelOperations > 0 || Volatile.Read(ref _retokenizeCount) > 0;
 		private void CheckLoadAuto_CheckedChanged(object sender, EventArgs e){
 			if(checkLoadAuto.Checked && GGUFSplit.FindMissingPart(Common.ModelsDir + Settings.Default.LastModel) == null) Settings.Default.LoadAuto = true;
 			else Settings.Default.LoadAuto = false;
@@ -19,23 +21,25 @@ namespace LMStud{
 		}
 		private void ListViewModels_ItemSelectionChanged(object sender, ListViewItemSelectionChangedEventArgs e){
 			if(listViewModels.SelectedItems.Count == 1){
-				SetModelSpecificTabsEnabled(true);
-				PopulateMeta((List<GGUFMetadataManager.GGUFMetadataEntry>)listViewModels.SelectedItems[0].Tag);
-				PopulateModelSettings(listViewModels.SelectedItems[0].SubItems[1].Text);
+				var model = listViewModels.SelectedItems[0];
+				PopulateMeta((List<GGUFMetadataManager.GGUFMetadataEntry>)model.Tag);
+				PopulateModelSettings(model);
+				UpdateModelSelectionControls();
 			} else{
 				if(!IsHandleCreated || IsDisposed) return;
 				BeginInvoke(new MethodInvoker(() => {
 					if(IsDisposed || listViewModels.SelectedItems.Count != 0) return;
 					listViewMeta.Items.Clear();
-					SetModelSpecificTabsEnabled(false);
+					UpdateModelSelectionControls();
 				}));
 			}
 		}
-		private void SetModelSpecificTabsEnabled(bool enabled){
-			tabControlModelStuff.Enabled = true;
-			foreach(Control control in tabPageModelSettings.Controls) control.Enabled = enabled;
-			foreach(Control control in tabPageMetadata.Controls) control.Enabled = enabled;
-			if(!enabled && tabControlModelStuff.SelectedTab != tabPageSlots) tabControlModelStuff.SelectedTab = tabPageSlots;
+		private void UpdateModelSelectionControls(){
+			var hasSelection = listViewModels.SelectedItems.Count == 1;
+			UpdateModelSettingsControls();
+			UpdateMainModelButtons();
+			listViewMeta.Enabled = hasSelection;
+			if(!hasSelection && tabControlModelStuff.SelectedTab != tabPageSlots) tabControlModelStuff.SelectedTab = tabPageSlots;
 		}
 		private void ListViewModels_KeyDown(object sender, KeyEventArgs e){
 			if(e.KeyCode != Keys.F5) return;
@@ -44,16 +48,14 @@ namespace LMStud{
 		private void ListViewModels_ColumnClick(object sender, EventArgs e){PopulateSlotsEditLocalModelItems();}
 		private void ListViewModels_DoubleClick(object sender, EventArgs e){ButLoad_Click(null, null);}
 		private void ButLoad_Click(object sender, EventArgs e){
+			if(ModelActionsBusy) return;
 			if(listViewModels.SelectedItems.Count == 1){
 				LoadModel(ModelSlotManager.MainSlotName, listViewModels.SelectedItems[0], false);
 				return;
 			}
 			ShowError(Resources.Load_main, Resources.Select_a_model_first_, false);
 		}
-		private void ButUnload_Click(object sender, EventArgs e){
-			butUnloadMain.Enabled = false;
-			UnloadModel(true, ModelSlotManager.MainSlotName);
-		}
+		private void ButUnload_Click(object sender, EventArgs e){UnloadModel(true, ModelSlotManager.MainSlotName);}
 		private void ButExtract_Click(object sender, EventArgs e){
 			const string action = "Extract Template";
 			if(listViewModels.SelectedItems.Count == 0){
@@ -300,7 +302,7 @@ namespace LMStud{
 			if(activeLocalLoaded) Common.LoadedModel = activeLoadedModel;
 			butGen.Enabled = (activeApiReady || activeLocalLoaded) && !Generation.Generating;
 			butReset.Enabled = !Generation.Generating;
-			butUnloadMain.Enabled = Common.LoadedLocalSlots.ContainsKey(ModelSlotManager.MainSlotName) && NativeMethods.IsModelSlotLoaded(ModelSlotManager.MainSlotName);
+			UpdateMainModelButtons();
 			if(checkDialectic.Checked && Generation.DialecticRelayEnabled) toolStripStatusLabel1.Text = Resources.Dialectic_relay__ + Generation.DialPriSlotName + " <-> " + Generation.DialSecSlotName;
 			else if(activeApiReady) toolStripStatusLabel1.Text = Resources.Using_slot_ + activeSlot.Name + Resources.colon + activeSlot.DisplayModel();
 			else if(activeLocalLoaded && activeSlot != null)
@@ -351,9 +353,9 @@ namespace LMStud{
 													int mtpDraftTokens){
 			var slotLock = ModelSlotManager.EnterSlot(slotName);
 			NativeMethods.StudError result;
-			try{ result = NativeMethods.CreateContext(slotName, nCtx, nBatch, (uint)flashAttn, offloadKQV, offloadOP, nThreads, nThreadsBatch, (int)kType, (int)vType, mtpDraftTokens, Common.SwaFull); } finally{
-				slotLock.Dispose();
-			}
+			try{
+				result = NativeMethods.CreateContext(slotName, nCtx, nBatch, (uint)flashAttn, offloadKQV, offloadOP, nThreads, nThreadsBatch, (int)kType, (int)vType, mtpDraftTokens, Common.SwaFull);
+			} finally{ slotLock.Dispose(); }
 			if(result != NativeMethods.StudError.Success) ShowError(Resources.Error_creating_context, result);
 			return result;
 		}
@@ -378,7 +380,7 @@ namespace LMStud{
 				checkLoadAuto.Checked = false;
 				return;
 			}
-			SetModelLoadButtonsEnabled(false);
+			BeginModelOperation();
 			var fileName = Path.GetFileName(modelPath);
 			var meta = (List<GGUFMetadataManager.GGUFMetadataEntry>)modelLvi.Tag;
 			var activeChatSlot = ModelSlotManager.GetActiveChatSlot();
@@ -478,12 +480,7 @@ namespace LMStud{
 					} catch(ObjectDisposedException){}
 				} finally{
 					slotLock.Dispose();
-					BeginInvoke(new MethodInvoker(() => {
-						SetModelStatus();
-						PopulateSlotsList();
-						butLoadMain.Enabled = true;
-						UpdateSlotButtons();
-					}));
+					BeginInvoke(new MethodInvoker(EndModelOperation));
 				}
 			});
 		}
@@ -498,27 +495,39 @@ namespace LMStud{
 				if(!string.IsNullOrWhiteSpace(slotName)) Common.LoadedLocalSlots.Remove(slotName);
 				Common.LlModelLoaded = Common.LoadedLocalSlots.Count > 0;
 				Common.LoadedModel = Common.LoadedLocalSlots.TryGetValue(Common.ActiveModelSlotName ?? "", out var activeLoaded) ? activeLoaded : Common.LoadedLocalSlots.Values.FirstOrDefault();
+				slotLock?.Dispose();
 				try{
 					BeginInvoke(new MethodInvoker(() => {
 						toolTip1.SetToolTip(numCtxSize, _numCtxSizeToolTip);
-						SetModelStatus();
-						PopulateSlotsList();
-						UpdateSlotButtons();
+						EndModelOperation();
 						completed?.Invoke();
 					}));
 				} catch(ObjectDisposedException){}
-				slotLock?.Dispose();
 			}
 		}
 		private void UnloadModel(bool genLock, string slotName, Action completed = null){
-			SetModelLoadButtonsEnabled(false);
+			BeginModelOperation();
 			ThreadPool.QueueUserWorkItem(o => UnloadModelInternal(genLock, slotName, completed));
 		}
-		private void SetModelLoadButtonsEnabled(bool enabled){
-			butLoadMain.Enabled = enabled;
-			butUnloadMain.Enabled = enabled && Common.LoadedLocalSlots.ContainsKey(ModelSlotManager.MainSlotName) && NativeMethods.IsModelSlotLoaded(ModelSlotManager.MainSlotName);
-			butLoadSlot.Enabled = enabled;
-			butUnloadSlot.Enabled = enabled;
+		private void BeginModelOperation(){
+			_modelOperations++;
+			UpdateModelActionControls();
+		}
+		private void EndModelOperation(){
+			_modelOperations--;
+			SetModelStatus();
+			PopulateSlotsList();
+			UpdateModelSettingsControls();
+		}
+		private void UpdateModelActionControls(){
+			UpdateMainModelButtons();
+			UpdateSlotButtons();
+			UpdateModelSettingsControls();
+		}
+		private void UpdateMainModelButtons(){
+			var available = !ModelActionsBusy;
+			butLoadMain.Enabled = available && listViewModels.SelectedItems.Count == 1;
+			butUnloadMain.Enabled = available && Common.LoadedLocalSlots.ContainsKey(ModelSlotManager.MainSlotName) && NativeMethods.IsModelSlotLoaded(ModelSlotManager.MainSlotName);
 		}
 		private static string ConvertValueToString(GGUFMetadataManager.GGUFMetaValue metaVal){
 			switch(metaVal.Type){

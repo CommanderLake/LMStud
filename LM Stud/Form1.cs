@@ -47,7 +47,7 @@ namespace LMStud{
 			ApplyActiveSlotToModel(false);
 			LoadModelSettings();
 			PopulateSlotsList();
-			tabControlModelStuff.SelectedIndex = 2;
+			UpdateModelSelectionControls();
 			comboSlotEditReasonEffort.SelectedIndex = 0;
 			comboSlotEditReasonSummary.SelectedIndex = 0;
 			comboSlotsEditApiMode.SelectedIndex = 0;
@@ -485,22 +485,13 @@ namespace LMStud{
 			if(Interlocked.Increment(ref _retokenizeCount) != 1) return;
 			RunOnUiThread(() => {
 				FormControlStates.ButApplyEnabled = butApply.Enabled;
-				FormControlStates.ButApplyModelSettingsEnabled = butApplyModelSettings.Enabled;
 				FormControlStates.ButGenEnabled = butGen.Enabled;
-				FormControlStates.ButLoadEnabled = butLoadMain.Enabled;
-				FormControlStates.ButLoadSlotEnabled = butLoadSlot.Enabled;
-				FormControlStates.ButUnloadEnabled = butUnloadMain.Enabled;
-				FormControlStates.ButUnloadSlotEnabled = butUnloadSlot.Enabled;
 				FormControlStates.ListViewModelsEnabled = listViewModels.Enabled;
 				butApply.Enabled = false;
-				butApplyModelSettings.Enabled = false;
 				butGen.Enabled = Generation.Generating;
 				butReset.Enabled = false;
-				butLoadMain.Enabled = false;
-				butLoadSlot.Enabled = false;
-				butUnloadMain.Enabled = false;
-				butUnloadSlot.Enabled = false;
 				listViewModels.Enabled = false;
+				UpdateModelActionControls();
 				UpdateStatusMessage();
 			});
 		}
@@ -515,14 +506,10 @@ namespace LMStud{
 			if(updated != 0) return;
 			RunOnUiThread(() => {
 				butApply.Enabled = FormControlStates.ButApplyEnabled;
-				butApplyModelSettings.Enabled = FormControlStates.ButApplyModelSettingsEnabled;
 				butGen.Enabled = FormControlStates.ButGenEnabled;
-				butLoadMain.Enabled = FormControlStates.ButLoadEnabled;
-				butLoadSlot.Enabled = FormControlStates.ButLoadSlotEnabled;
 				butReset.Enabled = !Generation.Generating;
-				butUnloadMain.Enabled = FormControlStates.ButUnloadEnabled;
-				butUnloadSlot.Enabled = FormControlStates.ButUnloadSlotEnabled;
 				listViewModels.Enabled = FormControlStates.ListViewModelsEnabled;
+				UpdateModelActionControls();
 				UpdateStatusMessage();
 			});
 		}
@@ -666,12 +653,7 @@ namespace LMStud{
 		}
 		private struct FormControlStates{
 			internal static bool ButApplyEnabled;
-			internal static bool ButApplyModelSettingsEnabled;
 			internal static bool ButGenEnabled;
-			internal static bool ButLoadEnabled;
-			internal static bool ButLoadSlotEnabled;
-			internal static bool ButUnloadEnabled;
-			internal static bool ButUnloadSlotEnabled;
 			internal static bool ListViewModelsEnabled;
 		}
 	}

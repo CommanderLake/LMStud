@@ -138,7 +138,7 @@ namespace LMStud{
 			});
 		}
 		private void ButApplyModelSettings_Click(object sender, EventArgs e){
-			if(listViewModels.SelectedItems.Count == 0) return;
+			if(ModelActionsBusy || listViewModels.SelectedItems.Count != 1) return;
 			var selectedModel = listViewModels.SelectedItems[0];
 			var selectedModelPath = selectedModel.SubItems[1].Text;
 			var modelSettingsKey = Common.GetPathRelativeToModelsDir(selectedModelPath);
@@ -241,8 +241,8 @@ namespace LMStud{
 			}
 			if(setSystemPrompt) ThreadPool.QueueUserWorkItem(o => {SetSystemPromptsForSlots(inheritedSystemPromptSlotNames);});
 		}
-		private void PopulateModelSettings(string modelPath){
-			var modelLvi = listViewModels.SelectedItems[0];
+		private void PopulateModelSettings(ListViewItem modelLvi){
+			var modelPath = modelLvi.SubItems[1].Text;
 			var modelCtxMax = GetModelContextMax(modelLvi);
 			var ctxSizeToolTip = _numCtxSizeToolTip;
 			if(modelCtxMax > 0) ctxSizeToolTip += "\r\n" + Resources.Max_context_size_of_selected_model__ + modelCtxMax;
@@ -284,8 +284,14 @@ namespace LMStud{
 		private void ButBrowseJinjaTmplModel_Click(object sender, EventArgs e){
 			if(openFileDialog1.ShowDialog(this) == DialogResult.OK) textJinjaTmplModel.Text = openFileDialog1.FileName;
 		}
-		private void CheckUseModelSettings_CheckedChanged(object sender, EventArgs e){
-			groupCommonModel.Enabled = groupAdvancedModel.Enabled = labelSystemPromptModel.Enabled = textSystemPromptModel.Enabled = checkOverrideSettings.Checked;
+		private void CheckUseModelSettings_CheckedChanged(object sender, EventArgs e){UpdateModelSettingsControls();}
+		private void UpdateModelSettingsControls(){
+			var hasSelection = listViewModels.SelectedItems.Count == 1;
+			var canEdit = hasSelection && checkOverrideSettings.Checked;
+			checkOverrideSettings.Enabled = hasSelection;
+			butApplyModelSettings.Enabled = hasSelection && !ModelActionsBusy;
+			groupCommonModel.Enabled = groupAdvancedModel.Enabled = groupJinjaTmplModel.Enabled = canEdit;
+			labelSystemPromptModel.Enabled = textSystemPromptModel.Enabled = canEdit;
 		}
 		private sealed class ReloadRequest{
 			internal int ContextSize;

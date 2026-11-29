@@ -226,9 +226,10 @@ namespace LMStud{
 			butSlotsRemove.Enabled = hasSelection && !busy && !string.Equals(slot.Name, ModelSlotManager.MainSlotName, StringComparison.OrdinalIgnoreCase);
 			butLoadSlot.Text = hasSelection && slot.Source == ModelSlotSource.Mcp ? Resources.Connect : _slotLoadButtonText;
 			butUnloadSlot.Text = hasSelection && slot.Source == ModelSlotSource.Mcp ? Resources.Disconnect : _slotUnloadButtonText;
-			butLoadSlot.Enabled = hasSelection && !busy && (slot.Source == ModelSlotSource.Local || McpSettingsMatch(slot));
-			var localSlotLoaded = hasSelection && slot.Source == ModelSlotSource.Local && (ModelSlotManager.CanServeLocalSlot(slot) || SlotHasLoadedLocalModel(slot.Name));
-			butUnloadSlot.Enabled = hasSelection && !busy && (localSlotLoaded || ModelSlotManager.CanServeMcpSlot(slot));
+			var available = hasSelection && !busy && !ModelActionsBusy;
+			butLoadSlot.Enabled = available && (slot.Source == ModelSlotSource.Local || McpSettingsMatch(slot));
+			var localSlotLoaded = available && slot.Source == ModelSlotSource.Local && (ModelSlotManager.CanServeLocalSlot(slot) || SlotHasLoadedLocalModel(slot.Name));
+			butUnloadSlot.Enabled = available && (localSlotLoaded || ModelSlotManager.CanServeMcpSlot(slot));
 			UpdateMcpEditorStatus(slot);
 		}
 		private void SaveSelectedSlot(){
@@ -396,6 +397,7 @@ namespace LMStud{
 		}
 		private bool TryLoadSelectedSlot(){
 			if(tabControlModelStuff.SelectedTab != tabPageSlots || listViewSlots.SelectedItems.Count != 1) return false;
+			if(ModelActionsBusy) return true;
 			var slot = (ModelSlot)listViewSlots.SelectedItems[0].Tag;
 			if(slot.Source == ModelSlotSource.Mcp){
 				if(McpSettingsMatch(slot)) QueueMcpConnect(slot);
