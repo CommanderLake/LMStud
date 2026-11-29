@@ -2134,7 +2134,7 @@
     <value>Top, Right</value>
   </data>
   <data name="butApply.Location" type="System.Drawing.Point, System.Drawing">
-    <value>3, 767</value>
+    <value>3, 790</value>
   </data>
   <data name="&gt;&gt;checkWebpageFetchEnable.Type" xml:space="preserve">
     <value>System.Windows.Forms.CheckBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
@@ -4123,7 +4123,7 @@
     <value>Top, Right</value>
   </data>
   <data name="groupAdvanced.Size" type="System.Drawing.Size, System.Drawing">
-    <value>200, 371</value>
+    <value>200, 394</value>
   </data>
   <data name="&gt;&gt;label39.Type" xml:space="preserve">
     <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
@@ -8164,4 +8164,43 @@ An empty path enables full filesystem access with absolute paths.</value>
   <metadata name="saveChatDialog.TrayLocation" type="System.Drawing.Point, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a">
     <value>17, 54</value>
   </metadata>
+  <data name="checkSwaFull.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="checkSwaFull.CheckAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
+  </data>
+  <data name="checkSwaFull.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
+    <value>NoControl</value>
+  </data>
+  <data name="checkSwaFull.Location" type="System.Drawing.Point, System.Drawing">
+    <value>6, 371</value>
+  </data>
+  <data name="checkSwaFull.Size" type="System.Drawing.Size, System.Drawing">
+    <value>188, 17</value>
+  </data>
+  <data name="checkSwaFull.TabIndex" type="System.Int32, mscorlib">
+    <value>46</value>
+  </data>
+  <data name="checkSwaFull.Text" xml:space="preserve">
+    <value>Full-size SWA cache</value>
+  </data>
+  <data name="checkSwaFull.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
+  </data>
+  <data name="checkSwaFull.ToolTip" xml:space="preserve">
+    <value>Reserve a full-context KV cache for sliding-window attention layers. Clear to save memory. Editing older messages may require reprocessing the chat.</value>
+  </data>
+  <data name="&gt;&gt;checkSwaFull.Name" xml:space="preserve">
+    <value>checkSwaFull</value>
+  </data>
+  <data name="&gt;&gt;checkSwaFull.Type" xml:space="preserve">
+    <value>System.Windows.Forms.CheckBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;checkSwaFull.Parent" xml:space="preserve">
+    <value>groupAdvanced</value>
+  </data>
+  <data name="&gt;&gt;checkSwaFull.ZOrder" xml:space="preserve">
+    <value>23</value>
+  </data>
 </root>

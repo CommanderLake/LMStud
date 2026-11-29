@@ -239,6 +239,7 @@ namespace LMStud
 			this.numThreads = new System.Windows.Forms.NumericUpDown();
 			this.label2 = new System.Windows.Forms.Label();
 			this.groupAdvanced = new System.Windows.Forms.GroupBox();
+			this.checkSwaFull = new System.Windows.Forms.CheckBox();
 			this.checkOffloadOP = new System.Windows.Forms.CheckBox();
 			this.checkOffloadKQV = new System.Windows.Forms.CheckBox();
 			this.numMtpDraftTokens = new System.Windows.Forms.NumericUpDown();
@@ -2261,10 +2262,20 @@ namespace LMStud
 			this.groupAdvanced.Controls.Add(this.label11);
 			this.groupAdvanced.Controls.Add(this.label8);
 			this.groupAdvanced.Controls.Add(this.label9);
+			this.groupAdvanced.Controls.Add(this.checkSwaFull);
 			this.groupAdvanced.Name = "groupAdvanced";
 			this.groupAdvanced.TabStop = false;
 			this.toolTip1.SetToolTip(this.groupAdvanced, resources.GetString("groupAdvanced.ToolTip"));
 			// 
+			// checkSwaFull
+			//
+			resources.ApplyResources(this.checkSwaFull, "checkSwaFull");
+			this.checkSwaFull.Checked = true;
+			this.checkSwaFull.CheckState = System.Windows.Forms.CheckState.Checked;
+			this.checkSwaFull.Name = "checkSwaFull";
+			this.toolTip1.SetToolTip(this.checkSwaFull, resources.GetString("checkSwaFull.ToolTip"));
+			this.checkSwaFull.UseVisualStyleBackColor = true;
+			//
 			// checkOffloadOP
 			// 
 			resources.ApplyResources(this.checkOffloadOP, "checkOffloadOP");
@@ -3187,6 +3198,7 @@ namespace LMStud
 		private System.Windows.Forms.ToolStripMenuItem checkAutoScroll;
 		internal System.Windows.Forms.ToolStripMenuItem checkStream;
 		internal System.Windows.Forms.ToolStripMenuItem checkMarkdown;
+		private System.Windows.Forms.CheckBox checkSwaFull;
 		private System.Windows.Forms.CheckBox checkOffloadKQV;
 		private System.Windows.Forms.CheckBox checkOffloadOP;
 		private System.Windows.Forms.CheckBox checkOffloadOPModel;

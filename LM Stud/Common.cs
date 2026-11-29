@@ -30,6 +30,7 @@ namespace LMStud{
 		internal static bool MMap;
 		internal static bool OffloadKQV;
 		internal static bool OffloadOP;
+		internal static bool SwaFull;
 		internal static string ModelsDir;
 		internal static int MtpDraftTokens;
 		internal static int NGen;

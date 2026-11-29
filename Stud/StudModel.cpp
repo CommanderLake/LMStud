@@ -187,6 +187,9 @@ bool IsModelSlotLoaded(const char* slotName){
 	return model && model->sharedModel && model->llModel && model->session.ctx;
 }
 StudError CreateContext(const char* slotName, const int nCtx, const int nBatch, const unsigned int flashAttn, const bool offloadKQV, const bool offloadOP, const int nThreads, const int nThreadsBatch, const int kType, const int vType, const int mtpDraftTokens){
+	return CreateContextWithSwaCache(slotName, nCtx, nBatch, flashAttn, offloadKQV, offloadOP, nThreads, nThreadsBatch, kType, vType, mtpDraftTokens, llama_context_default_params().swa_full);
+}
+StudError CreateContextWithSwaCache(const char* slotName, const int nCtx, const int nBatch, const unsigned int flashAttn, const bool offloadKQV, const bool offloadOP, const int nThreads, const int nThreadsBatch, const int kType, const int vType, const int mtpDraftTokens, const bool swaFull){
 	const auto model = GetModel(slotName);
 	if(!model->llModel) return StudError::ModelNotLoaded;
 	auto& errorMessage = Stud::Internal::LastErrorMessage();
@@ -201,6 +204,7 @@ StudError CreateContext(const char* slotName, const int nCtx, const int nBatch, 
 	model->session.syntax = {};
 	auto contextParams = llama_context_default_params();
 	contextParams.n_ctx = nCtx;
+	contextParams.swa_full = swaFull;
 	contextParams.n_batch = nBatch;
 	const int requestedDraftTokens = model->session.visionCtx || llama_model_n_layer_nextn(model->llModel) == 0 ? 0 : mtpDraftTokens;
 	const int effectiveDraftTokens = EffectiveMtpDraftTokens(std::max(0, std::min(requestedDraftTokens, MtpDraftTokensMax)), contextParams);

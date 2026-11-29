@@ -29,6 +29,7 @@ namespace LMStud{
 			Common.MLock = checkMLock.Checked = Settings.Default.MLock;
 			Common.OffloadKQV = checkOffloadKQV.Checked = Settings.Default.OffloadKQV;
 			Common.OffloadOP = checkOffloadOP.Checked = Settings.Default.OffloadOP;
+			Common.SwaFull = checkSwaFull.Checked = Settings.Default.SwaFull;
 			Common.MtpDraftTokens = (int)(numMtpDraftTokens.Value = Math.Min(numMtpDraftTokens.Maximum, Math.Max(numMtpDraftTokens.Minimum, Settings.Default.MtpDraftTokens)));
 			Common.NThreads = (int)(numThreads.Value = Settings.Default.Threads);
 			Common.NThreadsBatch = (int)(numThreadsBatch.Value = Settings.Default.ThreadsBatch);
@@ -185,6 +186,12 @@ namespace LMStud{
 						(int)numBatchSize.Value,
 						value => {
 							Settings.Default.BatchSize = value;
+							reloadCtxForAllSlots = true;
+						});
+			UpdateSetting(ref Common.SwaFull,
+						checkSwaFull.Checked,
+						value => {
+							Settings.Default.SwaFull = value;
 							reloadCtxForAllSlots = true;
 						});
 			UpdateSetting(ref Common.MtpDraftTokens,
@@ -418,7 +425,11 @@ namespace LMStud{
 					var contextSize = ClampContextSize(slot.LoadedModel, ctxSize);
 					if(reloadCtx){
 						UpdateCommonContextLimitForSlot(slot.SlotName, slot.LoadedModel, contextSize);
-						reloads.Add(new ReloadRequest{ SlotName = slot.SlotName, ReloadContext = true, ContextSize = contextSize, FlashAttn = flash });
+						reloads.Add(new ReloadRequest{
+							SlotName = slot.SlotName, ReloadContext = true, ContextSize = contextSize, FlashAttn = flash,
+							OffloadKQV = slot.HasOverrides ? settings.OffloadKQV : Common.OffloadKQV,
+							OffloadOP = slot.HasOverrides ? settings.OffloadOP : Common.OffloadOP
+						});
 					}
 					if(reloadSmpl){
 						var reload = reloads.FirstOrDefault(item => string.Equals(item.SlotName, slot.SlotName, StringComparison.OrdinalIgnoreCase));

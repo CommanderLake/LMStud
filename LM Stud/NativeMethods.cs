@@ -90,7 +90,7 @@ namespace LMStud{
 		internal static extern void SetHWnd(IntPtr hWnd);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern void BackendInit();
-		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "CreateContextWithSwaCache")]
 		internal static extern StudError CreateContext([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName,
 														int nCtx,
 														int nBatch,
@@ -101,7 +101,8 @@ namespace LMStud{
 														int nThreadsBatch,
 														int kType,
 														int vType,
-														int mtpDraftTokens);
+														int mtpDraftTokens,
+														[MarshalAs(UnmanagedType.I1)] bool swaFull);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern StudError CreateSampler([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName, float minP, float topP, int topK, float temp, float repeatPenalty);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]

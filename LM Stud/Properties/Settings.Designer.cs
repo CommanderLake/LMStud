@@ -618,6 +618,18 @@ namespace LMStud.Properties {
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("True")]
+        public bool SwaFull {
+            get {
+                return ((bool)(this["SwaFull"]));
+            }
+            set {
+                this["SwaFull"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
         public bool OffloadKQV {
             get {
                 return ((bool)(this["OffloadKQV"]));

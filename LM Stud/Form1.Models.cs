@@ -351,7 +351,7 @@ namespace LMStud{
 													int mtpDraftTokens){
 			var slotLock = ModelSlotManager.EnterSlot(slotName);
 			NativeMethods.StudError result;
-			try{ result = NativeMethods.CreateContext(slotName, nCtx, nBatch, (uint)flashAttn, offloadKQV, offloadOP, nThreads, nThreadsBatch, (int)kType, (int)vType, mtpDraftTokens); } finally{
+			try{ result = NativeMethods.CreateContext(slotName, nCtx, nBatch, (uint)flashAttn, offloadKQV, offloadOP, nThreads, nThreadsBatch, (int)kType, (int)vType, mtpDraftTokens, Common.SwaFull); } finally{
 				slotLock.Dispose();
 			}
 			if(result != NativeMethods.StudError.Success) ShowError(Resources.Error_creating_context, result);
@@ -447,7 +447,8 @@ namespace LMStud{
 														Common.NThreadsBatch,
 														(int)Common.KType,
 														(int)Common.VType,
-														Common.MtpDraftTokens);
+														Common.MtpDraftTokens,
+														Common.SwaFull);
 					if(result != NativeMethods.StudError.Success){ ShowError(Resources.Error_creating_context, result); } else{
 						result = NativeMethods.CreateSampler(slotName, minP, topP, topK, temp, Common.RepPen);
 						if(result != NativeMethods.StudError.Success) ShowError(Resources.Error_creating_sampler, result);

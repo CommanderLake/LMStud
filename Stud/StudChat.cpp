@@ -163,11 +163,19 @@ static bool TryBuildAppendOnlyPrompt(const char* slotName, const std::string& re
 	prefix = cachedSize;
 	return true;
 }
+static bool NeedsSwaReplay(const Stud::StudModel* model, const size_t prefix){
+	auto& session = model->session;
+	if(prefix == 0 || session.ctxParams.swa_full || !session.memory) return false;
+	const auto window = llama_model_n_swa(model->llModel);
+	if(window <= 0) return false;
+	const auto firstRetained = llama_memory_seq_pos_min(session.memory, 0);
+	return firstRetained < 0 || firstRetained > std::max<llama_pos>(0, static_cast<llama_pos>(prefix) - window);
+}
 static bool RestorePromptPrefix(Stud::StudModel* model, const std::vector<llama_token>& promptTokens, const size_t prefix){
 	auto& session = model->session;
 	auto& lane = session.lane;
 	if(prefix > promptTokens.size()) return false;
-	if(!Stud::Internal::RemoveSessionMemoryAfter(session, static_cast<llama_pos>(prefix))){
+	if(NeedsSwaReplay(model, prefix) || !Stud::Internal::RemoveSessionMemoryAfter(session, static_cast<llama_pos>(prefix))){
 		Stud::Internal::ClearSessionMemoryAndSpeculativeState(model);
 		lane.cachedTokens.clear();
 		if(lane.sampler) llama_sampler_reset(lane.sampler);
@@ -342,7 +350,7 @@ namespace Stud::Internal{
 		auto& session = model->session;
 		auto& lane = session.lane;
 		if(prefix > lane.cachedTokens.size()) return false;
-		if(!RemoveSessionMemoryAfter(session, static_cast<llama_pos>(prefix))){
+		if(NeedsSwaReplay(model, prefix) || !RemoveSessionMemoryAfter(session, static_cast<llama_pos>(prefix))){
 			ClearSessionMemoryAndSpeculativeState(model);
 			lane.cachedTokens.clear();
 			if(lane.sampler) llama_sampler_reset(lane.sampler);
@@ -400,7 +408,7 @@ namespace Stud::Internal{
 		return decodeError;
 	}
 }
-StudError RetokenizeChat(const char* slotName, const bool rebuildMemory){
+StudError RetokenizeChat(const char* slotName, bool rebuildMemory){
 	const auto model = GetModel(slotName);
 	auto& lane = Stud::Internal::ActiveLane(slotName);
 	lane.endsWithEOG = false;
@@ -436,6 +444,7 @@ StudError RetokenizeChat(const char* slotName, const bool rebuildMemory){
 	const bool canShift = !model->session.speculative && llama_memory_can_shift(model->session.memory);
 	const size_t oldSize = lane.cachedTokens.size();
 	const size_t newSize = promptTokens.size();
+	if(prefix < oldSize && NeedsSwaReplay(model, prefix)) rebuildMemory = true;
 	size_t suffix = 0;
 	if(!rebuildMemory && canShift && oldSize > 0 && newSize > 0) while(suffix + prefix < oldSize && suffix + prefix < newSize && suffix < oldSize && suffix < newSize && lane.cachedTokens[oldSize - 1 - suffix] == promptTokens[newSize - 1 - suffix]) ++suffix;
 	if(!rebuildMemory && prefix == oldSize && oldSize == newSize){
