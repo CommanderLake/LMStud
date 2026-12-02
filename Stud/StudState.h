@@ -37,6 +37,8 @@ namespace Stud{
 		llama_context* ctx = nullptr;
 		mtmd_context* visionCtx = nullptr;
 		llama_context* mtpCtx = nullptr;
+		llama_model_ptr draftModel;
+		llama_context_ptr draftCtx;
 		common_speculative* speculative = nullptr;
 		common_batch targetBatch;
 		const llama_vocab* vocab = nullptr;
@@ -50,8 +52,10 @@ namespace Stud{
 		std::atomic_bool stop{false};
 		int batchSize = 1;
 		int mtpDraftTokens = 0;
+		int externalDraftTokens = 0;
 		llama_context_params ctxParams{};
 		bool hasCtxParams = false;
+		llama_context* DraftContext() const { return draftCtx ? draftCtx.get() : mtpCtx; }
 		~StudSession(){
 			if(speculative){
 				common_speculative_free(speculative);
@@ -65,6 +69,8 @@ namespace Stud{
 				llama_free(mtpCtx);
 				mtpCtx = nullptr;
 			}
+			draftCtx.reset();
+			draftModel.reset();
 			targetBatch.batch.reset();
 			if(visionCtx){
 				mtmd_free(visionCtx);
@@ -79,6 +85,7 @@ namespace Stud{
 	};
 	struct StudSharedModel{
 		llama_model* llModel = nullptr;
+		int gpuLayers = 0;
 		std::string cacheKey;
 		~StudSharedModel(){ if(llModel) llama_model_free(llModel); }
 	};

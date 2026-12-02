@@ -110,7 +110,7 @@ namespace LMStud{
 					var items = new List<ListViewItem>();
 					foreach(var file in files){
 						var meta = GGUFMetadataManager.LoadGGUFMetadataPreview(file, out var checkMtpHead);
-						if(checkMtpHead && NativeMethods.IsStandaloneMtpHead(file)) continue;
+						if(GGUFMetadataManager.IsExternalDraftModel(meta) || checkMtpHead && NativeMethods.IsStandaloneMtpHead(file)) continue;
 						var name = Path.GetFileNameWithoutExtension(file);
 						var lvi = new ListViewItem(name){ Name = name };
 						lvi.SubItems.Add(file);
@@ -350,12 +350,22 @@ namespace LMStud{
 													int nThreadsBatch,
 													NativeMethods.QuantType kType,
 													NativeMethods.QuantType vType,
-													int mtpDraftTokens){
+													ModelSettings modelSettings){
 			var slotLock = ModelSlotManager.EnterSlot(slotName);
 			NativeMethods.StudError result;
 			try{
-				result = NativeMethods.CreateContext(slotName, nCtx, nBatch, (uint)flashAttn, offloadKQV, offloadOP, nThreads, nThreadsBatch, (int)kType, (int)vType, mtpDraftTokens, Common.SwaFull);
+				result = NativeMethods.CreateContextWithDraftModel(slotName, nCtx, nBatch, (uint)flashAttn, offloadKQV, offloadOP, nThreads, nThreadsBatch, (int)kType, (int)vType,
+					Common.MtpDraftTokens, Common.SwaFull, modelSettings?.DraftModelPath, modelSettings?.DraftTokens ?? 0);
 			} finally{ slotLock.Dispose(); }
+			return ReportContextResult(result);
+		}
+		private NativeMethods.StudError ReportContextResult(NativeMethods.StudError result){
+			if(result == NativeMethods.StudError.DraftUnavailable){
+				var detail = NativeMethods.GetLastError();
+				NativeMethods.ClearLastErrorMessage();
+				RunOnUiThread(() => MessageBox.Show(this, detail, groupDraftModel.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning));
+				return NativeMethods.StudError.Success;
+			}
 			if(result != NativeMethods.StudError.Success) ShowError(Resources.Error_creating_context, result);
 			return result;
 		}
@@ -439,7 +449,7 @@ namespace LMStud{
 					var contextSize = ClampContextSize(modelLvi, ctxSize);
 					Common.ModelCtxMax = modelCtxMax;
 					Common.CntCtxMax = contextSize;
-					result = NativeMethods.CreateContext(slotName,
+					result = NativeMethods.CreateContextWithDraftModel(slotName,
 														contextSize,
 														Common.BatchSize,
 														(uint)flashAttn,
@@ -450,8 +460,11 @@ namespace LMStud{
 														(int)Common.KType,
 														(int)Common.VType,
 														Common.MtpDraftTokens,
-														Common.SwaFull);
-					if(result != NativeMethods.StudError.Success){ ShowError(Resources.Error_creating_context, result); } else{
+														Common.SwaFull,
+														overrides?.DraftModelPath,
+														overrides?.DraftTokens ?? 0);
+					result = ReportContextResult(result);
+					if(result == NativeMethods.StudError.Success){
 						result = NativeMethods.CreateSampler(slotName, minP, topP, topK, temp, Common.RepPen);
 						if(result != NativeMethods.StudError.Success) ShowError(Resources.Error_creating_sampler, result);
 					}

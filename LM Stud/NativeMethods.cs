@@ -58,7 +58,8 @@ namespace LMStud{
 			Generic = -16,
 			CantLoadVisionProjector = -17,
 			VisionProjectorNotLoaded = -18,
-			CantDecodeImage = -19
+			CantDecodeImage = -19,
+			DraftUnavailable = -20
 		}
 		private const string DllName = "Stud.dll";
 		public static string GetLastError(){
@@ -90,19 +91,21 @@ namespace LMStud{
 		internal static extern void SetHWnd(IntPtr hWnd);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern void BackendInit();
-		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "CreateContextWithSwaCache")]
-		internal static extern StudError CreateContext([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName,
+		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+		internal static extern StudError CreateContextWithDraftModel([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName,
 														int nCtx,
 														int nBatch,
 														uint flashAttn,
-														bool offloadKQV,
-														bool offloadOP,
+														[MarshalAs(UnmanagedType.I1)] bool offloadKQV,
+														[MarshalAs(UnmanagedType.I1)] bool offloadOP,
 														int nThreads,
 														int nThreadsBatch,
 														int kType,
 														int vType,
 														int mtpDraftTokens,
-														[MarshalAs(UnmanagedType.I1)] bool swaFull);
+														[MarshalAs(UnmanagedType.I1)] bool swaFull,
+														[MarshalAs(UnmanagedType.LPUTF8Str)] string draftPath,
+														int draftTokens);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern StudError CreateSampler([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName, float minP, float topP, int topK, float temp, float repeatPenalty);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]

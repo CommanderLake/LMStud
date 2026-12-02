@@ -24,6 +24,9 @@ namespace LMStud{
 		internal const int ArrayPreviewLimit = 32;
 		public static List<GGUFMetadataEntry> LoadGGUFMetadata(string filename){return LoadGGUFMetadata(filename, null, out _);}
 		internal static List<GGUFMetadataEntry> LoadGGUFMetadataPreview(string filename, out bool checkMtpHead){return LoadGGUFMetadata(filename, new byte[1024], out checkMtpHead);}
+		internal static bool IsExternalDraftModel(List<GGUFMetadataEntry> metadata){
+			return (metadata?.Find(entry => entry.Key == "general.architecture").Val.Value as string) == "dflash";
+		}
 		private static List<GGUFMetadataEntry> LoadGGUFMetadata(string filename, byte[] skipBuffer, out bool checkMtpHead){
 			checkMtpHead = false;
 			var metadata = new List<GGUFMetadataEntry>();
@@ -51,8 +54,6 @@ namespace LMStud{
 			var value = metadata.Find(entry => entry.Key == key).Val.Value;
 			var headBlocks = value is uint n ? n : value is ushort shortCount ? shortCount : 0u;
 			if(headBlocks == 0) return false;
-			// Block zero proves this file includes the trunk when some blocks precede the head.
-			// Let the native check handle head-only files and splits without that block here.
 			if(GetGGUFLayerCount(metadata) <= headBlocks) return true;
 			try{
 				for(ulong i = 0; i < tensorCount; i++){

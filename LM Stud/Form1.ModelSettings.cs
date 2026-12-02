@@ -7,6 +7,7 @@ using System.Windows.Forms;
 using LMStud.Properties;
 namespace LMStud{
 	public partial class Form1{
+		private const int DefaultDraftTokens = 4;
 		private readonly Dictionary<string, ModelSettings> _modelSettings = new Dictionary<string, ModelSettings>();
 		private readonly string _modelSettingsFile;
 		private void LoadModelSettings(){
@@ -55,7 +56,9 @@ namespace LMStud{
 									node.GetBool("OffloadKQV") ?? true,
 									node.GetBool("OffloadOP") ?? true,
 									node.GetBool("OverrideJinja") ?? false,
-									node.GetString("JinjaTemplate"));
+									node.GetString("JinjaTemplate"),
+									node.GetString("DraftModelPath"),
+									node.GetInt("DraftTokens") ?? DefaultDraftTokens);
 		}
 		private static string SerializeModelSettings(Dictionary<string, ModelSettings> settings){
 			var root = Json.ObjectBuilder();
@@ -75,7 +78,9 @@ namespace LMStud{
 								Json.P("OffloadKQV", settings.OffloadKQV),
 								Json.P("OffloadOP", settings.OffloadOP),
 								Json.P("OverrideJinja", settings.OverrideJinja),
-								Json.P("JinjaTemplate", settings.JinjaTemplate));
+								Json.P("JinjaTemplate", settings.JinjaTemplate),
+								Json.P("DraftModelPath", settings.DraftModelPath),
+								Json.P("DraftTokens", settings.DraftTokens));
 		}
 		private List<LoadedLocalSlotItem> GetLoadedLocalSlotItems(){
 			var slots = new List<LoadedLocalSlotItem>();
@@ -125,7 +130,7 @@ namespace LMStud{
 										Common.NThreadsBatch,
 										Common.KType,
 										Common.VType,
-										Common.MtpDraftTokens);
+										reload.Settings);
 						if(reload.ReloadSampler) CreateSampler(reload.SlotName, reload.MinP, reload.TopP, reload.TopK, reload.Temp, Common.RepPen);
 					}
 				} finally{
@@ -157,7 +162,13 @@ namespace LMStud{
 			var offloadOPNew = checkOffloadOPModel.Checked;
 			var jinjaOverrideNew = checkOverrideJinjaModel.Checked;
 			var jinjaTmplNew = textJinjaTmplModel.Text;
-			_modelSettings[modelSettingsKey] = new ModelSettings(overrideNew,
+			var draftModelPath = textDraftModelPath.Text.Trim();
+			var draftTokens = (int)numDraftTokensModel.Value;
+			if(draftModelPath.Length != 0 && !File.Exists(draftModelPath)){
+				ShowError(Resources.Error_creating_context, Resources.Model_File_Not_Found + draftModelPath, false);
+				return;
+			}
+			var newSettings = new ModelSettings(overrideNew,
 																systemPromptNew,
 																ctxSizeNew,
 																gpuLayersNew,
@@ -169,7 +180,10 @@ namespace LMStud{
 																offloadKQVNew,
 																offloadOPNew,
 																jinjaOverrideNew,
-																jinjaTmplNew);
+																jinjaTmplNew,
+																draftModelPath,
+																draftTokens);
+			_modelSettings[modelSettingsKey] = newSettings;
 			SaveModelSettings();
 			var loadedSlotNames = ModelSlotManager.GetLoadedLocalSlotNamesForPath(selectedModelPath);
 			if(loadedSlotNames.Count == 0 || !Common.LlModelLoaded) return;
@@ -200,7 +214,9 @@ namespace LMStud{
 			var jinjaOverrideEff = overrideNew && jinjaOverrideNew;
 			var jinjaTmplEff = jinjaOverrideEff ? jinjaTmplNew : string.Empty;
 			var reloadModel = gpuLayersOld != gpuLayersEff || jinjaOverrideOld != jinjaOverrideEff || jinjaTmplOld != jinjaTmplEff;
-			var reloadCtx = ctxSizeOld != ctxSizeEff || flashOld != flashEff || offloadKQVOld != offloadKQVEff || offloadOPOld != offloadOPEff;
+			var reloadDraft = !string.Equals(oldSettings?.DraftModelPath ?? string.Empty, draftModelPath, StringComparison.OrdinalIgnoreCase)
+				|| draftModelPath.Length != 0 && oldSettings?.DraftTokens != draftTokens;
+			var reloadCtx = ctxSizeOld != ctxSizeEff || flashOld != flashEff || offloadKQVOld != offloadKQVEff || offloadOPOld != offloadOPEff || reloadDraft;
 			var reloadSmpl = tempOld != tempEff || minPOld != minPEff || topPOld != topPEff || topKOld != topKEff;
 			var setSystemPrompt = systemPromptOld != systemPromptEff;
 			if(setSystemPrompt && inheritedSystemPromptSlotNames.Count < loadedSlotNames.Count)
@@ -216,7 +232,7 @@ namespace LMStud{
 					foreach(var slotName in loadedSlotNames){
 						UpdateCommonContextLimitForSlot(slotName, selectedModel, contextSize);
 						reloads.Add(new ReloadRequest{
-							SlotName = slotName, ReloadContext = true, ContextSize = contextSize, FlashAttn = flashEff, OffloadKQV = offloadKQVEff, OffloadOP = offloadOPEff
+							SlotName = slotName, ReloadContext = true, ContextSize = contextSize, FlashAttn = flashEff, OffloadKQV = offloadKQVEff, OffloadOP = offloadOPEff, Settings = newSettings
 						});
 					}
 				}
@@ -251,7 +267,10 @@ namespace LMStud{
 			var gpuLayersToolTip = toolTip1.GetToolTip(numGPULayers);
 			if(layerCount > 0) gpuLayersToolTip += "\r\n" + string.Format(Resources.Gpu_layers_for_full_offload, layerCount);
 			toolTip1.SetToolTip(numGPULayersModel, gpuLayersToolTip);
-			if(TryGetModelSettings(modelPath, out var ms)){
+			var hasModelSettings = TryGetModelSettings(modelPath, out var ms);
+			textDraftModelPath.Text = ms?.DraftModelPath ?? string.Empty;
+			numDraftTokensModel.Value = Math.Max(numDraftTokensModel.Minimum, Math.Min(numDraftTokensModel.Maximum, ms?.DraftTokens ?? DefaultDraftTokens));
+			if(hasModelSettings){
 				checkOverrideSettings.Checked = ms.OverrideSettings;
 				textSystemPromptModel.Text = ms.SystemPrompt;
 				numCtxSizeModel.Value = ms.CtxSize;
@@ -284,6 +303,10 @@ namespace LMStud{
 		private void ButBrowseJinjaTmplModel_Click(object sender, EventArgs e){
 			if(openFileDialog1.ShowDialog(this) == DialogResult.OK) textJinjaTmplModel.Text = openFileDialog1.FileName;
 		}
+		private void ButBrowseDraftModel_Click(object sender, EventArgs e){
+			openDraftModelDialog.FileName = textDraftModelPath.Text;
+			if(openDraftModelDialog.ShowDialog(this) == DialogResult.OK) textDraftModelPath.Text = openDraftModelDialog.FileName;
+		}
 		private void CheckUseModelSettings_CheckedChanged(object sender, EventArgs e){UpdateModelSettingsControls();}
 		private void UpdateModelSettingsControls(){
 			var hasSelection = listViewModels.SelectedItems.Count == 1;
@@ -291,6 +314,7 @@ namespace LMStud{
 			checkOverrideSettings.Enabled = hasSelection;
 			butApplyModelSettings.Enabled = hasSelection && !ModelActionsBusy;
 			groupCommonModel.Enabled = groupAdvancedModel.Enabled = groupJinjaTmplModel.Enabled = canEdit;
+			groupDraftModel.Enabled = hasSelection;
 			labelSystemPromptModel.Enabled = textSystemPromptModel.Enabled = canEdit;
 		}
 		private sealed class ReloadRequest{
@@ -301,6 +325,7 @@ namespace LMStud{
 			internal bool OffloadOP;
 			internal bool ReloadContext;
 			internal bool ReloadSampler;
+			internal ModelSettings Settings;
 			internal string SlotName;
 			internal float Temp;
 			internal int TopK;
@@ -320,6 +345,8 @@ namespace LMStud{
 		}
 		private class ModelSettings{
 			public readonly int CtxSize;
+			public readonly string DraftModelPath;
+			public readonly int DraftTokens;
 			public readonly CheckState FlashAttn;
 			public readonly int GPULayers;
 			public readonly string JinjaTemplate;
@@ -344,7 +371,9 @@ namespace LMStud{
 								bool offloadKqv,
 								bool offloadOp,
 								bool overrideJinja,
-								string jinjaTemplate){
+								string jinjaTemplate,
+								string draftModelPath,
+								int draftTokens){
 				OverrideSettings = overrideSettings;
 				SystemPrompt = systemPrompt;
 				CtxSize = ctxSize;
@@ -358,6 +387,8 @@ namespace LMStud{
 				OffloadOP = offloadOp;
 				OverrideJinja = overrideJinja;
 				JinjaTemplate = jinjaTemplate;
+				DraftModelPath = draftModelPath;
+				DraftTokens = draftTokens;
 			}
 		}
 	}

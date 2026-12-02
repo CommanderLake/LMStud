@@ -177,14 +177,20 @@
     <ItemGroup>
       <StudRuntime Include="$(TargetPath)" />
       <StudRuntime Include="$(TargetDir)$(TargetName).pdb" Condition="'$(Configuration)'=='Debug'" />
+      <_StudLibraryDirectory Include="$(LibraryPath)" />
+      <_StudLlamaImportLibrary Include="%(_StudLibraryDirectory.FullPath)\llama.lib" Condition="Exists('%(_StudLibraryDirectory.FullPath)\llama.lib')" />
     </ItemGroup>
-    <ItemGroup Condition="'$(Configuration)'!='ReleaseCUDA12'">
-      <StudRuntime Include="I:\llama.cpp\build\bin\$(Configuration)\llama.dll;I:\llama.cpp\build\bin\$(Configuration)\llama-common.dll;I:\llama.cpp\build\bin\$(Configuration)\mtmd.dll" />
-      <StudRuntime Include="I:\llama.cpp\build\bin\$(Configuration)\ggml*.dll;I:\llama.cpp\build\bin\$(Configuration)\cudart64_*.dll;I:\llama.cpp\build\bin\$(Configuration)\cublas64_*.dll;I:\llama.cpp\build\bin\$(Configuration)\cublasLt64_*.dll" />
-    </ItemGroup>
-    <ItemGroup Condition="'$(Configuration)'=='ReleaseCUDA12'">
-      <StudRuntime Include="I:\llama.cpp\build\bin\RelWithDebInfo\llama.dll;I:\llama.cpp\build\bin\RelWithDebInfo\llama-common.dll;I:\llama.cpp\build\bin\RelWithDebInfo\mtmd.dll" />
-      <StudRuntime Include="I:\llama.cpp\build\bin\RelWithDebInfo\ggml*.dll;I:\llama.cpp\build\bin\RelWithDebInfo\cudart64_*.dll;I:\llama.cpp\build\bin\RelWithDebInfo\cublas64_*.dll;I:\llama.cpp\build\bin\RelWithDebInfo\cublasLt64_*.dll" />
+    <PropertyGroup Condition="'@(_StudLlamaImportLibrary)'!=''">
+      <_StudLlamaImportPaths>@(_StudLlamaImportLibrary)</_StudLlamaImportPaths>
+      <_StudLlamaImportPath>$([System.String]::Copy('$(_StudLlamaImportPaths)').Split(';').GetValue(0))</_StudLlamaImportPath>
+      <_StudLlamaLibDir>$([System.IO.Path]::GetDirectoryName('$(_StudLlamaImportPath)'))</_StudLlamaLibDir>
+      <_StudLlamaConfig>$([System.IO.Path]::GetFileName('$(_StudLlamaLibDir)'))</_StudLlamaConfig>
+      <_StudLlamaBin>$([System.IO.Path]::GetFullPath('$(_StudLlamaLibDir)\..\..\bin\$(_StudLlamaConfig)'))</_StudLlamaBin>
+      <_StudLlamaBin Condition="Exists('$(_StudLlamaLibDir)\llama.dll')">$(_StudLlamaLibDir)</_StudLlamaBin>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(_StudLlamaBin)'!='' And Exists('$(_StudLlamaBin)\llama.dll')">
+      <StudRuntime Include="$(_StudLlamaBin)\llama.dll;$(_StudLlamaBin)\llama-common.dll;$(_StudLlamaBin)\mtmd.dll" />
+      <StudRuntime Include="$(_StudLlamaBin)\ggml*.dll;$(_StudLlamaBin)\cudart64_*.dll;$(_StudLlamaBin)\cublas64_*.dll;$(_StudLlamaBin)\cublasLt64_*.dll" />
     </ItemGroup>
     <Copy SourceFiles="@(StudRuntime)" DestinationFolder="$(SolutionDir)LM Stud\bin\$(Platform)\$(Configuration)\" SkipUnchangedFiles="true" />
   </Target>

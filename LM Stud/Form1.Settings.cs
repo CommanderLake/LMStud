@@ -18,7 +18,8 @@ namespace LMStud{
 			Common.Temp = (float)(numTemp.Value = Settings.Default.Temp);
 			Common.NGen = (int)(numNGen.Value = Settings.Default.NGen);
 			Common.NumaStrat = (NativeMethods.GgmlNumaStrategy)(comboNUMAStrat.SelectedIndex = Settings.Default.NUMAStrat);
-			Common.RepPen = (float)(numRepPen.Value = Settings.Default.RepPen);
+			if(Settings.Default.RepPen <= 0) Settings.Default.RepPen = 1;
+			Common.RepPen = (float)(numRepPen.Value = Math.Max(numRepPen.Minimum, Math.Min(numRepPen.Maximum, Settings.Default.RepPen)));
 			Common.TopK = (int)(numTopK.Value = Settings.Default.TopK);
 			Common.TopP = (float)(numTopP.Value = Settings.Default.TopP);
 			Common.MinP = (float)(numMinP.Value = Settings.Default.MinP);
@@ -428,6 +429,7 @@ namespace LMStud{
 						reloads.Add(new ReloadRequest{
 							SlotName = slot.SlotName,
 							ReloadContext = true,
+							Settings = settings,
 							ContextSize = contextSize,
 							FlashAttn = flash,
 							OffloadKQV = slot.HasOverrides ? settings.OffloadKQV : Common.OffloadKQV,

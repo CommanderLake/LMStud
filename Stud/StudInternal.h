@@ -18,10 +18,10 @@ namespace Stud::Internal{
 	std::string NormalizeSlotName(const char* slotName);
 	StudModel* FindModel(const std::string& slotName);
 	void FreeSpeculativeContext(StudSession& session);
-	StudError CreateSampler(const llama_vocab* vocab, const StudSession::Sampling& options, llama_sampler*& sampler);
+	StudError CreateSampler(const llama_vocab* vocab, const StudSession::Sampling& options, const std::vector<llama_token>& cachedTokens, llama_sampler*& sampler);
 	void ClearSessionMemoryAndSpeculativeState(StudModel* model);
 	bool RemoveSessionMemoryAfter(const StudSession& session, llama_pos position);
-	bool RemoveMtpMemoryAfter(const StudSession& session, llama_pos position);
+	bool RemoveDraftMemoryAfter(const StudSession& session, llama_pos position);
 	StudError DecodeTokenBatch(StudSession& session, const llama_token* tokens, int tokenCount, llama_pos startPosition, bool verifyDraft = false);
 	void RecreateSpeculativeContext(StudModel* model);
 	StudLane& ActiveLane(const char* slotName);

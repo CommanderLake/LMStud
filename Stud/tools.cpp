@@ -42,7 +42,7 @@ void RegisterTools(const char* slotName, const bool dateTime, const bool googleS
 				GetFileInfoTool);
 		AddTool(slotName, "read_file_lines", "Display range of lines from a text file with line numbers", "{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\"},\"start\":{\"type\":\"integer\"},\"end\":{\"type\":\"integer\"}},\"required\":[\"path\"]}", ReadFileTool);
 		AddTool(slotName, "search_file_contents", "Search files for lines containing a keyword or regex",
-				"{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\"},\"keyword\":{\"type\":\"string\"},\"max_results\":{\"type\":\"integer\",\"minimum\":1},\"case_sensitive\":{\"type\":\"boolean\"},\"recursive\":{\"type\":\"boolean\"},\"use_regex\":{\"type\":\"boolean\"}},\"required\":[\"path\",\"keyword\",\"max_results\"]}",
+				R"({"type":"object","properties":{"path":{"type":"string"},"keyword":{"type":"string","minLength":1},"max_results":{"type":"integer","minimum":1},"case_sensitive":{"type":"boolean"},"recursive":{"type":"boolean"},"use_regex":{"type":"boolean"}},"required":["path","keyword","max_results"],"additionalProperties":false})",
 				SearchFileTool);
 	}
 	if(fileWrite){

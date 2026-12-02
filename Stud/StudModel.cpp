@@ -2,11 +2,13 @@
 #include <algorithm>
 #include <charconv>
 #include <cctype>
+#include <cmath>
 #include <filesystem>
 #include <ggml-cpp.h>
 #include <jinja\parser.h>
 #include <system_error>
-static constexpr int MtpDraftTokensMax = 62;
+static constexpr int DraftTokensMax = 62;
+static constexpr int RepeatPenaltyWindow = 128;
 static constexpr int VisionImageMaxTokens = 1024;
 static std::string NormalizeModelPathKey(const char* filename){
 	if(!filename || filename[0] == '\0') return std::string();
@@ -60,18 +62,18 @@ static std::shared_ptr<Stud::StudSharedModel> LoadOrReuseSharedModel(const char*
 	if(!llamaModel) return nullptr;
 	auto shared = std::make_shared<Stud::StudSharedModel>();
 	shared->llModel = llamaModel;
+	shared->gpuLayers = nGpuLayers;
 	shared->cacheKey = key;
 	Stud::sharedModels[key] = shared;
 	return shared;
 }
 static void ClearSessionMemory(const Stud::StudSession& session){
 	if(session.memory) llama_memory_clear(session.memory, true);
-	if(session.mtpCtx){ if(const auto mtpMemory = llama_get_memory(session.mtpCtx)) llama_memory_clear(mtpMemory, true); }
 }
-static int EffectiveMtpDraftTokens(const int requestedDraftTokens, const llama_context_params& contextParams){
+static int EffectiveDraftTokens(const int requestedDraftTokens, const llama_context_params& contextParams){
 	const int contextRoom = contextParams.n_ctx == 0 ? requestedDraftTokens : std::max(0, static_cast<int>(contextParams.n_ctx) - 1);
 	const int batchRoom = std::max(0, static_cast<int>(contextParams.n_batch) - 1);
-	return std::min({requestedDraftTokens, contextRoom, batchRoom});
+	return std::max(0, std::min({requestedDraftTokens, contextRoom, batchRoom, DraftTokensMax}));
 }
 static void TryCreateMtpContext(Stud::StudModel* model, llama_context_params contextParams, const int draftTokens){
 	if(draftTokens <= 0 || !model->session.ctx) return;
@@ -119,20 +121,115 @@ static void TryCreateMtpContext(Stud::StudModel* model, llama_context_params con
 	model->session.mtpCtx = mtpContext;
 	model->session.mtpDraftTokens = draftTokens;
 }
-StudError Stud::Internal::CreateSampler(const llama_vocab* vocab, const StudSession::Sampling& options, llama_sampler*& sampler){
+static bool IsExternalDraftFile(const char* filename){
+	const gguf_init_params params{true, nullptr};
+	const gguf_context_ptr gguf(gguf_init_from_file(filename, params));
+	if(!gguf) return false;
+	const auto key = gguf_find_key(gguf.get(), "general.architecture");
+	return key >= 0 && gguf_get_kv_type(gguf.get(), key) == GGUF_TYPE_STRING
+		&& std::string_view(gguf_get_val_str(gguf.get(), key)) == "dflash";
+}
+static void InitExternalDraftDecoder(Stud::StudSession& session){
+	common_params_speculative params;
+	params.types = {COMMON_SPECULATIVE_TYPE_DRAFT_DFLASH};
+	params.draft.ctx_tgt = session.ctx;
+	params.draft.ctx_dft = session.draftCtx.get();
+	params.draft.n_max = session.externalDraftTokens;
+	params.draft.n_min = 0;
+	params.draft.p_min = 0.0f;
+	params.draft.backend_sampling = true;
+	session.speculative = common_speculative_init(params, 1);
+	if(!session.speculative) throw std::runtime_error("llama.cpp could not create the external draft decoder.");
+}
+static void LoadExternalDraft(Stud::StudModel& model){
+	auto& session = model.session;
+	if(session.visionCtx) throw std::runtime_error("DSpark and DFlash2 require a text-only context.");
+	const auto removal = common_context_can_seq_rm(session.ctx);
+	if(removal == COMMON_CONTEXT_SEQ_RM_TYPE_FULL || removal == COMMON_CONTEXT_SEQ_RM_TYPE_NO)
+		throw std::runtime_error("The target context cannot roll back partially accepted draft tokens.");
+	auto params = session.ctxParams;
+	params.ctx_other = session.ctx;
+	params.n_ctx = llama_n_ctx(session.ctx);
+	params.n_ubatch = std::min(params.n_batch, 64u);
+	params.n_rs_seq = 0;
+	params.n_outputs_max = session.externalDraftTokens + 1;
+	params.n_outputs_max_per_seq = params.n_outputs_max;
+	session.draftCtx.reset(llama_init_from_model(session.draftModel.get(), params));
+	if(!session.draftCtx) throw std::runtime_error("llama.cpp could not create the external draft context.");
+	InitExternalDraftDecoder(session);
+}
+static llama_model_ptr LoadExternalDraftModel(const char* filename, const Stud::StudModel& model){
+	if(!IsExternalDraftFile(filename)) throw std::runtime_error("Select a DSpark or DFlash2 draft GGUF.");
+	auto params = llama_model_default_params();
+	params.n_gpu_layers = model.sharedModel->gpuLayers == 0 ? 0 : -1;
+	llama_model_ptr draft(llama_model_load_from_file(filename, params));
+	if(!draft) throw std::runtime_error("llama.cpp could not load the external draft GGUF.");
+	const auto variant = llama_model_dflash_variant(draft.get());
+	if(variant != LLAMA_DFLASH_VARIANT_DSPARK && variant != LLAMA_DFLASH_VARIANT_DFLASH2)
+		throw std::runtime_error("Select a DSpark or DFlash2 draft GGUF.");
+	const auto layers = llama_model_target_layer_ids(draft.get());
+	const auto layerCount = llama_model_target_layer_ids_n(draft.get());
+	const auto targetLayers = llama_model_n_layer(model.llModel);
+	if(layerCount == 0 || std::any_of(layers, layers + layerCount, [targetLayers](int layer){ return layer < 0 || layer > targetLayers; }))
+		throw std::runtime_error("The draft GGUF expects different target layers.");
+	if(llama_model_n_embd(draft.get()) != llama_model_n_embd(model.llModel))
+		throw std::runtime_error("The draft GGUF expects a different target embedding size.");
+	if(!common_speculative_are_compatible(model.llModel, draft.get()))
+		throw std::runtime_error("The draft GGUF expects a different target vocabulary.");
+	return draft;
+}
+StudError Stud::Internal::CreateSampler(const llama_vocab* vocab, const StudSession::Sampling& options, const std::vector<llama_token>& cachedTokens, llama_sampler*& sampler){
 	if(!vocab) return StudError::ModelNotLoaded;
-	if(sampler){
-		llama_sampler_free(sampler);
-		sampler = nullptr;
+	auto& error = LastErrorMessage();
+	if(!std::isfinite(options.temperature) || options.temperature < 0.0f){
+		error = "Temperature must be finite and non-negative.";
+		return StudError::CantCreateSampler;
 	}
-	sampler = llama_sampler_chain_init(llama_sampler_chain_default_params());
-	if(!sampler) return StudError::CantCreateSampler;
-	llama_sampler_chain_add(sampler, llama_sampler_init_penalties(llama_vocab_n_tokens(vocab), 128, options.repeatPenalty, 0.0f, 0.0f));
-	llama_sampler_chain_add(sampler, llama_sampler_init_temp(options.temperature));
-	if(options.topK > 0) llama_sampler_chain_add(sampler, llama_sampler_init_top_k(options.topK));
-	if(options.topP < 1.0f) llama_sampler_chain_add(sampler, llama_sampler_init_top_p(options.topP, 1));
-	if(options.minP > 0.0f) llama_sampler_chain_add(sampler, llama_sampler_init_min_p(options.minP, 1));
-	llama_sampler_chain_add(sampler, llama_sampler_init_dist(LLAMA_DEFAULT_SEED));
+	if(!std::isfinite(options.repeatPenalty) || options.repeatPenalty <= 0.0f || !std::isfinite(1.0f/options.repeatPenalty)){
+		error = "Repeat penalty must be finite and positive, with a finite reciprocal.";
+		return StudError::CantCreateSampler;
+	}
+	if(!(options.topP >= 0.0f && options.topP <= 1.0f) || !(options.minP >= 0.0f && options.minP <= 1.0f)){
+		error = "Top P and Min P must be between 0 and 1.";
+		return StudError::CantCreateSampler;
+	}
+	if(options.topK < 0){
+		error = "Top K must be non-negative.";
+		return StudError::CantCreateSampler;
+	}
+	try{
+		llama_sampler_ptr replacement(llama_sampler_chain_init(llama_sampler_chain_default_params()));
+		if(!replacement) throw std::runtime_error("llama.cpp could not create a sampler chain.");
+		const auto add = [&](llama_sampler_ptr stage){
+			if(!stage) throw std::runtime_error("llama.cpp could not create a sampler stage.");
+			llama_sampler_chain_add(replacement.get(), stage.get());
+			stage.release();
+		};
+		if(options.repeatPenalty != 1.0f)
+			add(llama_sampler_ptr(llama_sampler_init_penalties(llama_vocab_n_tokens(vocab), RepeatPenaltyWindow, options.repeatPenalty, 0.0f, 0.0f)));
+		if(options.temperature == 0.0f){
+			add(llama_sampler_ptr(llama_sampler_init_greedy()));
+		} else{
+			if(options.temperature != 1.0f) add(llama_sampler_ptr(llama_sampler_init_temp(options.temperature)));
+			if(options.topK > 0) add(llama_sampler_ptr(llama_sampler_init_top_k(options.topK)));
+			if(options.topP < 1.0f) add(llama_sampler_ptr(llama_sampler_init_top_p(options.topP, 1)));
+			if(options.minP > 0.0f) add(llama_sampler_ptr(llama_sampler_init_min_p(options.minP, 1)));
+			add(llama_sampler_ptr(llama_sampler_init_dist(LLAMA_DEFAULT_SEED)));
+		}
+		if(options.repeatPenalty != 1.0f){
+			auto first = cachedTokens.end();
+			for(int remaining = RepeatPenaltyWindow; first != cachedTokens.begin() && remaining > 0;)
+				if(*--first != LLAMA_TOKEN_NULL) --remaining;
+			for(; first != cachedTokens.end(); ++first)
+				if(*first != LLAMA_TOKEN_NULL) llama_sampler_accept(replacement.get(), *first);
+		}
+		llama_sampler_free(sampler);
+		sampler = replacement.release();
+	} catch(const std::exception& e){
+		error = e.what();
+		return StudError::CantCreateSampler;
+	}
+	error.clear();
 	return StudError::Success;
 }
 namespace Stud::Internal{
@@ -142,6 +239,12 @@ namespace Stud::Internal{
 			session.speculative = nullptr;
 			llama_set_embeddings_nextn(session.ctx, false, false);
 		}
+		if(session.draftCtx){
+			llama_set_embeddings_layer_inp_dev(session.ctx, false);
+			const auto layers = llama_model_target_layer_ids(session.draftModel.get());
+			const auto layerCount = llama_model_target_layer_ids_n(session.draftModel.get());
+			for(uint32_t i = 0; i < layerCount; ++i) llama_set_embeddings_layer_inp(session.ctx, layers[i], false);
+		}
 		if(session.mtpCtx){
 			llama_free(session.mtpCtx);
 			session.mtpCtx = nullptr;
@@ -150,13 +253,13 @@ namespace Stud::Internal{
 	bool RemoveSessionMemoryAfter(const StudSession& session, const llama_pos position){
 		bool success = true;
 		if(session.memory) success = llama_memory_seq_rm(session.memory, 0, position, -1) && success;
-		if(session.mtpCtx){ if(const auto mtpMemory = llama_get_memory(session.mtpCtx)) success = llama_memory_seq_rm(mtpMemory, 0, position, -1) && success; }
+		if(session.speculative) success = RemoveDraftMemoryAfter(session, position) && success;
 		return success;
 	}
-	bool RemoveMtpMemoryAfter(const StudSession& session, const llama_pos position){
-		if(!session.mtpCtx) return true;
-		const auto mtpMemory = llama_get_memory(session.mtpCtx);
-		return !mtpMemory || llama_memory_seq_rm(mtpMemory, 0, position, -1);
+	bool RemoveDraftMemoryAfter(const StudSession& session, const llama_pos position){
+		const auto draftCtx = session.DraftContext();
+		const auto memory = draftCtx ? llama_get_memory(draftCtx) : nullptr;
+		return !memory || llama_memory_seq_rm(memory, 0, position, -1);
 	}
 	StudError DecodeTokenBatch(StudSession& session, const llama_token* tokens, const int tokenCount, const llama_pos startPosition, const bool verifyDraft){
 		if(tokenCount <= 0) return StudError::Success;
@@ -171,6 +274,15 @@ namespace Stud::Internal{
 	}
 	void RecreateSpeculativeContext(StudModel* model){
 		auto& session = model->session;
+		if(session.draftCtx){
+			FreeSpeculativeContext(session);
+			if(const auto memory = llama_get_memory(session.draftCtx.get())) llama_memory_clear(memory, true);
+			try{ InitExternalDraftDecoder(session); } catch(const std::exception& e){
+				FreeSpeculativeContext(session);
+				AppendLastErrorLogMessage(e.what());
+			}
+			return;
+		}
 		const int draftTokens = session.mtpDraftTokens;
 		if(draftTokens <= 0 || !session.ctx || !model->llModel || !session.hasCtxParams) return;
 		const auto contextParams = session.ctxParams;
@@ -190,10 +302,15 @@ StudError CreateContext(const char* slotName, const int nCtx, const int nBatch, 
 	return CreateContextWithSwaCache(slotName, nCtx, nBatch, flashAttn, offloadKQV, offloadOP, nThreads, nThreadsBatch, kType, vType, mtpDraftTokens, llama_context_default_params().swa_full);
 }
 StudError CreateContextWithSwaCache(const char* slotName, const int nCtx, const int nBatch, const unsigned int flashAttn, const bool offloadKQV, const bool offloadOP, const int nThreads, const int nThreadsBatch, const int kType, const int vType, const int mtpDraftTokens, const bool swaFull){
+	return CreateContextWithDraftModel(slotName, nCtx, nBatch, flashAttn, offloadKQV, offloadOP, nThreads, nThreadsBatch, kType, vType, mtpDraftTokens, swaFull, nullptr, 0);
+}
+StudError CreateContextWithDraftModel(const char* slotName, const int nCtx, const int nBatch, const unsigned int flashAttn, const bool offloadKQV, const bool offloadOP, const int nThreads, const int nThreadsBatch, const int kType, const int vType, const int mtpDraftTokens, const bool swaFull, const char* draftPath, const int draftTokens){
 	const auto model = GetModel(slotName);
 	if(!model->llModel) return StudError::ModelNotLoaded;
 	auto& errorMessage = Stud::Internal::LastErrorMessage();
 	Stud::Internal::FreeSpeculativeContext(model->session);
+	model->session.draftCtx.reset();
+	model->session.draftModel.reset();
 	model->session.mtpDraftTokens = 0;
 	model->session.targetBatch = common_batch();
 	if(model->session.ctx){
@@ -206,9 +323,11 @@ StudError CreateContextWithSwaCache(const char* slotName, const int nCtx, const 
 	contextParams.n_ctx = nCtx;
 	contextParams.swa_full = swaFull;
 	contextParams.n_batch = nBatch;
-	const int requestedDraftTokens = model->session.visionCtx || llama_model_n_layer_nextn(model->llModel) == 0 ? 0 : mtpDraftTokens;
-	const int effectiveDraftTokens = EffectiveMtpDraftTokens(std::max(0, std::min(requestedDraftTokens, MtpDraftTokensMax)), contextParams);
-	model->session.mtpDraftTokens = effectiveDraftTokens;
+	const bool useExternalDraft = draftPath && *draftPath && draftTokens > 0;
+	const int requestedMtpTokens = useExternalDraft || model->session.visionCtx || llama_model_n_layer_nextn(model->llModel) == 0 ? 0 : mtpDraftTokens;
+	model->session.mtpDraftTokens = EffectiveDraftTokens(requestedMtpTokens, contextParams);
+	model->session.externalDraftTokens = useExternalDraft ? EffectiveDraftTokens(draftTokens, contextParams) : 0;
+	const int effectiveDraftTokens = std::max(model->session.mtpDraftTokens, model->session.externalDraftTokens);
 	contextParams.n_rs_seq = effectiveDraftTokens > 0 ? static_cast<uint32_t>(effectiveDraftTokens) : 0;
 	contextParams.n_outputs_max = effectiveDraftTokens + 1;
 	contextParams.n_outputs_max_per_seq = effectiveDraftTokens + 1;
@@ -258,20 +377,44 @@ StudError CreateContextWithSwaCache(const char* slotName, const int nCtx, const 
 	model->session.batchSize = std::min(std::max(1, nBatch), static_cast<int>(llama_n_batch(model->session.ctx)));
 	model->session.ctxParams = contextParams;
 	model->session.hasCtxParams = true;
-	TryCreateMtpContext(model, contextParams, effectiveDraftTokens);
+	std::string draftError;
+	if(useExternalDraft){
+		Stud::Internal::ScopedBackendErrorCapture logCapture;
+		Stud::Internal::GpuOomDetected() = false;
+		try{
+			if(effectiveDraftTokens == 0) throw std::runtime_error("External drafting requires a context and batch size of at least two tokens.");
+			model->session.draftModel = LoadExternalDraftModel(draftPath, *model);
+			LoadExternalDraft(*model);
+		} catch(const std::exception& e){
+			draftError = e.what();
+			if(!errorMessage.empty()) draftError += "\n" + errorMessage;
+			Stud::Internal::FreeSpeculativeContext(model->session);
+			model->session.draftCtx.reset();
+			model->session.draftModel.reset();
+		}
+	} else TryCreateMtpContext(model, contextParams, model->session.mtpDraftTokens);
 	errorMessage.clear();
 	auto result = StudError::Success;
 	if(model->session.lane.sampler) result = RetokenizeChat(slotName, true);
+	if(result == StudError::Success && !draftError.empty()){
+		errorMessage = "The target model is ready without speculative drafting.\n\n" + draftError;
+		return StudError::DraftUnavailable;
+	}
 	return result;
 }
 StudError CreateSampler(const char* slotName, const float minP, const float topP, const int topK, const float temperature, const float repeatPenalty){
 	const auto model = GetModel(slotName);
-	model->session.sampling = {minP, topP, topK, temperature, repeatPenalty};
-	return Stud::Internal::CreateSampler(model->session.vocab, model->session.sampling, model->session.lane.sampler);
+	auto& session = model->session;
+	const Stud::StudSession::Sampling options{minP, topP, topK, temperature, repeatPenalty};
+	const auto result = Stud::Internal::CreateSampler(session.vocab, options, session.lane.cachedTokens, session.lane.sampler);
+	if(result == StudError::Success) session.sampling = options;
+	return result;
 }
 void DestroySession(const char* slotName){
 	const auto model = GetModel(slotName);
 	Stud::Internal::FreeSpeculativeContext(model->session);
+	model->session.draftCtx.reset();
+	model->session.draftModel.reset();
 	model->session.targetBatch = common_batch();
 	if(model->session.lane.sampler){
 		llama_sampler_free(model->session.lane.sampler);
@@ -372,6 +515,10 @@ StudError LoadModel(const char* slotName, const char* filename, const char* jinj
 		errorMessage = "This GGUF contains only an MTP draft head. Select the full model GGUF.";
 		return StudError::CantLoadModel;
 	}
+	if(filename && *filename && IsExternalDraftFile(filename)){
+		errorMessage = "This GGUF is a speculative draft model. Select the full model GGUF.";
+		return StudError::CantLoadModel;
+	}
 	const auto model = GetModel(slotName);
 	if(model->llModel || model->sharedModel) FreeModel(slotName);
 	model->sharedModel = LoadOrReuseSharedModel(filename, nGPULayers, mMap, mLock, numaStrategy);
@@ -445,6 +592,8 @@ StudError LoadVisionProjector(const char* slotName, const char* filename, const 
 	}
 	Stud::Internal::FreeSpeculativeContext(model->session);
 	model->session.mtpDraftTokens = 0;
+	model->session.draftCtx.reset();
+	model->session.draftModel.reset();
 	return StudError::Success;
 }
 bool HasVisionProjector(const char* slotName){
@@ -458,7 +607,7 @@ void SetThreadCount(const int threadCount, const int batchThreadCount){
 		model->session.ctxParams.n_threads = threadCount;
 		model->session.ctxParams.n_threads_batch = batchThreadCount;
 		if(model->session.ctx) llama_set_n_threads(model->session.ctx, threadCount, batchThreadCount);
-		if(model->session.mtpCtx) llama_set_n_threads(model->session.mtpCtx, threadCount, batchThreadCount);
+		if(const auto draftCtx = model->session.DraftContext()) llama_set_n_threads(draftCtx, threadCount, batchThreadCount);
 	}
 }
 int LlamaMemSize(const char* slotName){ return static_cast<int>(GetModel(slotName)->session.lane.cachedTokens.size()); }

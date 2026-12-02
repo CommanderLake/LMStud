@@ -1094,4 +1094,31 @@
   <data name="checkSwaFull.ToolTip" xml:space="preserve">
     <value>为滑动窗口注意力层分配完整上下文大小的 KV 缓存。取消勾选可节省内存。编辑较早的消息时，可能需要重新处理聊天记录。</value>
   </data>
+  <data name="groupDraftModel.Text" xml:space="preserve">
+    <value>推测解码草稿模型</value>
+  </data>
+  <data name="textDraftModelPath.AccessibleName" xml:space="preserve">
+    <value>草稿模型路径</value>
+  </data>
+  <data name="textDraftModelPath.ToolTip" xml:space="preserve">
+    <value>选择与当前模型匹配的 DSpark 或 DFlash2 GGUF。清空路径可移除草稿模型。</value>
+  </data>
+  <data name="butBrowseDraftModel.Text" xml:space="preserve">
+    <value>浏览...</value>
+  </data>
+  <data name="labelDraftTokensModel.Text" xml:space="preserve">
+    <value>最大草稿词元数</value>
+  </data>
+  <data name="numDraftTokensModel.AccessibleName" xml:space="preserve">
+    <value>最大草稿词元数</value>
+  </data>
+  <data name="numDraftTokensModel.ToolTip" xml:space="preserve">
+    <value>每步生成的最大候选词元数。模型可以使用较小的块。</value>
+  </data>
+  <data name="openDraftModelDialog.Filter" xml:space="preserve">
+    <value>GGUF 模型 (*.gguf)|*.gguf</value>
+  </data>
+  <data name="openDraftModelDialog.Title" xml:space="preserve">
+    <value>选择 DSpark 或 DFlash2 草稿模型</value>
+  </data>
 </root>

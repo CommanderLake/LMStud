@@ -3,13 +3,41 @@
 #include <algorithm>
 #include <base64.hpp>
 #include <chrono>
+#include <chat-peg-parser.h>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <json.h>
+#include <json-schema-to-grammar.h>
 #include <mtmd-helper.h>
 #include <new>
 using PromptMessage = Stud::PromptMessage;
+static void ConstrainInklingToolGrammar(const llama_vocab* vocab, const common_chat_templates_inputs& inputs, common_chat_params& chatData){
+	constexpr auto marker = "<|content_invoke_tool_json|>";
+	const auto& tokens = chatData.preserved_tokens;
+	if(inputs.tools.empty() || inputs.tool_choice != COMMON_CHAT_TOOL_CHOICE_AUTO || chatData.grammar.empty() || chatData.format != COMMON_CHAT_FORMAT_PEG_NATIVE
+		|| chatData.thinking_start_tag != "<|content_thinking|>" || std::find(tokens.begin(), tokens.end(), marker) == tokens.end()) return;
+	const auto tools = common_chat_tools_to_json_oaicompat(inputs.tools);
+	const auto parser = build_chat_peg_parser(common_peg_tokens(vocab), [&](common_chat_peg_builder& p){
+		auto calls = p.choice();
+		for(size_t i = 0; i < tools.size(); ++i){
+			const auto& function = tools[i].at("function");
+			const auto name = p.literal(function.at("name").dump());
+			const auto schema = common_chat_tool_parameters(function);
+			const auto arguments = p.schema(p.json(), "tool-" + std::to_string(i) + "-schema", schema);
+			calls |= p.literal("{") << p.json_member("name", name) << p.literal(",")
+				<< p.json_member("args", arguments) << p.literal("}") + p.token("<|end_message|>");
+		}
+		const auto start = p.token(marker);
+		const auto next = p.token("<|message_model|>") + p.until(start) + start + calls;
+		const auto more = inputs.parallel_tool_calls ? p.zero_or_more(next) : p.eps();
+		return p.trigger_rule("inkling-tool-calls", start, calls + more);
+	});
+	// Keep upstream prompt rendering and parsing. Only replace the argument grammar.
+	chatData.grammar = build_grammar([&](const common_grammar_builder& builder){ parser.build_grammar(builder, true); });
+	chatData.grammar_lazy = false;
+	chatData.grammar_triggers.clear();
+}
 static bool LaneHasMedia(const Stud::StudLane& lane){ return std::any_of(lane.messageMedia.begin(), lane.messageMedia.end(), [](const Stud::MessageMedia& media){ return !media.empty(); }); }
 class ScopedRetokenizationCallback{
 	const char* _slotName;
@@ -175,7 +203,7 @@ static bool RestorePromptPrefix(Stud::StudModel* model, const std::vector<llama_
 	auto& session = model->session;
 	auto& lane = session.lane;
 	if(prefix > promptTokens.size()) return false;
-	if(NeedsSwaReplay(model, prefix) || !Stud::Internal::RemoveSessionMemoryAfter(session, static_cast<llama_pos>(prefix))){
+	if(session.draftCtx || NeedsSwaReplay(model, prefix) || !Stud::Internal::RemoveSessionMemoryAfter(session, static_cast<llama_pos>(prefix))){
 		Stud::Internal::ClearSessionMemoryAndSpeculativeState(model);
 		lane.cachedTokens.clear();
 		if(lane.sampler) llama_sampler_reset(lane.sampler);
@@ -320,7 +348,10 @@ namespace Stud::Internal{
 			inputs.parallel_tool_calls = model->caps.supports_parallel_tool_calls;
 		}
 		inputs.reasoning_format = COMMON_REASONING_FORMAT_AUTO;
-		try{ chatData = common_chat_templates_apply(model->chatTemplates.get(), inputs); } catch(const std::exception& e){
+		try{
+			chatData = common_chat_templates_apply(model->chatTemplates.get(), inputs);
+			ConstrainInklingToolGrammar(model->session.vocab, inputs, chatData);
+		} catch(const std::exception& e){
 			LastErrorMessage() = e.what();
 			OutputDebugStringA((std::string("EXCEPTION:\r\n") + e.what()).c_str());
 			return StudError::CantApplyTemplate;
@@ -350,7 +381,7 @@ namespace Stud::Internal{
 		auto& session = model->session;
 		auto& lane = session.lane;
 		if(prefix > lane.cachedTokens.size()) return false;
-		if(NeedsSwaReplay(model, prefix) || !RemoveSessionMemoryAfter(session, static_cast<llama_pos>(prefix))){
+		if(session.draftCtx || NeedsSwaReplay(model, prefix) || !RemoveSessionMemoryAfter(session, static_cast<llama_pos>(prefix))){
 			ClearSessionMemoryAndSpeculativeState(model);
 			lane.cachedTokens.clear();
 			if(lane.sampler) llama_sampler_reset(lane.sampler);
@@ -395,10 +426,11 @@ namespace Stud::Internal{
 		std::vector<llama_token> promptTokens;
 		size_t prefix = 0;
 		const auto prompt = chatData.prompt.str();
-		if(!TryBuildAppendOnlyPrompt(slotName, prompt, addAssistantPrompt, promptTokens, prefix)){
+		const bool replayDraft = model->session.draftCtx && !model->session.speculative;
+		if(replayDraft || !TryBuildAppendOnlyPrompt(slotName, prompt, addAssistantPrompt, promptTokens, prefix)){
 			if(!TokenizePrompt(slotName, prompt, promptTokens)) return StudError::CantTokenizePrompt;
 			prefix = CommonTokenPrefix(lane.cachedTokens, promptTokens);
-			if(prefix < lane.cachedTokens.size()){
+			if(replayDraft || prefix < lane.cachedTokens.size()){
 				if(model->session.speculative && prefix > 0) --prefix;
 				if(!RestorePromptPrefix(model, promptTokens, prefix)) prefix = 0;
 			}
@@ -440,7 +472,8 @@ StudError RetokenizeChat(const char* slotName, bool rebuildMemory){
 	size_t prefix = 0;
 	if(!rebuildMemory) while(prefix < lane.cachedTokens.size() && prefix < promptTokens.size() && lane.cachedTokens[prefix] == promptTokens[prefix]) ++prefix;
 	const size_t matchedPrefix = prefix;
-	if(model->session.speculative && !rebuildMemory && prefix > 0 && !(prefix == lane.cachedTokens.size() && prefix == promptTokens.size())) --prefix;
+	if(model->session.draftCtx && (!model->session.speculative || prefix < lane.cachedTokens.size())) rebuildMemory = true;
+	if(model->session.mtpCtx && !rebuildMemory && prefix > 0 && !(prefix == lane.cachedTokens.size() && prefix == promptTokens.size())) --prefix;
 	const bool canShift = !model->session.speculative && llama_memory_can_shift(model->session.memory);
 	const size_t oldSize = lane.cachedTokens.size();
 	const size_t newSize = promptTokens.size();

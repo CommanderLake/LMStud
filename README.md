@@ -21,7 +21,7 @@ R48 is the big slot-system release. If older LM Stud was a local chat client wit
 | **Slot system** | Create Local, API and MCP slots, then mark them for Chat, Dialectic, Tool or API Server use. |
 | **Multiple loaded models** | Different models can be loaded at the same time and generate in parallel. |
 | **Shared local weights** | Multiple slots using the same local model share weights, so memory use does not multiply just because you gave the same model more jobs. |
-| **llama.cpp b9222** | Includes recent upstream work, including MTP / Multi Token Prediction support. |
+| **llama.cpp v1.1.0** | Official release baseline with MTP and Inkling DSpark support. |
 | **KV cache type selection** | Pick cache types including Q4_0, Q5_0 and Q8_0. |
 | **Multiple API formats** | Parses OpenAI Responses, Chat Completions, Anthropic, Ollama and Gemini-style responses. |
 | **Streaming tool output** | Some tools can stream their output into the chat/API flow instead of waiting in silence. |
@@ -156,9 +156,17 @@ Enable **API Server** in Settings to serve local or remote model slots. The defa
 
 ### Build llama.cpp
 
+Build from the [official llama.cpp v1.1.0 release](https://github.com/ggml-org/llama.cpp/releases/tag/v1.1.0).
+Use the headers, import libraries, and DLLs from the same build.
+Inkling tool argument schemas are enforced by LM Stud.
+
+For the corrected Inkling DFlash2 behavior, use a release containing
+[#33073](https://github.com/ggml-org/llama.cpp/pull/33073). If a selected draft
+cannot load, LM Stud reports the reason and continues with the target model.
+
 ```text
-1. Install Visual Studio with C# and C++ development tools.
-2. Clone https://github.com/ggml-org/llama.cpp or download the source code.
+1. Use Visual Studio 2022 or newer for an unmodified llama.cpp source build.
+2. Check out tag v1.1.0 or download its source archive.
 3. Open "x64 Native Tools Command Prompt for VS <version>".
 4. cd to the llama.cpp folder.
 5. Run:
@@ -167,10 +175,12 @@ Enable **API Server** in Settings to serve local or remote model slots. The defa
 
 6. Configure:
 
-   cmake .. -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_AVX2=ON -DGGML_BMI2=ON -DGGML_CUDA=ON -DGGML_CUDA_F16=ON -DLLAMA_CURL=OFF -DLLAMA_ALL_WARNINGS=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_TOOLS=ON -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF
+   cmake .. -DBUILD_SHARED_LIBS=ON -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_AVX2=ON -DGGML_BMI2=ON -DGGML_CUDA=ON -DGGML_CUDA_F16=ON -DLLAMA_CURL=OFF -DLLAMA_ALL_WARNINGS=OFF -DLLAMA_BUILD_COMMON=ON -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_TOOLS=ON -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF
 
 7. Open build\llama.cpp.sln in Visual Studio and build Release.
 ```
+
+For a CPU build, set `-DGGML_CUDA=OFF`.
 
 ### Copy Native Files
 
@@ -178,7 +188,8 @@ Enable **API Server** in Settings to serve local or remote model slots. The defa
 1. Clone https://github.com/CommanderLake/LMStud
 2. Adjust "VC++ Directories" in the Stud project so the paths match your
    local llama.cpp and whisper.cpp folders.
-3. From llama.cpp build\bin\Release, copy all .dll files to:
+3. The Stud build stages the DLLs associated with llama.lib in VC++ Directories.
+   With a custom output layout, copy the DLLs from your matching build to:
 
    <LMStud solution folder>\LM Stud\bin\x64\Release
 

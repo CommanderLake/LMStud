@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cctype>
 #include <chrono>
+#include <cmath>
 #include <condition_variable>
 #include <cstdlib>
 #include <cstring>
@@ -369,7 +370,7 @@ static StudError Generate(const char* slotName, const std::vector<PromptMessage>
 				draftParams.prompt = &lane.cachedTokens;
 				draftParams.result = &draft;
 				common_speculative_draft(session.speculative);
-				if(!Stud::Internal::RemoveMtpMemoryAfter(session, positionStart)) return failWith(StudError::LlamaDecodeError);
+				if(!Stud::Internal::RemoveDraftMemoryAfter(session, positionStart)) return failWith(StudError::LlamaDecodeError);
 				const auto endOfGenerationDraft = std::find_if(draft.begin(), draft.end(), [&](const llama_token token){ return llama_vocab_is_eog(session.vocab, token); });
 				if(endOfGenerationDraft != draft.end()) draft.erase(endOfGenerationDraft + 1, draft.end());
 				decodeTokens.insert(decodeTokens.end(), draft.begin(), draft.end());
@@ -525,15 +526,18 @@ public:
 		_session.lane.sampler = _saved;
 	}
 	StudError Override(const float temperature, const float topP){
+		if(!std::isfinite(temperature) || !std::isfinite(topP)){
+			Stud::Internal::LastErrorMessage() = "API temperature and Top P must be finite.";
+			return StudError::CantCreateSampler;
+		}
 		if(temperature < 0.0f && topP < 0.0f) return StudError::Success;
 		if(!_session.lane.sampler) return StudError::CantCreateSampler;
 		auto options = _session.sampling;
 		if(temperature >= 0.0f) options.temperature = temperature;
 		if(topP >= 0.0f) options.topP = topP;
 		llama_sampler* replacement = nullptr;
-		const auto error = Stud::Internal::CreateSampler(_session.vocab, options, replacement);
+		const auto error = Stud::Internal::CreateSampler(_session.vocab, options, _session.lane.cachedTokens, replacement);
 		if(error != StudError::Success) return error;
-		for(const auto token : _session.lane.cachedTokens) if(token != LLAMA_TOKEN_NULL) llama_sampler_accept(replacement, token);
 		_saved = _session.lane.sampler;
 		_session.lane.sampler = replacement;
 		return StudError::Success;

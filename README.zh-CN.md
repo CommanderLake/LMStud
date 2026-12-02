@@ -66,19 +66,26 @@ Copyright (c) 2026 CommanderLake
 ```
 
 ### 构建 llama.cpp
+
+使用 [llama.cpp v1.1.0 官方发行版](https://github.com/ggml-org/llama.cpp/releases/tag/v1.1.0)，并从同一次构建中使用头文件、导入库和 DLL。LM Stud 自行约束 Inkling 的工具参数。
+
+如需使用修正后的 Inkling DFlash2 行为，请使用包含 [#33073](https://github.com/ggml-org/llama.cpp/pull/33073) 的发行版。草稿模型加载失败时，LM Stud 会报告原因并继续使用目标模型。
+
 ```text
-1. 安装 Visual Studio，并包含 C# 与 C++ 开发工具
-2. 克隆 https://github.com/ggml-org/llama.cpp 或下载最新版本源码
+1. 使用 Visual Studio 2022 或更新版本构建未经修改的 llama.cpp 源码
+2. 检出 v1.1.0 标签或下载该版本的源码
 3. 打开 "x64 Native Tools Command Prompt for VS <version>"，进入 llama.cpp 目录并运行 "mkdir build && cd build"
-4. `cmake .. -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_AVX2=ON -DGGML_BMI2=ON -DGGML_CUDA=ON -DGGML_CUDA_F16=ON -DLLAMA_CURL=OFF -DLLAMA_ALL_WARNINGS=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_TOOLS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF`
+4. `cmake .. -DBUILD_SHARED_LIBS=ON -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_AVX2=ON -DGGML_BMI2=ON -DGGML_CUDA=ON -DGGML_CUDA_F16=ON -DLLAMA_CURL=OFF -DLLAMA_ALL_WARNINGS=OFF -DLLAMA_BUILD_COMMON=ON -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_TOOLS=ON -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF`
 5. 使用 Visual Studio 打开 build\llama.cpp.sln 并构建 Release 版本
 ```
+
+仅使用 CPU 时，设置 `-DGGML_CUDA=OFF`。
 
 ### 复制文件
 ```text
 1. 克隆 https://github.com/CommanderLake/LMStud
 2. 在 Stud 项目中调整 “VC++ Directories”，使路径与你本地 llama.cpp 和 whisper.cpp 的克隆位置一致
-3. 从 build\bin\Release 复制所有 .dll 到 <LMStud 解决方案目录>\LM Stud\bin\x64\Release
+3. Stud 构建会复制与 VC++ Directories 中的 llama.lib 配套的 DLL。使用自定义构建输出路径时，将配套的 DLL 复制到 <LMStud 解决方案目录>\LM Stud\bin\x64\Release
 4. 若要使用 Debug 版本，重复上面最后两步并将 “Release” 替换为 “Debug”；作者使用的是 CUDA 10.2 的 Release 和 CUDA 12.8 的 ReleaseCUDA12
 5. 若要使用 whisper.cpp 进行语音输入，构建步骤与 llama.cpp 类似；克隆 https://github.com/ggml-org/whisper.cpp 后，仅需将 whisper.dll 复制到 "LM Stud\bin\x64\Release"（或你的对应构建配置目录）
 ```
