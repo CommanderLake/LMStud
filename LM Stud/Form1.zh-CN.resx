@@ -818,32 +818,35 @@
   <data name="label15.Text" xml:space="preserve">
     <value>Whisper.cpp 模型：</value>
   </data>
-  <data name="groupCPUParamsBatch.Text" xml:space="preserve">
-    <value>CPU 批处理参数</value>
-  </data>
-  <data name="groupCPUParamsBatch.ToolTip" xml:space="preserve">
-    <value>用于预生成阶段（批处理准备）的参数。</value>
-  </data>
   <data name="numThreadsBatch.ToolTip" xml:space="preserve">
-    <value>用于批处理准备的 CPU 线程数。</value>
+    <value>同时处理多个词元（例如处理提示词）时使用的 CPU 线程数。</value>
   </data>
   <data name="label14.Text" xml:space="preserve">
-    <value>线程数：</value>
+    <value>批处理：</value>
   </data>
   <data name="groupCPUParams.Text" xml:space="preserve">
-    <value>CPU 参数</value>
+    <value>CPU 线程</value>
   </data>
   <data name="groupCPUParams.ToolTip" xml:space="preserve">
-    <value>控制在 CPU 上生成文本的参数。</value>
+    <value>设置文本生成和批处理使用的 CPU 线程数。</value>
   </data>
   <data name="numThreads.ToolTip" xml:space="preserve">
     <value>用于生成 Token 的 CPU 线程数。通常，设置为物理核心数的 75% 左右是最佳选择，以避免内存控制器过载。</value>
   </data>
   <data name="label2.Text" xml:space="preserve">
-    <value>线程数：</value>
+    <value>生成：</value>
   </data>
-  <data name="groupAdvanced.Text" xml:space="preserve">
-    <value>高级选项</value>
+  <data name="groupSampler.Text" xml:space="preserve">
+    <value>采样器</value>
+  </data>
+  <data name="groupContext.Text" xml:space="preserve">
+    <value>上下文</value>
+  </data>
+  <data name="groupPerformance.Text" xml:space="preserve">
+    <value>性能</value>
+  </data>
+  <data name="panelChat.AccessibleName" xml:space="preserve">
+    <value>聊天记录</value>
   </data>
   <data name="checkOffloadOP.Text" xml:space="preserve">
     <value>GPU 加速张量运算</value>
@@ -858,10 +861,10 @@
     <value>在 GPU 上执行 KQV 运算，并将 KV 缓存存放在 GPU 上。</value>
   </data>
   <data name="numMtpDraftTokens.ToolTip" xml:space="preserve">
-    <value>多 Token 预测（MTP）可生成的最大草稿 Token 数。设为 0 可禁用，数值越大，占用的内存越多。</value>
+    <value>MTP 每步可生成的最大草稿词元数。设为 0 可禁用 MTP。数值越大，占用的内存越多。</value>
   </data>
   <data name="label55.Text" xml:space="preserve">
-    <value>MTP 最大令牌数：</value>
+    <value>MTP 草稿词元数：</value>
   </data>
   <data name="comboVType.Items" xml:space="preserve">
     <value>默认</value>
@@ -870,7 +873,7 @@
     <value>KV缓存中V组件的数据类型</value>
   </data>
   <data name="label39.Text" xml:space="preserve">
-    <value>V 类型：</value>
+    <value>V 缓存类型：</value>
   </data>
   <data name="comboKType.Items" xml:space="preserve">
     <value>默认</value>
@@ -879,7 +882,7 @@
     <value>KV缓存中K组件的数据类型</value>
   </data>
   <data name="label38.Text" xml:space="preserve">
-    <value>K 类型：</value>
+    <value>K 缓存类型：</value>
   </data>
   <data name="numMinP.ToolTip" xml:space="preserve">
     <value>Min-P 采样：仅保留那些概率至少为最高概率 Token 一定比例的候选项，用于削减不太可能的选项并降低噪声。</value>

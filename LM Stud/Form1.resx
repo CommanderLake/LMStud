@@ -131,7 +131,9 @@
   <data name="splitContainer1.Orientation" type="System.Windows.Forms.Orientation, System.Windows.Forms">
     <value>Horizontal</value>
   </data>
-  <assembly alias="mscorlib" name="mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" />
+  <data name="panelChat.AccessibleName" xml:space="preserve">
+    <value>Chat transcript</value>
+  </data>
   <data name="panelChat.Dock" type="System.Windows.Forms.DockStyle, System.Windows.Forms">
     <value>Fill</value>
   </data>
@@ -141,6 +143,7 @@
   <data name="panelChat.Size" type="System.Drawing.Size, System.Drawing">
     <value>1004, 772</value>
   </data>
+  <assembly alias="mscorlib" name="mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" />
   <data name="panelChat.TabIndex" type="System.Int32, mscorlib">
     <value>0</value>
   </data>
@@ -4173,6 +4176,690 @@
   <data name="&gt;&gt;tabPageChat.ZOrder" xml:space="preserve">
     <value>0</value>
   </data>
+  <data name="numCtxSize.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="numCtxSize.Location" type="System.Drawing.Point, System.Drawing">
+    <value>119, 19</value>
+  </data>
+  <data name="numCtxSize.Size" type="System.Drawing.Size, System.Drawing">
+    <value>75, 20</value>
+  </data>
+  <data name="numCtxSize.TabIndex" type="System.Int32, mscorlib">
+    <value>24</value>
+  </data>
+  <data name="numCtxSize.ToolTip" xml:space="preserve">
+    <value>Context size (max tokens). Higher values improve memory but use more RAM.</value>
+  </data>
+  <data name="&gt;&gt;numCtxSize.Name" xml:space="preserve">
+    <value>numCtxSize</value>
+  </data>
+  <data name="&gt;&gt;numCtxSize.Type" xml:space="preserve">
+    <value>System.Windows.Forms.NumericUpDown, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;numCtxSize.Parent" xml:space="preserve">
+    <value>groupContext</value>
+  </data>
+  <data name="&gt;&gt;numCtxSize.ZOrder" xml:space="preserve">
+    <value>0</value>
+  </data>
+  <data name="label5.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="label5.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
+    <value>NoControl</value>
+  </data>
+  <data name="label5.Location" type="System.Drawing.Point, System.Drawing">
+    <value>6, 21</value>
+  </data>
+  <data name="label5.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
+    <value>3, 0, 0, 0</value>
+  </data>
+  <data name="label5.Size" type="System.Drawing.Size, System.Drawing">
+    <value>111, 13</value>
+  </data>
+  <data name="label5.TabIndex" type="System.Int32, mscorlib">
+    <value>25</value>
+  </data>
+  <data name="label5.Text" xml:space="preserve">
+    <value>Context Size:</value>
+  </data>
+  <data name="label5.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
+  </data>
+  <data name="&gt;&gt;label5.Name" xml:space="preserve">
+    <value>label5</value>
+  </data>
+  <data name="&gt;&gt;label5.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;label5.Parent" xml:space="preserve">
+    <value>groupContext</value>
+  </data>
+  <data name="&gt;&gt;label5.ZOrder" xml:space="preserve">
+    <value>1</value>
+  </data>
+  <data name="numBatchSize.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="numBatchSize.Location" type="System.Drawing.Point, System.Drawing">
+    <value>119, 45</value>
+  </data>
+  <data name="numBatchSize.Size" type="System.Drawing.Size, System.Drawing">
+    <value>75, 20</value>
+  </data>
+  <data name="numBatchSize.TabIndex" type="System.Int32, mscorlib">
+    <value>29</value>
+  </data>
+  <data name="numBatchSize.ToolTip" xml:space="preserve">
+    <value>Batch size for processing tokens during generation. Higher values can improve performance at the cost of higher RAM usage.</value>
+  </data>
+  <data name="&gt;&gt;numBatchSize.Name" xml:space="preserve">
+    <value>numBatchSize</value>
+  </data>
+  <data name="&gt;&gt;numBatchSize.Type" xml:space="preserve">
+    <value>System.Windows.Forms.NumericUpDown, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;numBatchSize.Parent" xml:space="preserve">
+    <value>groupContext</value>
+  </data>
+  <data name="&gt;&gt;numBatchSize.ZOrder" xml:space="preserve">
+    <value>2</value>
+  </data>
+  <data name="label11.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="label11.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
+    <value>NoControl</value>
+  </data>
+  <data name="label11.Location" type="System.Drawing.Point, System.Drawing">
+    <value>6, 47</value>
+  </data>
+  <data name="label11.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
+    <value>3, 0, 0, 0</value>
+  </data>
+  <data name="label11.Size" type="System.Drawing.Size, System.Drawing">
+    <value>111, 13</value>
+  </data>
+  <data name="label11.TabIndex" type="System.Int32, mscorlib">
+    <value>30</value>
+  </data>
+  <data name="label11.Text" xml:space="preserve">
+    <value>Batch Size:</value>
+  </data>
+  <data name="label11.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
+  </data>
+  <data name="&gt;&gt;label11.Name" xml:space="preserve">
+    <value>label11</value>
+  </data>
+  <data name="&gt;&gt;label11.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;label11.Parent" xml:space="preserve">
+    <value>groupContext</value>
+  </data>
+  <data name="&gt;&gt;label11.ZOrder" xml:space="preserve">
+    <value>3</value>
+  </data>
+  <data name="comboVType.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="comboVType.Items" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="comboVType.Items1" xml:space="preserve">
+    <value>Q4_0</value>
+  </data>
+  <data name="comboVType.Items2" xml:space="preserve">
+    <value>Q5_0</value>
+  </data>
+  <data name="comboVType.Items3" xml:space="preserve">
+    <value>Q8_0</value>
+  </data>
+  <data name="comboVType.Items4" xml:space="preserve">
+    <value>FP16</value>
+  </data>
+  <data name="comboVType.Location" type="System.Drawing.Point, System.Drawing">
+    <value>119, 98</value>
+  </data>
+  <data name="comboVType.Size" type="System.Drawing.Size, System.Drawing">
+    <value>75, 21</value>
+  </data>
+  <data name="comboVType.TabIndex" type="System.Int32, mscorlib">
+    <value>40</value>
+  </data>
+  <data name="comboVType.ToolTip" xml:space="preserve">
+    <value>The data type for the V component of the KV cache</value>
+  </data>
+  <data name="&gt;&gt;comboVType.Name" xml:space="preserve">
+    <value>comboVType</value>
+  </data>
+  <data name="&gt;&gt;comboVType.Type" xml:space="preserve">
+    <value>System.Windows.Forms.ComboBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;comboVType.Parent" xml:space="preserve">
+    <value>groupContext</value>
+  </data>
+  <data name="&gt;&gt;comboVType.ZOrder" xml:space="preserve">
+    <value>4</value>
+  </data>
+  <data name="label38.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="label38.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
+    <value>NoControl</value>
+  </data>
+  <data name="label38.Location" type="System.Drawing.Point, System.Drawing">
+    <value>6, 74</value>
+  </data>
+  <data name="label38.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
+    <value>3, 0, 0, 0</value>
+  </data>
+  <data name="label38.Size" type="System.Drawing.Size, System.Drawing">
+    <value>111, 13</value>
+  </data>
+  <data name="label38.TabIndex" type="System.Int32, mscorlib">
+    <value>39</value>
+  </data>
+  <data name="label38.Text" xml:space="preserve">
+    <value>K Cache Type:</value>
+  </data>
+  <data name="label38.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
+  </data>
+  <data name="&gt;&gt;label38.Name" xml:space="preserve">
+    <value>label38</value>
+  </data>
+  <data name="&gt;&gt;label38.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;label38.Parent" xml:space="preserve">
+    <value>groupContext</value>
+  </data>
+  <data name="&gt;&gt;label38.ZOrder" xml:space="preserve">
+    <value>5</value>
+  </data>
+  <data name="label39.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="label39.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
+    <value>NoControl</value>
+  </data>
+  <data name="label39.Location" type="System.Drawing.Point, System.Drawing">
+    <value>6, 101</value>
+  </data>
+  <data name="label39.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
+    <value>3, 0, 0, 0</value>
+  </data>
+  <data name="label39.Size" type="System.Drawing.Size, System.Drawing">
+    <value>111, 13</value>
+  </data>
+  <data name="label39.TabIndex" type="System.Int32, mscorlib">
+    <value>41</value>
+  </data>
+  <data name="label39.Text" xml:space="preserve">
+    <value>V Cache Type:</value>
+  </data>
+  <data name="label39.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
+  </data>
+  <data name="&gt;&gt;label39.Name" xml:space="preserve">
+    <value>label39</value>
+  </data>
+  <data name="&gt;&gt;label39.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;label39.Parent" xml:space="preserve">
+    <value>groupContext</value>
+  </data>
+  <data name="&gt;&gt;label39.ZOrder" xml:space="preserve">
+    <value>6</value>
+  </data>
+  <data name="comboKType.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="comboKType.Items" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="comboKType.Items1" xml:space="preserve">
+    <value>Q4_0</value>
+  </data>
+  <data name="comboKType.Items2" xml:space="preserve">
+    <value>Q5_0</value>
+  </data>
+  <data name="comboKType.Items3" xml:space="preserve">
+    <value>Q8_0</value>
+  </data>
+  <data name="comboKType.Items4" xml:space="preserve">
+    <value>FP16</value>
+  </data>
+  <data name="comboKType.Location" type="System.Drawing.Point, System.Drawing">
+    <value>119, 71</value>
+  </data>
+  <data name="comboKType.Size" type="System.Drawing.Size, System.Drawing">
+    <value>75, 21</value>
+  </data>
+  <data name="comboKType.TabIndex" type="System.Int32, mscorlib">
+    <value>38</value>
+  </data>
+  <data name="comboKType.ToolTip" xml:space="preserve">
+    <value>The data type for the K component of the KV cache</value>
+  </data>
+  <data name="&gt;&gt;comboKType.Name" xml:space="preserve">
+    <value>comboKType</value>
+  </data>
+  <data name="&gt;&gt;comboKType.Type" xml:space="preserve">
+    <value>System.Windows.Forms.ComboBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;comboKType.Parent" xml:space="preserve">
+    <value>groupContext</value>
+  </data>
+  <data name="&gt;&gt;comboKType.ZOrder" xml:space="preserve">
+    <value>7</value>
+  </data>
+  <data name="checkSwaFull.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="checkSwaFull.CheckAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
+  </data>
+  <data name="checkSwaFull.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
+    <value>NoControl</value>
+  </data>
+  <data name="checkSwaFull.Location" type="System.Drawing.Point, System.Drawing">
+    <value>6, 125</value>
+  </data>
+  <data name="checkSwaFull.Size" type="System.Drawing.Size, System.Drawing">
+    <value>188, 17</value>
+  </data>
+  <data name="checkSwaFull.TabIndex" type="System.Int32, mscorlib">
+    <value>46</value>
+  </data>
+  <data name="checkSwaFull.Text" xml:space="preserve">
+    <value>Full-size SWA cache</value>
+  </data>
+  <data name="checkSwaFull.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
+  </data>
+  <data name="checkSwaFull.ToolTip" xml:space="preserve">
+    <value>Reserve a full-context KV cache for sliding-window attention layers. Clear to save memory. Editing older messages may require reprocessing the chat.</value>
+  </data>
+  <data name="&gt;&gt;checkSwaFull.Name" xml:space="preserve">
+    <value>checkSwaFull</value>
+  </data>
+  <data name="&gt;&gt;checkSwaFull.Type" xml:space="preserve">
+    <value>System.Windows.Forms.CheckBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;checkSwaFull.Parent" xml:space="preserve">
+    <value>groupContext</value>
+  </data>
+  <data name="&gt;&gt;checkSwaFull.ZOrder" xml:space="preserve">
+    <value>8</value>
+  </data>
+  <data name="groupContext.Location" type="System.Drawing.Point, System.Drawing">
+    <value>3, 468</value>
+  </data>
+  <data name="groupContext.Size" type="System.Drawing.Size, System.Drawing">
+    <value>200, 146</value>
+  </data>
+  <data name="groupContext.TabIndex" type="System.Int32, mscorlib">
+    <value>46</value>
+  </data>
+  <data name="groupContext.Text" xml:space="preserve">
+    <value>Context</value>
+  </data>
+  <data name="&gt;&gt;groupContext.Name" xml:space="preserve">
+    <value>groupContext</value>
+  </data>
+  <data name="&gt;&gt;groupContext.Type" xml:space="preserve">
+    <value>System.Windows.Forms.GroupBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;groupContext.Parent" xml:space="preserve">
+    <value>tabPageSettings</value>
+  </data>
+  <data name="&gt;&gt;groupContext.ZOrder" xml:space="preserve">
+    <value>0</value>
+  </data>
+  <data name="numTemp.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="numTemp.Location" type="System.Drawing.Point, System.Drawing">
+    <value>119, 19</value>
+  </data>
+  <data name="numTemp.Size" type="System.Drawing.Size, System.Drawing">
+    <value>75, 20</value>
+  </data>
+  <data name="numTemp.TabIndex" type="System.Int32, mscorlib">
+    <value>16</value>
+  </data>
+  <data name="numTemp.ToolTip" xml:space="preserve">
+    <value>Temperature controls randomness. Lower values make responses more deterministic; higher values produce more creative outputs.</value>
+  </data>
+  <data name="&gt;&gt;numTemp.Name" xml:space="preserve">
+    <value>numTemp</value>
+  </data>
+  <data name="&gt;&gt;numTemp.Type" xml:space="preserve">
+    <value>System.Windows.Forms.NumericUpDown, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;numTemp.Parent" xml:space="preserve">
+    <value>groupSampler</value>
+  </data>
+  <data name="&gt;&gt;numTemp.ZOrder" xml:space="preserve">
+    <value>0</value>
+  </data>
+  <data name="label7.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="label7.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
+    <value>NoControl</value>
+  </data>
+  <data name="label7.Location" type="System.Drawing.Point, System.Drawing">
+    <value>6, 21</value>
+  </data>
+  <data name="label7.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
+    <value>3, 0, 0, 0</value>
+  </data>
+  <data name="label7.Size" type="System.Drawing.Size, System.Drawing">
+    <value>111, 13</value>
+  </data>
+  <data name="label7.TabIndex" type="System.Int32, mscorlib">
+    <value>15</value>
+  </data>
+  <data name="label7.Text" xml:space="preserve">
+    <value>Temperature:</value>
+  </data>
+  <data name="label7.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
+  </data>
+  <data name="&gt;&gt;label7.Name" xml:space="preserve">
+    <value>label7</value>
+  </data>
+  <data name="&gt;&gt;label7.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;label7.Parent" xml:space="preserve">
+    <value>groupSampler</value>
+  </data>
+  <data name="&gt;&gt;label7.ZOrder" xml:space="preserve">
+    <value>1</value>
+  </data>
+  <data name="numRepPen.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="numRepPen.Location" type="System.Drawing.Point, System.Drawing">
+    <value>119, 45</value>
+  </data>
+  <data name="numRepPen.Size" type="System.Drawing.Size, System.Drawing">
+    <value>75, 20</value>
+  </data>
+  <data name="numRepPen.TabIndex" type="System.Int32, mscorlib">
+    <value>14</value>
+  </data>
+  <data name="numRepPen.ToolTip" xml:space="preserve">
+    <value>Repetition penalty reduces repetitive outputs. Higher values strongly discourage repeated phrases.</value>
+  </data>
+  <data name="&gt;&gt;numRepPen.Name" xml:space="preserve">
+    <value>numRepPen</value>
+  </data>
+  <data name="&gt;&gt;numRepPen.Type" xml:space="preserve">
+    <value>System.Windows.Forms.NumericUpDown, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;numRepPen.Parent" xml:space="preserve">
+    <value>groupSampler</value>
+  </data>
+  <data name="&gt;&gt;numRepPen.ZOrder" xml:space="preserve">
+    <value>2</value>
+  </data>
+  <data name="label9.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="label9.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
+    <value>NoControl</value>
+  </data>
+  <data name="label9.Location" type="System.Drawing.Point, System.Drawing">
+    <value>6, 99</value>
+  </data>
+  <data name="label9.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
+    <value>3, 0, 0, 0</value>
+  </data>
+  <data name="label9.Size" type="System.Drawing.Size, System.Drawing">
+    <value>111, 13</value>
+  </data>
+  <data name="label9.TabIndex" type="System.Int32, mscorlib">
+    <value>19</value>
+  </data>
+  <data name="label9.Text" xml:space="preserve">
+    <value>Top P:</value>
+  </data>
+  <data name="label9.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
+  </data>
+  <data name="&gt;&gt;label9.Name" xml:space="preserve">
+    <value>label9</value>
+  </data>
+  <data name="&gt;&gt;label9.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;label9.Parent" xml:space="preserve">
+    <value>groupSampler</value>
+  </data>
+  <data name="&gt;&gt;label9.ZOrder" xml:space="preserve">
+    <value>3</value>
+  </data>
+  <data name="label8.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="label8.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
+    <value>NoControl</value>
+  </data>
+  <data name="label8.Location" type="System.Drawing.Point, System.Drawing">
+    <value>6, 73</value>
+  </data>
+  <data name="label8.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
+    <value>3, 0, 0, 0</value>
+  </data>
+  <data name="label8.Size" type="System.Drawing.Size, System.Drawing">
+    <value>111, 13</value>
+  </data>
+  <data name="label8.TabIndex" type="System.Int32, mscorlib">
+    <value>17</value>
+  </data>
+  <data name="label8.Text" xml:space="preserve">
+    <value>Top K:</value>
+  </data>
+  <data name="label8.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
+  </data>
+  <data name="&gt;&gt;label8.Name" xml:space="preserve">
+    <value>label8</value>
+  </data>
+  <data name="&gt;&gt;label8.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;label8.Parent" xml:space="preserve">
+    <value>groupSampler</value>
+  </data>
+  <data name="&gt;&gt;label8.ZOrder" xml:space="preserve">
+    <value>4</value>
+  </data>
+  <data name="label6.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="label6.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
+    <value>NoControl</value>
+  </data>
+  <data name="label6.Location" type="System.Drawing.Point, System.Drawing">
+    <value>6, 47</value>
+  </data>
+  <data name="label6.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
+    <value>3, 0, 0, 0</value>
+  </data>
+  <data name="label6.Size" type="System.Drawing.Size, System.Drawing">
+    <value>111, 13</value>
+  </data>
+  <data name="label6.TabIndex" type="System.Int32, mscorlib">
+    <value>13</value>
+  </data>
+  <data name="label6.Text" xml:space="preserve">
+    <value>Repeat Penalty:</value>
+  </data>
+  <data name="label6.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
+  </data>
+  <data name="&gt;&gt;label6.Name" xml:space="preserve">
+    <value>label6</value>
+  </data>
+  <data name="&gt;&gt;label6.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;label6.Parent" xml:space="preserve">
+    <value>groupSampler</value>
+  </data>
+  <data name="&gt;&gt;label6.ZOrder" xml:space="preserve">
+    <value>5</value>
+  </data>
+  <data name="label23.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="label23.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
+    <value>NoControl</value>
+  </data>
+  <data name="label23.Location" type="System.Drawing.Point, System.Drawing">
+    <value>6, 125</value>
+  </data>
+  <data name="label23.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
+    <value>3, 0, 0, 0</value>
+  </data>
+  <data name="label23.Size" type="System.Drawing.Size, System.Drawing">
+    <value>111, 13</value>
+  </data>
+  <data name="label23.TabIndex" type="System.Int32, mscorlib">
+    <value>37</value>
+  </data>
+  <data name="label23.Text" xml:space="preserve">
+    <value>Min P:</value>
+  </data>
+  <data name="label23.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
+  </data>
+  <data name="&gt;&gt;label23.Name" xml:space="preserve">
+    <value>label23</value>
+  </data>
+  <data name="&gt;&gt;label23.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;label23.Parent" xml:space="preserve">
+    <value>groupSampler</value>
+  </data>
+  <data name="&gt;&gt;label23.ZOrder" xml:space="preserve">
+    <value>6</value>
+  </data>
+  <data name="numTopP.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="numTopP.Location" type="System.Drawing.Point, System.Drawing">
+    <value>119, 97</value>
+  </data>
+  <data name="numTopP.Size" type="System.Drawing.Size, System.Drawing">
+    <value>75, 20</value>
+  </data>
+  <data name="numTopP.TabIndex" type="System.Int32, mscorlib">
+    <value>20</value>
+  </data>
+  <data name="numTopP.ToolTip" xml:space="preserve">
+    <value>Top-P sampling: controls diversity by choosing from the smallest possible set of tokens whose cumulative probability exceeds this threshold.</value>
+  </data>
+  <data name="&gt;&gt;numTopP.Name" xml:space="preserve">
+    <value>numTopP</value>
+  </data>
+  <data name="&gt;&gt;numTopP.Type" xml:space="preserve">
+    <value>System.Windows.Forms.NumericUpDown, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;numTopP.Parent" xml:space="preserve">
+    <value>groupSampler</value>
+  </data>
+  <data name="&gt;&gt;numTopP.ZOrder" xml:space="preserve">
+    <value>7</value>
+  </data>
+  <data name="numMinP.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="numMinP.Location" type="System.Drawing.Point, System.Drawing">
+    <value>119, 123</value>
+  </data>
+  <data name="numMinP.Size" type="System.Drawing.Size, System.Drawing">
+    <value>75, 20</value>
+  </data>
+  <data name="numMinP.TabIndex" type="System.Int32, mscorlib">
+    <value>36</value>
+  </data>
+  <data name="numMinP.ToolTip" xml:space="preserve">
+    <value>Min-P sampling: keeps only tokens whose individual probability is at least this fraction of the top token’s probability, trimming unlikely options and reducing noise.</value>
+  </data>
+  <data name="&gt;&gt;numMinP.Name" xml:space="preserve">
+    <value>numMinP</value>
+  </data>
+  <data name="&gt;&gt;numMinP.Type" xml:space="preserve">
+    <value>System.Windows.Forms.NumericUpDown, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;numMinP.Parent" xml:space="preserve">
+    <value>groupSampler</value>
+  </data>
+  <data name="&gt;&gt;numMinP.ZOrder" xml:space="preserve">
+    <value>8</value>
+  </data>
+  <data name="numTopK.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="numTopK.Location" type="System.Drawing.Point, System.Drawing">
+    <value>119, 71</value>
+  </data>
+  <data name="numTopK.Size" type="System.Drawing.Size, System.Drawing">
+    <value>75, 20</value>
+  </data>
+  <data name="numTopK.TabIndex" type="System.Int32, mscorlib">
+    <value>18</value>
+  </data>
+  <data name="numTopK.ToolTip" xml:space="preserve">
+    <value>Top-K sampling: limits token choice to the K most probable tokens, improving coherency.</value>
+  </data>
+  <data name="&gt;&gt;numTopK.Name" xml:space="preserve">
+    <value>numTopK</value>
+  </data>
+  <data name="&gt;&gt;numTopK.Type" xml:space="preserve">
+    <value>System.Windows.Forms.NumericUpDown, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;numTopK.Parent" xml:space="preserve">
+    <value>groupSampler</value>
+  </data>
+  <data name="&gt;&gt;numTopK.ZOrder" xml:space="preserve">
+    <value>9</value>
+  </data>
+  <data name="groupSampler.Location" type="System.Drawing.Point, System.Drawing">
+    <value>3, 312</value>
+  </data>
+  <data name="groupSampler.Size" type="System.Drawing.Size, System.Drawing">
+    <value>200, 150</value>
+  </data>
+  <data name="groupSampler.TabIndex" type="System.Int32, mscorlib">
+    <value>45</value>
+  </data>
+  <data name="groupSampler.Text" xml:space="preserve">
+    <value>Sampler</value>
+  </data>
+  <data name="&gt;&gt;groupSampler.Name" xml:space="preserve">
+    <value>groupSampler</value>
+  </data>
+  <data name="&gt;&gt;groupSampler.Type" xml:space="preserve">
+    <value>System.Windows.Forms.GroupBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;groupSampler.Parent" xml:space="preserve">
+    <value>tabPageSettings</value>
+  </data>
+  <data name="&gt;&gt;groupSampler.ZOrder" xml:space="preserve">
+    <value>1</value>
+  </data>
   <data name="numCmdTimeout.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
   </data>
@@ -4294,7 +4981,7 @@
     <value>tabPageSettings</value>
   </data>
   <data name="&gt;&gt;groupBox8.ZOrder" xml:space="preserve">
-    <value>0</value>
+    <value>2</value>
   </data>
   <data name="numApiServerPort.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
@@ -4399,13 +5086,13 @@
     <value>NoControl</value>
   </data>
   <data name="labelApiServerHost.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 68</value>
+    <value>6, 67</value>
   </data>
   <data name="labelApiServerHost.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
     <value>3, 0, 0, 0</value>
   </data>
   <data name="labelApiServerHost.Size" type="System.Drawing.Size, System.Drawing">
-    <value>72, 16</value>
+    <value>72, 13</value>
   </data>
   <data name="labelApiServerHost.TabIndex" type="System.Int32, mscorlib">
     <value>3</value>
@@ -4462,13 +5149,13 @@
     <value>NoControl</value>
   </data>
   <data name="labelApiServerToken.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 94</value>
+    <value>6, 93</value>
   </data>
   <data name="labelApiServerToken.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
     <value>3, 0, 0, 0</value>
   </data>
   <data name="labelApiServerToken.Size" type="System.Drawing.Size, System.Drawing">
-    <value>72, 16</value>
+    <value>72, 13</value>
   </data>
   <data name="labelApiServerToken.TabIndex" type="System.Int32, mscorlib">
     <value>5</value>
@@ -4540,7 +5227,7 @@
     <value>tabPageSettings</value>
   </data>
   <data name="&gt;&gt;groupBox7.ZOrder" xml:space="preserve">
-    <value>1</value>
+    <value>3</value>
   </data>
   <data name="textModelsDir.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Left, Right</value>
@@ -4567,7 +5254,7 @@
     <value>tabPageSettings</value>
   </data>
   <data name="&gt;&gt;textModelsDir.ZOrder" xml:space="preserve">
-    <value>2</value>
+    <value>4</value>
   </data>
   <data name="numGenDelay.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
@@ -4867,7 +5554,7 @@
     <value>209, 377</value>
   </data>
   <data name="groupBox6.Size" type="System.Drawing.Size, System.Drawing">
-    <value>200, 186</value>
+    <value>200, 187</value>
   </data>
   <data name="groupBox6.TabIndex" type="System.Int32, mscorlib">
     <value>42</value>
@@ -4885,7 +5572,7 @@
     <value>tabPageSettings</value>
   </data>
   <data name="&gt;&gt;groupBox6.ZOrder" xml:space="preserve">
-    <value>3</value>
+    <value>5</value>
   </data>
   <data name="checkDateTimeEnable.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
@@ -4945,7 +5632,7 @@
     <value>tabPageSettings</value>
   </data>
   <data name="&gt;&gt;groupBox5.ZOrder" xml:space="preserve">
-    <value>4</value>
+    <value>6</value>
   </data>
   <data name="textFileBasePath.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
@@ -5189,7 +5876,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>tabPageSettings</value>
   </data>
   <data name="&gt;&gt;groupBox4.ZOrder" xml:space="preserve">
-    <value>5</value>
+    <value>7</value>
   </data>
   <data name="checkWebpageFetchEnable.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
@@ -5249,7 +5936,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>tabPageSettings</value>
   </data>
   <data name="&gt;&gt;groupBox3.ZOrder" xml:space="preserve">
-    <value>6</value>
+    <value>8</value>
   </data>
   <data name="numGoogleResults.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
@@ -5495,7 +6182,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>tabPageSettings</value>
   </data>
   <data name="&gt;&gt;groupBox2.ZOrder" xml:space="preserve">
-    <value>7</value>
+    <value>9</value>
   </data>
   <data name="numWakeWordSimilarity.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
@@ -5894,13 +6581,13 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>tabPageSettings</value>
   </data>
   <data name="&gt;&gt;groupBox1.ZOrder" xml:space="preserve">
-    <value>8</value>
+    <value>10</value>
   </data>
   <data name="numThreadsBatch.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
   </data>
   <data name="numThreadsBatch.Location" type="System.Drawing.Point, System.Drawing">
-    <value>119, 19</value>
+    <value>119, 45</value>
   </data>
   <data name="numThreadsBatch.Size" type="System.Drawing.Size, System.Drawing">
     <value>75, 20</value>
@@ -5909,7 +6596,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>30</value>
   </data>
   <data name="numThreadsBatch.ToolTip" xml:space="preserve">
-    <value>CPU threads used for batch preparation.</value>
+    <value>CPU threads used to evaluate multiple tokens at once, such as when processing the prompt.</value>
   </data>
   <data name="&gt;&gt;numThreadsBatch.Name" xml:space="preserve">
     <value>numThreadsBatch</value>
@@ -5918,7 +6605,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>System.Windows.Forms.NumericUpDown, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
   <data name="&gt;&gt;numThreadsBatch.Parent" xml:space="preserve">
-    <value>groupCPUParamsBatch</value>
+    <value>groupCPUParams</value>
   </data>
   <data name="&gt;&gt;numThreadsBatch.ZOrder" xml:space="preserve">
     <value>0</value>
@@ -5930,7 +6617,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>NoControl</value>
   </data>
   <data name="label14.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 21</value>
+    <value>6, 47</value>
   </data>
   <data name="label14.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
     <value>3, 0, 0, 0</value>
@@ -5942,7 +6629,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>29</value>
   </data>
   <data name="label14.Text" xml:space="preserve">
-    <value>Threads:</value>
+    <value>Batch processing:</value>
   </data>
   <data name="label14.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
     <value>MiddleRight</value>
@@ -5954,37 +6641,10 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
   <data name="&gt;&gt;label14.Parent" xml:space="preserve">
-    <value>groupCPUParamsBatch</value>
+    <value>groupCPUParams</value>
   </data>
   <data name="&gt;&gt;label14.ZOrder" xml:space="preserve">
     <value>1</value>
-  </data>
-  <data name="groupCPUParamsBatch.Location" type="System.Drawing.Point, System.Drawing">
-    <value>3, 208</value>
-  </data>
-  <data name="groupCPUParamsBatch.Size" type="System.Drawing.Size, System.Drawing">
-    <value>200, 46</value>
-  </data>
-  <data name="groupCPUParamsBatch.TabIndex" type="System.Int32, mscorlib">
-    <value>36</value>
-  </data>
-  <data name="groupCPUParamsBatch.Text" xml:space="preserve">
-    <value>CPU Params Batch</value>
-  </data>
-  <data name="groupCPUParamsBatch.ToolTip" xml:space="preserve">
-    <value>Parameters for the pre-generation step (batch preparation).</value>
-  </data>
-  <data name="&gt;&gt;groupCPUParamsBatch.Name" xml:space="preserve">
-    <value>groupCPUParamsBatch</value>
-  </data>
-  <data name="&gt;&gt;groupCPUParamsBatch.Type" xml:space="preserve">
-    <value>System.Windows.Forms.GroupBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;groupCPUParamsBatch.Parent" xml:space="preserve">
-    <value>tabPageSettings</value>
-  </data>
-  <data name="&gt;&gt;groupCPUParamsBatch.ZOrder" xml:space="preserve">
-    <value>9</value>
   </data>
   <data name="numThreads.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
@@ -6011,7 +6671,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>groupCPUParams</value>
   </data>
   <data name="&gt;&gt;numThreads.ZOrder" xml:space="preserve">
-    <value>0</value>
+    <value>2</value>
   </data>
   <data name="label2.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
@@ -6032,7 +6692,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>2</value>
   </data>
   <data name="label2.Text" xml:space="preserve">
-    <value>Threads:</value>
+    <value>Generation:</value>
   </data>
   <data name="label2.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
     <value>MiddleRight</value>
@@ -6047,22 +6707,22 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>groupCPUParams</value>
   </data>
   <data name="&gt;&gt;label2.ZOrder" xml:space="preserve">
-    <value>1</value>
+    <value>3</value>
   </data>
   <data name="groupCPUParams.Location" type="System.Drawing.Point, System.Drawing">
     <value>3, 156</value>
   </data>
   <data name="groupCPUParams.Size" type="System.Drawing.Size, System.Drawing">
-    <value>200, 46</value>
+    <value>200, 72</value>
   </data>
   <data name="groupCPUParams.TabIndex" type="System.Int32, mscorlib">
     <value>35</value>
   </data>
   <data name="groupCPUParams.Text" xml:space="preserve">
-    <value>CPU Params</value>
+    <value>CPU Threads</value>
   </data>
   <data name="groupCPUParams.ToolTip" xml:space="preserve">
-    <value>Parameters controlling text generation on CPU.</value>
+    <value>CPU thread counts for text generation and batch processing.</value>
   </data>
   <data name="&gt;&gt;groupCPUParams.Name" xml:space="preserve">
     <value>groupCPUParams</value>
@@ -6074,7 +6734,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>tabPageSettings</value>
   </data>
   <data name="&gt;&gt;groupCPUParams.ZOrder" xml:space="preserve">
-    <value>10</value>
+    <value>11</value>
   </data>
   <data name="checkOffloadOP.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
@@ -6086,7 +6746,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>NoControl</value>
   </data>
   <data name="checkOffloadOP.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 348</value>
+    <value>6, 164</value>
   </data>
   <data name="checkOffloadOP.Size" type="System.Drawing.Size, System.Drawing">
     <value>188, 17</value>
@@ -6110,7 +6770,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>System.Windows.Forms.CheckBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
   <data name="&gt;&gt;checkOffloadOP.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
+    <value>groupPerformance</value>
   </data>
   <data name="&gt;&gt;checkOffloadOP.ZOrder" xml:space="preserve">
     <value>0</value>
@@ -6125,7 +6785,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>NoControl</value>
   </data>
   <data name="checkOffloadKQV.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 325</value>
+    <value>6, 141</value>
   </data>
   <data name="checkOffloadKQV.Size" type="System.Drawing.Size, System.Drawing">
     <value>188, 17</value>
@@ -6149,7 +6809,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>System.Windows.Forms.CheckBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
   <data name="&gt;&gt;checkOffloadKQV.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
+    <value>groupPerformance</value>
   </data>
   <data name="&gt;&gt;checkOffloadKQV.ZOrder" xml:space="preserve">
     <value>1</value>
@@ -6158,7 +6818,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>Top, Right</value>
   </data>
   <data name="numMtpDraftTokens.Location" type="System.Drawing.Point, System.Drawing">
-    <value>119, 230</value>
+    <value>119, 46</value>
   </data>
   <data name="numMtpDraftTokens.Size" type="System.Drawing.Size, System.Drawing">
     <value>75, 20</value>
@@ -6167,7 +6827,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>43</value>
   </data>
   <data name="numMtpDraftTokens.ToolTip" xml:space="preserve">
-    <value>Max Multi Token Prediction draft tokens, 0 = disabled, a higher number will increase memory usage.</value>
+    <value>Maximum number of tokens MTP can draft per step. Set to 0 to disable MTP. Higher values use more memory.</value>
   </data>
   <data name="&gt;&gt;numMtpDraftTokens.Name" xml:space="preserve">
     <value>numMtpDraftTokens</value>
@@ -6176,7 +6836,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>System.Windows.Forms.NumericUpDown, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
   <data name="&gt;&gt;numMtpDraftTokens.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
+    <value>groupPerformance</value>
   </data>
   <data name="&gt;&gt;numMtpDraftTokens.ZOrder" xml:space="preserve">
     <value>2</value>
@@ -6188,7 +6848,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>NoControl</value>
   </data>
   <data name="label55.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 232</value>
+    <value>6, 48</value>
   </data>
   <data name="label55.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
     <value>3, 0, 0, 0</value>
@@ -6200,7 +6860,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>42</value>
   </data>
   <data name="label55.Text" xml:space="preserve">
-    <value>MTP Tokens Max:</value>
+    <value>MTP Draft Tokens:</value>
   </data>
   <data name="label55.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
     <value>MiddleRight</value>
@@ -6212,193 +6872,10 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
   <data name="&gt;&gt;label55.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
+    <value>groupPerformance</value>
   </data>
   <data name="&gt;&gt;label55.ZOrder" xml:space="preserve">
     <value>3</value>
-  </data>
-  <data name="comboVType.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="comboVType.Items" xml:space="preserve">
-    <value>Default</value>
-  </data>
-  <data name="comboVType.Items1" xml:space="preserve">
-    <value>Q4_0</value>
-  </data>
-  <data name="comboVType.Items2" xml:space="preserve">
-    <value>Q5_0</value>
-  </data>
-  <data name="comboVType.Items3" xml:space="preserve">
-    <value>Q8_0</value>
-  </data>
-  <data name="comboVType.Items4" xml:space="preserve">
-    <value>FP16</value>
-  </data>
-  <data name="comboVType.Location" type="System.Drawing.Point, System.Drawing">
-    <value>119, 203</value>
-  </data>
-  <data name="comboVType.Size" type="System.Drawing.Size, System.Drawing">
-    <value>75, 21</value>
-  </data>
-  <data name="comboVType.TabIndex" type="System.Int32, mscorlib">
-    <value>40</value>
-  </data>
-  <data name="comboVType.ToolTip" xml:space="preserve">
-    <value>The data type for the V component of the KV cache</value>
-  </data>
-  <data name="&gt;&gt;comboVType.Name" xml:space="preserve">
-    <value>comboVType</value>
-  </data>
-  <data name="&gt;&gt;comboVType.Type" xml:space="preserve">
-    <value>System.Windows.Forms.ComboBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;comboVType.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
-  </data>
-  <data name="&gt;&gt;comboVType.ZOrder" xml:space="preserve">
-    <value>4</value>
-  </data>
-  <data name="label39.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="label39.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
-    <value>NoControl</value>
-  </data>
-  <data name="label39.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 206</value>
-  </data>
-  <data name="label39.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
-    <value>3, 0, 0, 0</value>
-  </data>
-  <data name="label39.Size" type="System.Drawing.Size, System.Drawing">
-    <value>111, 13</value>
-  </data>
-  <data name="label39.TabIndex" type="System.Int32, mscorlib">
-    <value>41</value>
-  </data>
-  <data name="label39.Text" xml:space="preserve">
-    <value>V Type:</value>
-  </data>
-  <data name="label39.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
-    <value>MiddleRight</value>
-  </data>
-  <data name="&gt;&gt;label39.Name" xml:space="preserve">
-    <value>label39</value>
-  </data>
-  <data name="&gt;&gt;label39.Type" xml:space="preserve">
-    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;label39.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
-  </data>
-  <data name="&gt;&gt;label39.ZOrder" xml:space="preserve">
-    <value>5</value>
-  </data>
-  <data name="comboKType.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="comboKType.Items" xml:space="preserve">
-    <value>Default</value>
-  </data>
-  <data name="comboKType.Items1" xml:space="preserve">
-    <value>Q4_0</value>
-  </data>
-  <data name="comboKType.Items2" xml:space="preserve">
-    <value>Q5_0</value>
-  </data>
-  <data name="comboKType.Items3" xml:space="preserve">
-    <value>Q8_0</value>
-  </data>
-  <data name="comboKType.Items4" xml:space="preserve">
-    <value>FP16</value>
-  </data>
-  <data name="comboKType.Location" type="System.Drawing.Point, System.Drawing">
-    <value>119, 176</value>
-  </data>
-  <data name="comboKType.Size" type="System.Drawing.Size, System.Drawing">
-    <value>75, 21</value>
-  </data>
-  <data name="comboKType.TabIndex" type="System.Int32, mscorlib">
-    <value>38</value>
-  </data>
-  <data name="comboKType.ToolTip" xml:space="preserve">
-    <value>The data type for the K component of the KV cache</value>
-  </data>
-  <data name="&gt;&gt;comboKType.Name" xml:space="preserve">
-    <value>comboKType</value>
-  </data>
-  <data name="&gt;&gt;comboKType.Type" xml:space="preserve">
-    <value>System.Windows.Forms.ComboBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;comboKType.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
-  </data>
-  <data name="&gt;&gt;comboKType.ZOrder" xml:space="preserve">
-    <value>6</value>
-  </data>
-  <data name="label38.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="label38.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
-    <value>NoControl</value>
-  </data>
-  <data name="label38.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 179</value>
-  </data>
-  <data name="label38.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
-    <value>3, 0, 0, 0</value>
-  </data>
-  <data name="label38.Size" type="System.Drawing.Size, System.Drawing">
-    <value>111, 13</value>
-  </data>
-  <data name="label38.TabIndex" type="System.Int32, mscorlib">
-    <value>39</value>
-  </data>
-  <data name="label38.Text" xml:space="preserve">
-    <value>K Type:</value>
-  </data>
-  <data name="label38.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
-    <value>MiddleRight</value>
-  </data>
-  <data name="&gt;&gt;label38.Name" xml:space="preserve">
-    <value>label38</value>
-  </data>
-  <data name="&gt;&gt;label38.Type" xml:space="preserve">
-    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;label38.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
-  </data>
-  <data name="&gt;&gt;label38.ZOrder" xml:space="preserve">
-    <value>7</value>
-  </data>
-  <data name="numMinP.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="numMinP.Location" type="System.Drawing.Point, System.Drawing">
-    <value>119, 124</value>
-  </data>
-  <data name="numMinP.Size" type="System.Drawing.Size, System.Drawing">
-    <value>75, 20</value>
-  </data>
-  <data name="numMinP.TabIndex" type="System.Int32, mscorlib">
-    <value>36</value>
-  </data>
-  <data name="numMinP.ToolTip" xml:space="preserve">
-    <value>Min-P sampling: keeps only tokens whose individual probability is at least this fraction of the top token’s probability, trimming unlikely options and reducing noise.</value>
-  </data>
-  <data name="&gt;&gt;numMinP.Name" xml:space="preserve">
-    <value>numMinP</value>
-  </data>
-  <data name="&gt;&gt;numMinP.Type" xml:space="preserve">
-    <value>System.Windows.Forms.NumericUpDown, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;numMinP.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
-  </data>
-  <data name="&gt;&gt;numMinP.ZOrder" xml:space="preserve">
-    <value>8</value>
   </data>
   <data name="comboNUMAStrat.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
@@ -6440,154 +6917,10 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>System.Windows.Forms.ComboBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
   <data name="&gt;&gt;comboNUMAStrat.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
+    <value>groupPerformance</value>
   </data>
   <data name="&gt;&gt;comboNUMAStrat.ZOrder" xml:space="preserve">
-    <value>9</value>
-  </data>
-  <data name="numRepPen.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="numRepPen.Location" type="System.Drawing.Point, System.Drawing">
-    <value>119, 46</value>
-  </data>
-  <data name="numRepPen.Size" type="System.Drawing.Size, System.Drawing">
-    <value>75, 20</value>
-  </data>
-  <data name="numRepPen.TabIndex" type="System.Int32, mscorlib">
-    <value>14</value>
-  </data>
-  <data name="numRepPen.ToolTip" xml:space="preserve">
-    <value>Repetition penalty reduces repetitive outputs. Higher values strongly discourage repeated phrases.</value>
-  </data>
-  <data name="&gt;&gt;numRepPen.Name" xml:space="preserve">
-    <value>numRepPen</value>
-  </data>
-  <data name="&gt;&gt;numRepPen.Type" xml:space="preserve">
-    <value>System.Windows.Forms.NumericUpDown, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;numRepPen.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
-  </data>
-  <data name="&gt;&gt;numRepPen.ZOrder" xml:space="preserve">
-    <value>10</value>
-  </data>
-  <data name="numBatchSize.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="numBatchSize.Location" type="System.Drawing.Point, System.Drawing">
-    <value>119, 150</value>
-  </data>
-  <data name="numBatchSize.Size" type="System.Drawing.Size, System.Drawing">
-    <value>75, 20</value>
-  </data>
-  <data name="numBatchSize.TabIndex" type="System.Int32, mscorlib">
-    <value>29</value>
-  </data>
-  <data name="numBatchSize.ToolTip" xml:space="preserve">
-    <value>Batch size for processing tokens during generation. Higher values can improve performance at the cost of higher RAM usage.</value>
-  </data>
-  <data name="&gt;&gt;numBatchSize.Name" xml:space="preserve">
-    <value>numBatchSize</value>
-  </data>
-  <data name="&gt;&gt;numBatchSize.Type" xml:space="preserve">
-    <value>System.Windows.Forms.NumericUpDown, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;numBatchSize.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
-  </data>
-  <data name="&gt;&gt;numBatchSize.ZOrder" xml:space="preserve">
-    <value>11</value>
-  </data>
-  <data name="numTopK.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="numTopK.Location" type="System.Drawing.Point, System.Drawing">
-    <value>119, 72</value>
-  </data>
-  <data name="numTopK.Size" type="System.Drawing.Size, System.Drawing">
-    <value>75, 20</value>
-  </data>
-  <data name="numTopK.TabIndex" type="System.Int32, mscorlib">
-    <value>18</value>
-  </data>
-  <data name="numTopK.ToolTip" xml:space="preserve">
-    <value>Top-K sampling: limits token choice to the K most probable tokens, improving coherency.</value>
-  </data>
-  <data name="&gt;&gt;numTopK.Name" xml:space="preserve">
-    <value>numTopK</value>
-  </data>
-  <data name="&gt;&gt;numTopK.Type" xml:space="preserve">
-    <value>System.Windows.Forms.NumericUpDown, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;numTopK.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
-  </data>
-  <data name="&gt;&gt;numTopK.ZOrder" xml:space="preserve">
-    <value>12</value>
-  </data>
-  <data name="numTopP.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="numTopP.Location" type="System.Drawing.Point, System.Drawing">
-    <value>119, 98</value>
-  </data>
-  <data name="numTopP.Size" type="System.Drawing.Size, System.Drawing">
-    <value>75, 20</value>
-  </data>
-  <data name="numTopP.TabIndex" type="System.Int32, mscorlib">
-    <value>20</value>
-  </data>
-  <data name="numTopP.ToolTip" xml:space="preserve">
-    <value>Top-P sampling: controls diversity by choosing from the smallest possible set of tokens whose cumulative probability exceeds this threshold.</value>
-  </data>
-  <data name="&gt;&gt;numTopP.Name" xml:space="preserve">
-    <value>numTopP</value>
-  </data>
-  <data name="&gt;&gt;numTopP.Type" xml:space="preserve">
-    <value>System.Windows.Forms.NumericUpDown, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;numTopP.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
-  </data>
-  <data name="&gt;&gt;numTopP.ZOrder" xml:space="preserve">
-    <value>13</value>
-  </data>
-  <data name="label23.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="label23.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
-    <value>NoControl</value>
-  </data>
-  <data name="label23.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 126</value>
-  </data>
-  <data name="label23.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
-    <value>3, 0, 0, 0</value>
-  </data>
-  <data name="label23.Size" type="System.Drawing.Size, System.Drawing">
-    <value>111, 13</value>
-  </data>
-  <data name="label23.TabIndex" type="System.Int32, mscorlib">
-    <value>37</value>
-  </data>
-  <data name="label23.Text" xml:space="preserve">
-    <value>Min P:</value>
-  </data>
-  <data name="label23.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
-    <value>MiddleRight</value>
-  </data>
-  <data name="&gt;&gt;label23.Name" xml:space="preserve">
-    <value>label23</value>
-  </data>
-  <data name="&gt;&gt;label23.Type" xml:space="preserve">
-    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;label23.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
-  </data>
-  <data name="&gt;&gt;label23.ZOrder" xml:space="preserve">
-    <value>14</value>
+    <value>4</value>
   </data>
   <data name="checkFlashAttn.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
@@ -6599,7 +6932,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>NoControl</value>
   </data>
   <data name="checkFlashAttn.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 302</value>
+    <value>6, 118</value>
   </data>
   <data name="checkFlashAttn.Size" type="System.Drawing.Size, System.Drawing">
     <value>188, 17</value>
@@ -6623,10 +6956,10 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>System.Windows.Forms.CheckBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
   <data name="&gt;&gt;checkFlashAttn.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
+    <value>groupPerformance</value>
   </data>
   <data name="&gt;&gt;checkFlashAttn.ZOrder" xml:space="preserve">
-    <value>15</value>
+    <value>5</value>
   </data>
   <data name="checkMLock.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
@@ -6638,7 +6971,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>NoControl</value>
   </data>
   <data name="checkMLock.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 279</value>
+    <value>6, 95</value>
   </data>
   <data name="checkMLock.Size" type="System.Drawing.Size, System.Drawing">
     <value>188, 17</value>
@@ -6662,10 +6995,10 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>System.Windows.Forms.CheckBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
   <data name="&gt;&gt;checkMLock.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
+    <value>groupPerformance</value>
   </data>
   <data name="&gt;&gt;checkMLock.ZOrder" xml:space="preserve">
-    <value>16</value>
+    <value>6</value>
   </data>
   <data name="checkMMap.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
@@ -6677,7 +7010,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>NoControl</value>
   </data>
   <data name="checkMMap.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 256</value>
+    <value>6, 72</value>
   </data>
   <data name="checkMMap.Size" type="System.Drawing.Size, System.Drawing">
     <value>188, 17</value>
@@ -6701,46 +7034,10 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>System.Windows.Forms.CheckBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
   <data name="&gt;&gt;checkMMap.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
+    <value>groupPerformance</value>
   </data>
   <data name="&gt;&gt;checkMMap.ZOrder" xml:space="preserve">
-    <value>17</value>
-  </data>
-  <data name="label6.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="label6.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
-    <value>NoControl</value>
-  </data>
-  <data name="label6.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 48</value>
-  </data>
-  <data name="label6.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
-    <value>3, 0, 0, 0</value>
-  </data>
-  <data name="label6.Size" type="System.Drawing.Size, System.Drawing">
-    <value>111, 13</value>
-  </data>
-  <data name="label6.TabIndex" type="System.Int32, mscorlib">
-    <value>13</value>
-  </data>
-  <data name="label6.Text" xml:space="preserve">
-    <value>Repeat Penalty:</value>
-  </data>
-  <data name="label6.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
-    <value>MiddleRight</value>
-  </data>
-  <data name="&gt;&gt;label6.Name" xml:space="preserve">
-    <value>label6</value>
-  </data>
-  <data name="&gt;&gt;label6.Type" xml:space="preserve">
-    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;label6.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
-  </data>
-  <data name="&gt;&gt;label6.ZOrder" xml:space="preserve">
-    <value>18</value>
+    <value>7</value>
   </data>
   <data name="label12.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
@@ -6773,214 +7070,40 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
   <data name="&gt;&gt;label12.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
+    <value>groupPerformance</value>
   </data>
   <data name="&gt;&gt;label12.ZOrder" xml:space="preserve">
-    <value>19</value>
+    <value>8</value>
   </data>
-  <data name="label11.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
+  <data name="groupPerformance.Location" type="System.Drawing.Point, System.Drawing">
+    <value>3, 620</value>
   </data>
-  <data name="label11.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
-    <value>NoControl</value>
+  <data name="groupPerformance.Size" type="System.Drawing.Size, System.Drawing">
+    <value>200, 186</value>
   </data>
-  <data name="label11.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 152</value>
-  </data>
-  <data name="label11.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
-    <value>3, 0, 0, 0</value>
-  </data>
-  <data name="label11.Size" type="System.Drawing.Size, System.Drawing">
-    <value>111, 13</value>
-  </data>
-  <data name="label11.TabIndex" type="System.Int32, mscorlib">
-    <value>30</value>
-  </data>
-  <data name="label11.Text" xml:space="preserve">
-    <value>Batch Size:</value>
-  </data>
-  <data name="label11.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
-    <value>MiddleRight</value>
-  </data>
-  <data name="&gt;&gt;label11.Name" xml:space="preserve">
-    <value>label11</value>
-  </data>
-  <data name="&gt;&gt;label11.Type" xml:space="preserve">
-    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;label11.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
-  </data>
-  <data name="&gt;&gt;label11.ZOrder" xml:space="preserve">
-    <value>20</value>
-  </data>
-  <data name="label8.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="label8.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
-    <value>NoControl</value>
-  </data>
-  <data name="label8.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 74</value>
-  </data>
-  <data name="label8.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
-    <value>3, 0, 0, 0</value>
-  </data>
-  <data name="label8.Size" type="System.Drawing.Size, System.Drawing">
-    <value>111, 13</value>
-  </data>
-  <data name="label8.TabIndex" type="System.Int32, mscorlib">
-    <value>17</value>
-  </data>
-  <data name="label8.Text" xml:space="preserve">
-    <value>Top K:</value>
-  </data>
-  <data name="label8.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
-    <value>MiddleRight</value>
-  </data>
-  <data name="&gt;&gt;label8.Name" xml:space="preserve">
-    <value>label8</value>
-  </data>
-  <data name="&gt;&gt;label8.Type" xml:space="preserve">
-    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;label8.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
-  </data>
-  <data name="&gt;&gt;label8.ZOrder" xml:space="preserve">
-    <value>21</value>
-  </data>
-  <data name="label9.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="label9.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
-    <value>NoControl</value>
-  </data>
-  <data name="label9.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 100</value>
-  </data>
-  <data name="label9.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
-    <value>3, 0, 0, 0</value>
-  </data>
-  <data name="label9.Size" type="System.Drawing.Size, System.Drawing">
-    <value>111, 13</value>
-  </data>
-  <data name="label9.TabIndex" type="System.Int32, mscorlib">
-    <value>19</value>
-  </data>
-  <data name="label9.Text" xml:space="preserve">
-    <value>Top P:</value>
-  </data>
-  <data name="label9.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
-    <value>MiddleRight</value>
-  </data>
-  <data name="&gt;&gt;label9.Name" xml:space="preserve">
-    <value>label9</value>
-  </data>
-  <data name="&gt;&gt;label9.Type" xml:space="preserve">
-    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;label9.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
-  </data>
-  <data name="&gt;&gt;label9.ZOrder" xml:space="preserve">
-    <value>22</value>
-  </data>
-  <data name="checkSwaFull.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="checkSwaFull.CheckAlign" type="System.Drawing.ContentAlignment, System.Drawing">
-    <value>MiddleRight</value>
-  </data>
-  <data name="checkSwaFull.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
-    <value>NoControl</value>
-  </data>
-  <data name="checkSwaFull.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 371</value>
-  </data>
-  <data name="checkSwaFull.Size" type="System.Drawing.Size, System.Drawing">
-    <value>188, 17</value>
-  </data>
-  <data name="checkSwaFull.TabIndex" type="System.Int32, mscorlib">
-    <value>46</value>
-  </data>
-  <data name="checkSwaFull.Text" xml:space="preserve">
-    <value>Full-size SWA cache</value>
-  </data>
-  <data name="checkSwaFull.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
-    <value>MiddleRight</value>
-  </data>
-  <data name="checkSwaFull.ToolTip" xml:space="preserve">
-    <value>Reserve a full-context KV cache for sliding-window attention layers. Clear to save memory. Editing older messages may require reprocessing the chat.</value>
-  </data>
-  <data name="&gt;&gt;checkSwaFull.Name" xml:space="preserve">
-    <value>checkSwaFull</value>
-  </data>
-  <data name="&gt;&gt;checkSwaFull.Type" xml:space="preserve">
-    <value>System.Windows.Forms.CheckBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;checkSwaFull.Parent" xml:space="preserve">
-    <value>groupAdvanced</value>
-  </data>
-  <data name="&gt;&gt;checkSwaFull.ZOrder" xml:space="preserve">
-    <value>23</value>
-  </data>
-  <data name="groupAdvanced.Location" type="System.Drawing.Point, System.Drawing">
-    <value>3, 390</value>
-  </data>
-  <data name="groupAdvanced.Size" type="System.Drawing.Size, System.Drawing">
-    <value>200, 394</value>
-  </data>
-  <data name="groupAdvanced.TabIndex" type="System.Int32, mscorlib">
+  <data name="groupPerformance.TabIndex" type="System.Int32, mscorlib">
     <value>34</value>
   </data>
-  <data name="groupAdvanced.Text" xml:space="preserve">
-    <value>Advanced</value>
+  <data name="groupPerformance.Text" xml:space="preserve">
+    <value>Performance</value>
   </data>
-  <data name="&gt;&gt;groupAdvanced.Name" xml:space="preserve">
-    <value>groupAdvanced</value>
+  <data name="&gt;&gt;groupPerformance.Name" xml:space="preserve">
+    <value>groupPerformance</value>
   </data>
-  <data name="&gt;&gt;groupAdvanced.Type" xml:space="preserve">
+  <data name="&gt;&gt;groupPerformance.Type" xml:space="preserve">
     <value>System.Windows.Forms.GroupBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
-  <data name="&gt;&gt;groupAdvanced.Parent" xml:space="preserve">
+  <data name="&gt;&gt;groupPerformance.Parent" xml:space="preserve">
     <value>tabPageSettings</value>
   </data>
-  <data name="&gt;&gt;groupAdvanced.ZOrder" xml:space="preserve">
-    <value>11</value>
-  </data>
-  <data name="numCtxSize.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="numCtxSize.Location" type="System.Drawing.Point, System.Drawing">
-    <value>119, 19</value>
-  </data>
-  <data name="numCtxSize.Size" type="System.Drawing.Size, System.Drawing">
-    <value>75, 20</value>
-  </data>
-  <data name="numCtxSize.TabIndex" type="System.Int32, mscorlib">
-    <value>24</value>
-  </data>
-  <data name="numCtxSize.ToolTip" xml:space="preserve">
-    <value>Context size (max tokens). Higher values improve memory but use more RAM.</value>
-  </data>
-  <data name="&gt;&gt;numCtxSize.Name" xml:space="preserve">
-    <value>numCtxSize</value>
-  </data>
-  <data name="&gt;&gt;numCtxSize.Type" xml:space="preserve">
-    <value>System.Windows.Forms.NumericUpDown, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;numCtxSize.Parent" xml:space="preserve">
-    <value>groupCommon</value>
-  </data>
-  <data name="&gt;&gt;numCtxSize.ZOrder" xml:space="preserve">
-    <value>0</value>
+  <data name="&gt;&gt;groupPerformance.ZOrder" xml:space="preserve">
+    <value>12</value>
   </data>
   <data name="numGPULayers.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
   </data>
   <data name="numGPULayers.Location" type="System.Drawing.Point, System.Drawing">
-    <value>119, 45</value>
+    <value>119, 19</value>
   </data>
   <data name="numGPULayers.Size" type="System.Drawing.Size, System.Drawing">
     <value>75, 20</value>
@@ -7001,13 +7124,13 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>groupCommon</value>
   </data>
   <data name="&gt;&gt;numGPULayers.ZOrder" xml:space="preserve">
-    <value>1</value>
+    <value>0</value>
   </data>
   <data name="numNGen.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
   </data>
   <data name="numNGen.Location" type="System.Drawing.Point, System.Drawing">
-    <value>119, 97</value>
+    <value>119, 45</value>
   </data>
   <data name="numNGen.Size" type="System.Drawing.Size, System.Drawing">
     <value>75, 20</value>
@@ -7028,106 +7151,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>groupCommon</value>
   </data>
   <data name="&gt;&gt;numNGen.ZOrder" xml:space="preserve">
-    <value>2</value>
-  </data>
-  <data name="numTemp.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="numTemp.Location" type="System.Drawing.Point, System.Drawing">
-    <value>119, 71</value>
-  </data>
-  <data name="numTemp.Size" type="System.Drawing.Size, System.Drawing">
-    <value>75, 20</value>
-  </data>
-  <data name="numTemp.TabIndex" type="System.Int32, mscorlib">
-    <value>16</value>
-  </data>
-  <data name="numTemp.ToolTip" xml:space="preserve">
-    <value>Temperature controls randomness. Lower values make responses more deterministic; higher values produce more creative outputs.</value>
-  </data>
-  <data name="&gt;&gt;numTemp.Name" xml:space="preserve">
-    <value>numTemp</value>
-  </data>
-  <data name="&gt;&gt;numTemp.Type" xml:space="preserve">
-    <value>System.Windows.Forms.NumericUpDown, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;numTemp.Parent" xml:space="preserve">
-    <value>groupCommon</value>
-  </data>
-  <data name="&gt;&gt;numTemp.ZOrder" xml:space="preserve">
-    <value>3</value>
-  </data>
-  <data name="label5.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="label5.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
-    <value>NoControl</value>
-  </data>
-  <data name="label5.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 21</value>
-  </data>
-  <data name="label5.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
-    <value>3, 0, 0, 0</value>
-  </data>
-  <data name="label5.Size" type="System.Drawing.Size, System.Drawing">
-    <value>111, 13</value>
-  </data>
-  <data name="label5.TabIndex" type="System.Int32, mscorlib">
-    <value>25</value>
-  </data>
-  <data name="label5.Text" xml:space="preserve">
-    <value>Context Size:</value>
-  </data>
-  <data name="label5.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
-    <value>MiddleRight</value>
-  </data>
-  <data name="&gt;&gt;label5.Name" xml:space="preserve">
-    <value>label5</value>
-  </data>
-  <data name="&gt;&gt;label5.Type" xml:space="preserve">
-    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;label5.Parent" xml:space="preserve">
-    <value>groupCommon</value>
-  </data>
-  <data name="&gt;&gt;label5.ZOrder" xml:space="preserve">
-    <value>4</value>
-  </data>
-  <data name="label7.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="label7.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
-    <value>NoControl</value>
-  </data>
-  <data name="label7.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 73</value>
-  </data>
-  <data name="label7.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
-    <value>3, 0, 0, 0</value>
-  </data>
-  <data name="label7.Size" type="System.Drawing.Size, System.Drawing">
-    <value>111, 13</value>
-  </data>
-  <data name="label7.TabIndex" type="System.Int32, mscorlib">
-    <value>15</value>
-  </data>
-  <data name="label7.Text" xml:space="preserve">
-    <value>Temperature:</value>
-  </data>
-  <data name="label7.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
-    <value>MiddleRight</value>
-  </data>
-  <data name="&gt;&gt;label7.Name" xml:space="preserve">
-    <value>label7</value>
-  </data>
-  <data name="&gt;&gt;label7.Type" xml:space="preserve">
-    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;label7.Parent" xml:space="preserve">
-    <value>groupCommon</value>
-  </data>
-  <data name="&gt;&gt;label7.ZOrder" xml:space="preserve">
-    <value>5</value>
+    <value>1</value>
   </data>
   <data name="label10.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
@@ -7136,7 +7160,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>NoControl</value>
   </data>
   <data name="label10.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 47</value>
+    <value>6, 21</value>
   </data>
   <data name="label10.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
     <value>3, 0, 0, 0</value>
@@ -7163,7 +7187,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>groupCommon</value>
   </data>
   <data name="&gt;&gt;label10.ZOrder" xml:space="preserve">
-    <value>6</value>
+    <value>2</value>
   </data>
   <data name="label4.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
@@ -7172,7 +7196,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>NoControl</value>
   </data>
   <data name="label4.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 99</value>
+    <value>6, 47</value>
   </data>
   <data name="label4.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
     <value>3, 0, 0, 0</value>
@@ -7199,13 +7223,13 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>groupCommon</value>
   </data>
   <data name="&gt;&gt;label4.ZOrder" xml:space="preserve">
-    <value>7</value>
+    <value>3</value>
   </data>
   <data name="groupCommon.Location" type="System.Drawing.Point, System.Drawing">
-    <value>3, 260</value>
+    <value>3, 234</value>
   </data>
   <data name="groupCommon.Size" type="System.Drawing.Size, System.Drawing">
-    <value>200, 124</value>
+    <value>200, 72</value>
   </data>
   <data name="groupCommon.TabIndex" type="System.Int32, mscorlib">
     <value>33</value>
@@ -7223,7 +7247,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>tabPageSettings</value>
   </data>
   <data name="&gt;&gt;groupCommon.ZOrder" xml:space="preserve">
-    <value>12</value>
+    <value>13</value>
   </data>
   <data name="label3.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
     <value>NoControl</value>
@@ -7256,7 +7280,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>tabPageSettings</value>
   </data>
   <data name="&gt;&gt;label3.ZOrder" xml:space="preserve">
-    <value>13</value>
+    <value>14</value>
   </data>
   <data name="butBrowse.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
@@ -7286,13 +7310,13 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>tabPageSettings</value>
   </data>
   <data name="&gt;&gt;butBrowse.ZOrder" xml:space="preserve">
-    <value>14</value>
+    <value>15</value>
   </data>
   <data name="butApply.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
     <value>NoControl</value>
   </data>
   <data name="butApply.Location" type="System.Drawing.Point, System.Drawing">
-    <value>3, 790</value>
+    <value>3, 812</value>
   </data>
   <data name="butApply.Size" type="System.Drawing.Size, System.Drawing">
     <value>75, 23</value>
@@ -7313,7 +7337,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>tabPageSettings</value>
   </data>
   <data name="&gt;&gt;butApply.ZOrder" xml:space="preserve">
-    <value>15</value>
+    <value>16</value>
   </data>
   <data name="label1.AutoSize" type="System.Boolean, mscorlib">
     <value>True</value>
@@ -7346,7 +7370,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>tabPageSettings</value>
   </data>
   <data name="&gt;&gt;label1.ZOrder" xml:space="preserve">
-    <value>16</value>
+    <value>17</value>
   </data>
   <data name="textSystemPrompt.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Left, Right</value>
@@ -7382,7 +7406,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>tabPageSettings</value>
   </data>
   <data name="&gt;&gt;textSystemPrompt.ZOrder" xml:space="preserve">
-    <value>17</value>
+    <value>18</value>
   </data>
   <data name="tabPageSettings.Location" type="System.Drawing.Point, System.Drawing">
     <value>4, 22</value>
@@ -7577,7 +7601,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>&amp;Chat</value>
   </data>
   <data name="chatWordWrapToolStripMenuItem.Size" type="System.Drawing.Size, System.Drawing">
-    <value>180, 22</value>
+    <value>129, 22</value>
   </data>
   <data name="chatWordWrapToolStripMenuItem.Text" xml:space="preserve">
     <value>Word Wrap</value>
@@ -7622,19 +7646,19 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>121, 21</value>
   </data>
   <data name="chatFontSizeToolStripMenuItem.Size" type="System.Drawing.Size, System.Drawing">
-    <value>180, 22</value>
+    <value>129, 22</value>
   </data>
   <data name="chatFontSizeToolStripMenuItem.Text" xml:space="preserve">
     <value>Font Size</value>
   </data>
   <data name="chatBoxToolStripMenuItem.Size" type="System.Drawing.Size, System.Drawing">
-    <value>180, 22</value>
+    <value>145, 22</value>
   </data>
   <data name="chatBoxToolStripMenuItem.Text" xml:space="preserve">
     <value>Chat Box</value>
   </data>
   <data name="inputWordWrapToolStripMenuItem.Size" type="System.Drawing.Size, System.Drawing">
-    <value>180, 22</value>
+    <value>129, 22</value>
   </data>
   <data name="inputWordWrapToolStripMenuItem.Text" xml:space="preserve">
     <value>Word Wrap</value>
@@ -7682,31 +7706,31 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>121, 21</value>
   </data>
   <data name="inputFontSizeToolStripMenuItem.Size" type="System.Drawing.Size, System.Drawing">
-    <value>180, 22</value>
+    <value>129, 22</value>
   </data>
   <data name="inputFontSizeToolStripMenuItem.Text" xml:space="preserve">
     <value>Font Size</value>
   </data>
   <data name="inputBoxToolStripMenuItem.Size" type="System.Drawing.Size, System.Drawing">
-    <value>180, 22</value>
+    <value>145, 22</value>
   </data>
   <data name="inputBoxToolStripMenuItem.Text" xml:space="preserve">
     <value>Input Box</value>
   </data>
   <data name="checkAutoScroll.Size" type="System.Drawing.Size, System.Drawing">
-    <value>180, 22</value>
+    <value>145, 22</value>
   </data>
   <data name="checkAutoScroll.Text" xml:space="preserve">
     <value>&amp;AutoScroll</value>
   </data>
   <data name="checkStream.Size" type="System.Drawing.Size, System.Drawing">
-    <value>180, 22</value>
+    <value>145, 22</value>
   </data>
   <data name="checkStream.Text" xml:space="preserve">
     <value>&amp;Stream Output</value>
   </data>
   <data name="checkMarkdown.Size" type="System.Drawing.Size, System.Drawing">
-    <value>180, 22</value>
+    <value>145, 22</value>
   </data>
   <data name="checkMarkdown.Text" xml:space="preserve">
     <value>&amp;Markdown</value>
@@ -7975,6 +7999,12 @@ An empty path enables full filesystem access with absolute paths.</value>
   <data name="&gt;&gt;chatBoxToolStripMenuItem.Type" xml:space="preserve">
     <value>System.Windows.Forms.ToolStripMenuItem, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
+  <data name="&gt;&gt;chatWordWrapToolStripMenuItem.Name" xml:space="preserve">
+    <value>chatWordWrapToolStripMenuItem</value>
+  </data>
+  <data name="&gt;&gt;chatWordWrapToolStripMenuItem.Type" xml:space="preserve">
+    <value>System.Windows.Forms.ToolStripMenuItem, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
   <data name="&gt;&gt;chatFontSizeToolStripMenuItem.Name" xml:space="preserve">
     <value>chatFontSizeToolStripMenuItem</value>
   </data>
@@ -7986,12 +8016,6 @@ An empty path enables full filesystem access with absolute paths.</value>
   </data>
   <data name="&gt;&gt;toolStripComboChatFontSize.Type" xml:space="preserve">
     <value>System.Windows.Forms.ToolStripComboBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;chatWordWrapToolStripMenuItem.Name" xml:space="preserve">
-    <value>chatWordWrapToolStripMenuItem</value>
-  </data>
-  <data name="&gt;&gt;chatWordWrapToolStripMenuItem.Type" xml:space="preserve">
-    <value>System.Windows.Forms.ToolStripMenuItem, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
   <data name="&gt;&gt;inputBoxToolStripMenuItem.Name" xml:space="preserve">
     <value>inputBoxToolStripMenuItem</value>

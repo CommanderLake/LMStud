@@ -183,6 +183,27 @@ namespace LMStud
 			this.tabPageChat = new System.Windows.Forms.TabPage();
 			this.checkDialectic = new System.Windows.Forms.CheckBox();
 			this.tabPageSettings = new System.Windows.Forms.TabPage();
+			this.groupContext = new System.Windows.Forms.GroupBox();
+			this.numCtxSize = new System.Windows.Forms.NumericUpDown();
+			this.label5 = new System.Windows.Forms.Label();
+			this.numBatchSize = new System.Windows.Forms.NumericUpDown();
+			this.label11 = new System.Windows.Forms.Label();
+			this.comboVType = new System.Windows.Forms.ComboBox();
+			this.label38 = new System.Windows.Forms.Label();
+			this.label39 = new System.Windows.Forms.Label();
+			this.comboKType = new System.Windows.Forms.ComboBox();
+			this.checkSwaFull = new System.Windows.Forms.CheckBox();
+			this.groupSampler = new System.Windows.Forms.GroupBox();
+			this.numTemp = new System.Windows.Forms.NumericUpDown();
+			this.label7 = new System.Windows.Forms.Label();
+			this.numRepPen = new System.Windows.Forms.NumericUpDown();
+			this.label9 = new System.Windows.Forms.Label();
+			this.label8 = new System.Windows.Forms.Label();
+			this.label6 = new System.Windows.Forms.Label();
+			this.label23 = new System.Windows.Forms.Label();
+			this.numTopP = new System.Windows.Forms.NumericUpDown();
+			this.numMinP = new System.Windows.Forms.NumericUpDown();
+			this.numTopK = new System.Windows.Forms.NumericUpDown();
 			this.groupBox8 = new System.Windows.Forms.GroupBox();
 			this.numCmdTimeout = new System.Windows.Forms.NumericUpDown();
 			this.label36 = new System.Windows.Forms.Label();
@@ -238,44 +259,24 @@ namespace LMStud
 			this.butWhispDown = new System.Windows.Forms.Button();
 			this.comboWhisperModel = new System.Windows.Forms.ComboBox();
 			this.label15 = new System.Windows.Forms.Label();
-			this.groupCPUParamsBatch = new System.Windows.Forms.GroupBox();
+			this.groupCPUParams = new System.Windows.Forms.GroupBox();
 			this.numThreadsBatch = new System.Windows.Forms.NumericUpDown();
 			this.label14 = new System.Windows.Forms.Label();
-			this.groupCPUParams = new System.Windows.Forms.GroupBox();
 			this.numThreads = new System.Windows.Forms.NumericUpDown();
 			this.label2 = new System.Windows.Forms.Label();
-			this.groupAdvanced = new System.Windows.Forms.GroupBox();
+			this.groupPerformance = new System.Windows.Forms.GroupBox();
 			this.checkOffloadOP = new System.Windows.Forms.CheckBox();
 			this.checkOffloadKQV = new System.Windows.Forms.CheckBox();
 			this.numMtpDraftTokens = new System.Windows.Forms.NumericUpDown();
 			this.label55 = new System.Windows.Forms.Label();
-			this.comboVType = new System.Windows.Forms.ComboBox();
-			this.label39 = new System.Windows.Forms.Label();
-			this.comboKType = new System.Windows.Forms.ComboBox();
-			this.label38 = new System.Windows.Forms.Label();
-			this.numMinP = new System.Windows.Forms.NumericUpDown();
 			this.comboNUMAStrat = new System.Windows.Forms.ComboBox();
-			this.numRepPen = new System.Windows.Forms.NumericUpDown();
-			this.numBatchSize = new System.Windows.Forms.NumericUpDown();
-			this.numTopK = new System.Windows.Forms.NumericUpDown();
-			this.numTopP = new System.Windows.Forms.NumericUpDown();
-			this.label23 = new System.Windows.Forms.Label();
 			this.checkFlashAttn = new System.Windows.Forms.CheckBox();
 			this.checkMLock = new System.Windows.Forms.CheckBox();
 			this.checkMMap = new System.Windows.Forms.CheckBox();
-			this.label6 = new System.Windows.Forms.Label();
 			this.label12 = new System.Windows.Forms.Label();
-			this.label11 = new System.Windows.Forms.Label();
-			this.label8 = new System.Windows.Forms.Label();
-			this.label9 = new System.Windows.Forms.Label();
-			this.checkSwaFull = new System.Windows.Forms.CheckBox();
 			this.groupCommon = new System.Windows.Forms.GroupBox();
-			this.numCtxSize = new System.Windows.Forms.NumericUpDown();
 			this.numGPULayers = new System.Windows.Forms.NumericUpDown();
 			this.numNGen = new System.Windows.Forms.NumericUpDown();
-			this.numTemp = new System.Windows.Forms.NumericUpDown();
-			this.label5 = new System.Windows.Forms.Label();
-			this.label7 = new System.Windows.Forms.Label();
 			this.label10 = new System.Windows.Forms.Label();
 			this.label4 = new System.Windows.Forms.Label();
 			this.label3 = new System.Windows.Forms.Label();
@@ -299,9 +300,9 @@ namespace LMStud
 			this.restoreChatToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
 			this.viewToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
 			this.chatBoxToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+			this.chatWordWrapToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
 			this.chatFontSizeToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
 			this.toolStripComboChatFontSize = new System.Windows.Forms.ToolStripComboBox();
-			this.chatWordWrapToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
 			this.inputBoxToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
 			this.inputWordWrapToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
 			this.inputFontSizeToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -354,6 +355,15 @@ namespace LMStud
 			this.tabControlMain.SuspendLayout();
 			this.tabPageChat.SuspendLayout();
 			this.tabPageSettings.SuspendLayout();
+			this.groupContext.SuspendLayout();
+			((System.ComponentModel.ISupportInitialize)(this.numCtxSize)).BeginInit();
+			((System.ComponentModel.ISupportInitialize)(this.numBatchSize)).BeginInit();
+			this.groupSampler.SuspendLayout();
+			((System.ComponentModel.ISupportInitialize)(this.numTemp)).BeginInit();
+			((System.ComponentModel.ISupportInitialize)(this.numRepPen)).BeginInit();
+			((System.ComponentModel.ISupportInitialize)(this.numTopP)).BeginInit();
+			((System.ComponentModel.ISupportInitialize)(this.numMinP)).BeginInit();
+			((System.ComponentModel.ISupportInitialize)(this.numTopK)).BeginInit();
 			this.groupBox8.SuspendLayout();
 			((System.ComponentModel.ISupportInitialize)(this.numCmdTimeout)).BeginInit();
 			this.groupBox7.SuspendLayout();
@@ -370,22 +380,14 @@ namespace LMStud
 			((System.ComponentModel.ISupportInitialize)(this.numWakeWordSimilarity)).BeginInit();
 			((System.ComponentModel.ISupportInitialize)(this.numWhisperTemp)).BeginInit();
 			((System.ComponentModel.ISupportInitialize)(this.numFreqThreshold)).BeginInit();
-			this.groupCPUParamsBatch.SuspendLayout();
-			((System.ComponentModel.ISupportInitialize)(this.numThreadsBatch)).BeginInit();
 			this.groupCPUParams.SuspendLayout();
+			((System.ComponentModel.ISupportInitialize)(this.numThreadsBatch)).BeginInit();
 			((System.ComponentModel.ISupportInitialize)(this.numThreads)).BeginInit();
-			this.groupAdvanced.SuspendLayout();
+			this.groupPerformance.SuspendLayout();
 			((System.ComponentModel.ISupportInitialize)(this.numMtpDraftTokens)).BeginInit();
-			((System.ComponentModel.ISupportInitialize)(this.numMinP)).BeginInit();
-			((System.ComponentModel.ISupportInitialize)(this.numRepPen)).BeginInit();
-			((System.ComponentModel.ISupportInitialize)(this.numBatchSize)).BeginInit();
-			((System.ComponentModel.ISupportInitialize)(this.numTopK)).BeginInit();
-			((System.ComponentModel.ISupportInitialize)(this.numTopP)).BeginInit();
 			this.groupCommon.SuspendLayout();
-			((System.ComponentModel.ISupportInitialize)(this.numCtxSize)).BeginInit();
 			((System.ComponentModel.ISupportInitialize)(this.numGPULayers)).BeginInit();
 			((System.ComponentModel.ISupportInitialize)(this.numNGen)).BeginInit();
-			((System.ComponentModel.ISupportInitialize)(this.numTemp)).BeginInit();
 			this.tabPageModels.SuspendLayout();
 			this.tabPageHuggingFace.SuspendLayout();
 			this.statusStrip1.SuspendLayout();
@@ -410,6 +412,7 @@ namespace LMStud
 			// panelChat
 			// 
 			resources.ApplyResources(this.panelChat, "panelChat");
+			this.panelChat.AccessibleRole = System.Windows.Forms.AccessibleRole.Pane;
 			this.panelChat.CausesValidation = false;
 			this.panelChat.Name = "panelChat";
 			// 
@@ -1601,6 +1604,8 @@ namespace LMStud
 			// 
 			// tabPageSettings
 			// 
+			this.tabPageSettings.Controls.Add(this.groupContext);
+			this.tabPageSettings.Controls.Add(this.groupSampler);
 			this.tabPageSettings.Controls.Add(this.groupBox8);
 			this.tabPageSettings.Controls.Add(this.groupBox7);
 			this.tabPageSettings.Controls.Add(this.textModelsDir);
@@ -1610,9 +1615,8 @@ namespace LMStud
 			this.tabPageSettings.Controls.Add(this.groupBox3);
 			this.tabPageSettings.Controls.Add(this.groupBox2);
 			this.tabPageSettings.Controls.Add(this.groupBox1);
-			this.tabPageSettings.Controls.Add(this.groupCPUParamsBatch);
 			this.tabPageSettings.Controls.Add(this.groupCPUParams);
-			this.tabPageSettings.Controls.Add(this.groupAdvanced);
+			this.tabPageSettings.Controls.Add(this.groupPerformance);
 			this.tabPageSettings.Controls.Add(this.groupCommon);
 			this.tabPageSettings.Controls.Add(this.label3);
 			this.tabPageSettings.Controls.Add(this.butBrowse);
@@ -1622,6 +1626,260 @@ namespace LMStud
 			resources.ApplyResources(this.tabPageSettings, "tabPageSettings");
 			this.tabPageSettings.Name = "tabPageSettings";
 			this.tabPageSettings.UseVisualStyleBackColor = true;
+			// 
+			// groupContext
+			// 
+			this.groupContext.Controls.Add(this.numCtxSize);
+			this.groupContext.Controls.Add(this.label5);
+			this.groupContext.Controls.Add(this.numBatchSize);
+			this.groupContext.Controls.Add(this.label11);
+			this.groupContext.Controls.Add(this.comboVType);
+			this.groupContext.Controls.Add(this.label38);
+			this.groupContext.Controls.Add(this.label39);
+			this.groupContext.Controls.Add(this.comboKType);
+			this.groupContext.Controls.Add(this.checkSwaFull);
+			resources.ApplyResources(this.groupContext, "groupContext");
+			this.groupContext.Name = "groupContext";
+			this.groupContext.TabStop = false;
+			// 
+			// numCtxSize
+			// 
+			resources.ApplyResources(this.numCtxSize, "numCtxSize");
+			this.numCtxSize.Maximum = new decimal(new int[] {
+            1048576,
+            0,
+            0,
+            0});
+			this.numCtxSize.Name = "numCtxSize";
+			this.toolTip1.SetToolTip(this.numCtxSize, resources.GetString("numCtxSize.ToolTip"));
+			this.numCtxSize.Value = new decimal(new int[] {
+            8192,
+            0,
+            0,
+            0});
+			// 
+			// label5
+			// 
+			resources.ApplyResources(this.label5, "label5");
+			this.label5.Name = "label5";
+			// 
+			// numBatchSize
+			// 
+			resources.ApplyResources(this.numBatchSize, "numBatchSize");
+			this.numBatchSize.Maximum = new decimal(new int[] {
+            1048576,
+            0,
+            0,
+            0});
+			this.numBatchSize.Name = "numBatchSize";
+			this.toolTip1.SetToolTip(this.numBatchSize, resources.GetString("numBatchSize.ToolTip"));
+			this.numBatchSize.Value = new decimal(new int[] {
+            2048,
+            0,
+            0,
+            0});
+			// 
+			// label11
+			// 
+			resources.ApplyResources(this.label11, "label11");
+			this.label11.Name = "label11";
+			// 
+			// comboVType
+			// 
+			resources.ApplyResources(this.comboVType, "comboVType");
+			this.comboVType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+			this.comboVType.FormattingEnabled = true;
+			this.comboVType.Items.AddRange(new object[] {
+            resources.GetString("comboVType.Items"),
+            resources.GetString("comboVType.Items1"),
+            resources.GetString("comboVType.Items2"),
+            resources.GetString("comboVType.Items3"),
+            resources.GetString("comboVType.Items4")});
+			this.comboVType.Name = "comboVType";
+			this.toolTip1.SetToolTip(this.comboVType, resources.GetString("comboVType.ToolTip"));
+			// 
+			// label38
+			// 
+			resources.ApplyResources(this.label38, "label38");
+			this.label38.Name = "label38";
+			// 
+			// label39
+			// 
+			resources.ApplyResources(this.label39, "label39");
+			this.label39.Name = "label39";
+			// 
+			// comboKType
+			// 
+			resources.ApplyResources(this.comboKType, "comboKType");
+			this.comboKType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+			this.comboKType.FormattingEnabled = true;
+			this.comboKType.Items.AddRange(new object[] {
+            resources.GetString("comboKType.Items"),
+            resources.GetString("comboKType.Items1"),
+            resources.GetString("comboKType.Items2"),
+            resources.GetString("comboKType.Items3"),
+            resources.GetString("comboKType.Items4")});
+			this.comboKType.Name = "comboKType";
+			this.toolTip1.SetToolTip(this.comboKType, resources.GetString("comboKType.ToolTip"));
+			// 
+			// checkSwaFull
+			// 
+			resources.ApplyResources(this.checkSwaFull, "checkSwaFull");
+			this.checkSwaFull.Checked = true;
+			this.checkSwaFull.CheckState = System.Windows.Forms.CheckState.Checked;
+			this.checkSwaFull.Name = "checkSwaFull";
+			this.toolTip1.SetToolTip(this.checkSwaFull, resources.GetString("checkSwaFull.ToolTip"));
+			this.checkSwaFull.UseVisualStyleBackColor = true;
+			// 
+			// groupSampler
+			// 
+			this.groupSampler.Controls.Add(this.numTemp);
+			this.groupSampler.Controls.Add(this.label7);
+			this.groupSampler.Controls.Add(this.numRepPen);
+			this.groupSampler.Controls.Add(this.label9);
+			this.groupSampler.Controls.Add(this.label8);
+			this.groupSampler.Controls.Add(this.label6);
+			this.groupSampler.Controls.Add(this.label23);
+			this.groupSampler.Controls.Add(this.numTopP);
+			this.groupSampler.Controls.Add(this.numMinP);
+			this.groupSampler.Controls.Add(this.numTopK);
+			resources.ApplyResources(this.groupSampler, "groupSampler");
+			this.groupSampler.Name = "groupSampler";
+			this.groupSampler.TabStop = false;
+			// 
+			// numTemp
+			// 
+			resources.ApplyResources(this.numTemp, "numTemp");
+			this.numTemp.DecimalPlaces = 2;
+			this.numTemp.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            65536});
+			this.numTemp.Maximum = new decimal(new int[] {
+            1,
+            0,
+            0,
+            0});
+			this.numTemp.Name = "numTemp";
+			this.toolTip1.SetToolTip(this.numTemp, resources.GetString("numTemp.ToolTip"));
+			this.numTemp.Value = new decimal(new int[] {
+            5,
+            0,
+            0,
+            65536});
+			// 
+			// label7
+			// 
+			resources.ApplyResources(this.label7, "label7");
+			this.label7.Name = "label7";
+			// 
+			// numRepPen
+			// 
+			resources.ApplyResources(this.numRepPen, "numRepPen");
+			this.numRepPen.DecimalPlaces = 2;
+			this.numRepPen.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            131072});
+			this.numRepPen.Maximum = new decimal(new int[] {
+            10,
+            0,
+            0,
+            0});
+			this.numRepPen.Minimum = new decimal(new int[] {
+            1,
+            0,
+            0,
+            131072});
+			this.numRepPen.Name = "numRepPen";
+			this.toolTip1.SetToolTip(this.numRepPen, resources.GetString("numRepPen.ToolTip"));
+			this.numRepPen.Value = new decimal(new int[] {
+            11,
+            0,
+            0,
+            65536});
+			// 
+			// label9
+			// 
+			resources.ApplyResources(this.label9, "label9");
+			this.label9.Name = "label9";
+			// 
+			// label8
+			// 
+			resources.ApplyResources(this.label8, "label8");
+			this.label8.Name = "label8";
+			// 
+			// label6
+			// 
+			resources.ApplyResources(this.label6, "label6");
+			this.label6.Name = "label6";
+			// 
+			// label23
+			// 
+			resources.ApplyResources(this.label23, "label23");
+			this.label23.Name = "label23";
+			// 
+			// numTopP
+			// 
+			resources.ApplyResources(this.numTopP, "numTopP");
+			this.numTopP.DecimalPlaces = 2;
+			this.numTopP.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            131072});
+			this.numTopP.Maximum = new decimal(new int[] {
+            1,
+            0,
+            0,
+            0});
+			this.numTopP.Name = "numTopP";
+			this.toolTip1.SetToolTip(this.numTopP, resources.GetString("numTopP.ToolTip"));
+			this.numTopP.Value = new decimal(new int[] {
+            95,
+            0,
+            0,
+            131072});
+			// 
+			// numMinP
+			// 
+			resources.ApplyResources(this.numMinP, "numMinP");
+			this.numMinP.DecimalPlaces = 2;
+			this.numMinP.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            131072});
+			this.numMinP.Maximum = new decimal(new int[] {
+            1,
+            0,
+            0,
+            0});
+			this.numMinP.Name = "numMinP";
+			this.toolTip1.SetToolTip(this.numMinP, resources.GetString("numMinP.ToolTip"));
+			this.numMinP.Value = new decimal(new int[] {
+            5,
+            0,
+            0,
+            131072});
+			// 
+			// numTopK
+			// 
+			resources.ApplyResources(this.numTopK, "numTopK");
+			this.numTopK.Maximum = new decimal(new int[] {
+            100000,
+            0,
+            0,
+            0});
+			this.numTopK.Name = "numTopK";
+			this.toolTip1.SetToolTip(this.numTopK, resources.GetString("numTopK.ToolTip"));
+			this.numTopK.Value = new decimal(new int[] {
+            32,
+            0,
+            0,
+            0});
 			// 
 			// groupBox8
 			// 
@@ -2109,14 +2367,16 @@ namespace LMStud
 			resources.ApplyResources(this.label15, "label15");
 			this.label15.Name = "label15";
 			// 
-			// groupCPUParamsBatch
+			// groupCPUParams
 			// 
-			this.groupCPUParamsBatch.Controls.Add(this.numThreadsBatch);
-			this.groupCPUParamsBatch.Controls.Add(this.label14);
-			resources.ApplyResources(this.groupCPUParamsBatch, "groupCPUParamsBatch");
-			this.groupCPUParamsBatch.Name = "groupCPUParamsBatch";
-			this.groupCPUParamsBatch.TabStop = false;
-			this.toolTip1.SetToolTip(this.groupCPUParamsBatch, resources.GetString("groupCPUParamsBatch.ToolTip"));
+			this.groupCPUParams.Controls.Add(this.numThreadsBatch);
+			this.groupCPUParams.Controls.Add(this.label14);
+			this.groupCPUParams.Controls.Add(this.numThreads);
+			this.groupCPUParams.Controls.Add(this.label2);
+			resources.ApplyResources(this.groupCPUParams, "groupCPUParams");
+			this.groupCPUParams.Name = "groupCPUParams";
+			this.groupCPUParams.TabStop = false;
+			this.toolTip1.SetToolTip(this.groupCPUParams, resources.GetString("groupCPUParams.ToolTip"));
 			// 
 			// numThreadsBatch
 			// 
@@ -2139,15 +2399,6 @@ namespace LMStud
 			resources.ApplyResources(this.label14, "label14");
 			this.label14.Name = "label14";
 			// 
-			// groupCPUParams
-			// 
-			this.groupCPUParams.Controls.Add(this.numThreads);
-			this.groupCPUParams.Controls.Add(this.label2);
-			resources.ApplyResources(this.groupCPUParams, "groupCPUParams");
-			this.groupCPUParams.Name = "groupCPUParams";
-			this.groupCPUParams.TabStop = false;
-			this.toolTip1.SetToolTip(this.groupCPUParams, resources.GetString("groupCPUParams.ToolTip"));
-			// 
 			// numThreads
 			// 
 			resources.ApplyResources(this.numThreads, "numThreads");
@@ -2169,35 +2420,20 @@ namespace LMStud
 			resources.ApplyResources(this.label2, "label2");
 			this.label2.Name = "label2";
 			// 
-			// groupAdvanced
+			// groupPerformance
 			// 
-			this.groupAdvanced.Controls.Add(this.checkOffloadOP);
-			this.groupAdvanced.Controls.Add(this.checkOffloadKQV);
-			this.groupAdvanced.Controls.Add(this.numMtpDraftTokens);
-			this.groupAdvanced.Controls.Add(this.label55);
-			this.groupAdvanced.Controls.Add(this.comboVType);
-			this.groupAdvanced.Controls.Add(this.label39);
-			this.groupAdvanced.Controls.Add(this.comboKType);
-			this.groupAdvanced.Controls.Add(this.label38);
-			this.groupAdvanced.Controls.Add(this.numMinP);
-			this.groupAdvanced.Controls.Add(this.comboNUMAStrat);
-			this.groupAdvanced.Controls.Add(this.numRepPen);
-			this.groupAdvanced.Controls.Add(this.numBatchSize);
-			this.groupAdvanced.Controls.Add(this.numTopK);
-			this.groupAdvanced.Controls.Add(this.numTopP);
-			this.groupAdvanced.Controls.Add(this.label23);
-			this.groupAdvanced.Controls.Add(this.checkFlashAttn);
-			this.groupAdvanced.Controls.Add(this.checkMLock);
-			this.groupAdvanced.Controls.Add(this.checkMMap);
-			this.groupAdvanced.Controls.Add(this.label6);
-			this.groupAdvanced.Controls.Add(this.label12);
-			this.groupAdvanced.Controls.Add(this.label11);
-			this.groupAdvanced.Controls.Add(this.label8);
-			this.groupAdvanced.Controls.Add(this.label9);
-			this.groupAdvanced.Controls.Add(this.checkSwaFull);
-			resources.ApplyResources(this.groupAdvanced, "groupAdvanced");
-			this.groupAdvanced.Name = "groupAdvanced";
-			this.groupAdvanced.TabStop = false;
+			this.groupPerformance.Controls.Add(this.checkOffloadOP);
+			this.groupPerformance.Controls.Add(this.checkOffloadKQV);
+			this.groupPerformance.Controls.Add(this.numMtpDraftTokens);
+			this.groupPerformance.Controls.Add(this.label55);
+			this.groupPerformance.Controls.Add(this.comboNUMAStrat);
+			this.groupPerformance.Controls.Add(this.checkFlashAttn);
+			this.groupPerformance.Controls.Add(this.checkMLock);
+			this.groupPerformance.Controls.Add(this.checkMMap);
+			this.groupPerformance.Controls.Add(this.label12);
+			resources.ApplyResources(this.groupPerformance, "groupPerformance");
+			this.groupPerformance.Name = "groupPerformance";
+			this.groupPerformance.TabStop = false;
 			// 
 			// checkOffloadOP
 			// 
@@ -2233,66 +2469,6 @@ namespace LMStud
 			resources.ApplyResources(this.label55, "label55");
 			this.label55.Name = "label55";
 			// 
-			// comboVType
-			// 
-			resources.ApplyResources(this.comboVType, "comboVType");
-			this.comboVType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-			this.comboVType.FormattingEnabled = true;
-			this.comboVType.Items.AddRange(new object[] {
-            resources.GetString("comboVType.Items"),
-            resources.GetString("comboVType.Items1"),
-            resources.GetString("comboVType.Items2"),
-            resources.GetString("comboVType.Items3"),
-            resources.GetString("comboVType.Items4")});
-			this.comboVType.Name = "comboVType";
-			this.toolTip1.SetToolTip(this.comboVType, resources.GetString("comboVType.ToolTip"));
-			// 
-			// label39
-			// 
-			resources.ApplyResources(this.label39, "label39");
-			this.label39.Name = "label39";
-			// 
-			// comboKType
-			// 
-			resources.ApplyResources(this.comboKType, "comboKType");
-			this.comboKType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-			this.comboKType.FormattingEnabled = true;
-			this.comboKType.Items.AddRange(new object[] {
-            resources.GetString("comboKType.Items"),
-            resources.GetString("comboKType.Items1"),
-            resources.GetString("comboKType.Items2"),
-            resources.GetString("comboKType.Items3"),
-            resources.GetString("comboKType.Items4")});
-			this.comboKType.Name = "comboKType";
-			this.toolTip1.SetToolTip(this.comboKType, resources.GetString("comboKType.ToolTip"));
-			// 
-			// label38
-			// 
-			resources.ApplyResources(this.label38, "label38");
-			this.label38.Name = "label38";
-			// 
-			// numMinP
-			// 
-			resources.ApplyResources(this.numMinP, "numMinP");
-			this.numMinP.DecimalPlaces = 2;
-			this.numMinP.Increment = new decimal(new int[] {
-            1,
-            0,
-            0,
-            131072});
-			this.numMinP.Maximum = new decimal(new int[] {
-            1,
-            0,
-            0,
-            0});
-			this.numMinP.Name = "numMinP";
-			this.toolTip1.SetToolTip(this.numMinP, resources.GetString("numMinP.ToolTip"));
-			this.numMinP.Value = new decimal(new int[] {
-            5,
-            0,
-            0,
-            131072});
-			// 
 			// comboNUMAStrat
 			// 
 			resources.ApplyResources(this.comboNUMAStrat, "comboNUMAStrat");
@@ -2307,92 +2483,6 @@ namespace LMStud
             resources.GetString("comboNUMAStrat.Items5")});
 			this.comboNUMAStrat.Name = "comboNUMAStrat";
 			this.toolTip1.SetToolTip(this.comboNUMAStrat, resources.GetString("comboNUMAStrat.ToolTip"));
-			// 
-			// numRepPen
-			// 
-			resources.ApplyResources(this.numRepPen, "numRepPen");
-			this.numRepPen.DecimalPlaces = 2;
-			this.numRepPen.Increment = new decimal(new int[] {
-            1,
-            0,
-            0,
-            131072});
-			this.numRepPen.Maximum = new decimal(new int[] {
-            10,
-            0,
-            0,
-            0});
-			this.numRepPen.Minimum = new decimal(new int[] {
-            1,
-            0,
-            0,
-            131072});
-			this.numRepPen.Name = "numRepPen";
-			this.toolTip1.SetToolTip(this.numRepPen, resources.GetString("numRepPen.ToolTip"));
-			this.numRepPen.Value = new decimal(new int[] {
-            11,
-            0,
-            0,
-            65536});
-			// 
-			// numBatchSize
-			// 
-			resources.ApplyResources(this.numBatchSize, "numBatchSize");
-			this.numBatchSize.Maximum = new decimal(new int[] {
-            1048576,
-            0,
-            0,
-            0});
-			this.numBatchSize.Name = "numBatchSize";
-			this.toolTip1.SetToolTip(this.numBatchSize, resources.GetString("numBatchSize.ToolTip"));
-			this.numBatchSize.Value = new decimal(new int[] {
-            2048,
-            0,
-            0,
-            0});
-			// 
-			// numTopK
-			// 
-			resources.ApplyResources(this.numTopK, "numTopK");
-			this.numTopK.Maximum = new decimal(new int[] {
-            100000,
-            0,
-            0,
-            0});
-			this.numTopK.Name = "numTopK";
-			this.toolTip1.SetToolTip(this.numTopK, resources.GetString("numTopK.ToolTip"));
-			this.numTopK.Value = new decimal(new int[] {
-            32,
-            0,
-            0,
-            0});
-			// 
-			// numTopP
-			// 
-			resources.ApplyResources(this.numTopP, "numTopP");
-			this.numTopP.DecimalPlaces = 2;
-			this.numTopP.Increment = new decimal(new int[] {
-            1,
-            0,
-            0,
-            131072});
-			this.numTopP.Maximum = new decimal(new int[] {
-            1,
-            0,
-            0,
-            0});
-			this.numTopP.Name = "numTopP";
-			this.toolTip1.SetToolTip(this.numTopP, resources.GetString("numTopP.ToolTip"));
-			this.numTopP.Value = new decimal(new int[] {
-            95,
-            0,
-            0,
-            131072});
-			// 
-			// label23
-			// 
-			resources.ApplyResources(this.label23, "label23");
-			this.label23.Name = "label23";
 			// 
 			// checkFlashAttn
 			// 
@@ -2418,69 +2508,20 @@ namespace LMStud
 			this.toolTip1.SetToolTip(this.checkMMap, resources.GetString("checkMMap.ToolTip"));
 			this.checkMMap.UseVisualStyleBackColor = true;
 			// 
-			// label6
-			// 
-			resources.ApplyResources(this.label6, "label6");
-			this.label6.Name = "label6";
-			// 
 			// label12
 			// 
 			resources.ApplyResources(this.label12, "label12");
 			this.label12.Name = "label12";
 			// 
-			// label11
-			// 
-			resources.ApplyResources(this.label11, "label11");
-			this.label11.Name = "label11";
-			// 
-			// label8
-			// 
-			resources.ApplyResources(this.label8, "label8");
-			this.label8.Name = "label8";
-			// 
-			// label9
-			// 
-			resources.ApplyResources(this.label9, "label9");
-			this.label9.Name = "label9";
-			// 
-			// checkSwaFull
-			// 
-			resources.ApplyResources(this.checkSwaFull, "checkSwaFull");
-			this.checkSwaFull.Checked = true;
-			this.checkSwaFull.CheckState = System.Windows.Forms.CheckState.Checked;
-			this.checkSwaFull.Name = "checkSwaFull";
-			this.toolTip1.SetToolTip(this.checkSwaFull, resources.GetString("checkSwaFull.ToolTip"));
-			this.checkSwaFull.UseVisualStyleBackColor = true;
-			// 
 			// groupCommon
 			// 
-			this.groupCommon.Controls.Add(this.numCtxSize);
 			this.groupCommon.Controls.Add(this.numGPULayers);
 			this.groupCommon.Controls.Add(this.numNGen);
-			this.groupCommon.Controls.Add(this.numTemp);
-			this.groupCommon.Controls.Add(this.label5);
-			this.groupCommon.Controls.Add(this.label7);
 			this.groupCommon.Controls.Add(this.label10);
 			this.groupCommon.Controls.Add(this.label4);
 			resources.ApplyResources(this.groupCommon, "groupCommon");
 			this.groupCommon.Name = "groupCommon";
 			this.groupCommon.TabStop = false;
-			// 
-			// numCtxSize
-			// 
-			resources.ApplyResources(this.numCtxSize, "numCtxSize");
-			this.numCtxSize.Maximum = new decimal(new int[] {
-            1048576,
-            0,
-            0,
-            0});
-			this.numCtxSize.Name = "numCtxSize";
-			this.toolTip1.SetToolTip(this.numCtxSize, resources.GetString("numCtxSize.ToolTip"));
-			this.numCtxSize.Value = new decimal(new int[] {
-            8192,
-            0,
-            0,
-            0});
 			// 
 			// numGPULayers
 			// 
@@ -2523,38 +2564,6 @@ namespace LMStud
             0,
             0,
             -2147483648});
-			// 
-			// numTemp
-			// 
-			resources.ApplyResources(this.numTemp, "numTemp");
-			this.numTemp.DecimalPlaces = 2;
-			this.numTemp.Increment = new decimal(new int[] {
-            1,
-            0,
-            0,
-            65536});
-			this.numTemp.Maximum = new decimal(new int[] {
-            1,
-            0,
-            0,
-            0});
-			this.numTemp.Name = "numTemp";
-			this.toolTip1.SetToolTip(this.numTemp, resources.GetString("numTemp.ToolTip"));
-			this.numTemp.Value = new decimal(new int[] {
-            5,
-            0,
-            0,
-            65536});
-			// 
-			// label5
-			// 
-			resources.ApplyResources(this.label5, "label5");
-			this.label5.Name = "label5";
-			// 
-			// label7
-			// 
-			resources.ApplyResources(this.label7, "label7");
-			this.label7.Name = "label7";
 			// 
 			// label10
 			// 
@@ -2717,6 +2726,13 @@ namespace LMStud
 			this.chatBoxToolStripMenuItem.Name = "chatBoxToolStripMenuItem";
 			resources.ApplyResources(this.chatBoxToolStripMenuItem, "chatBoxToolStripMenuItem");
 			// 
+			// chatWordWrapToolStripMenuItem
+			// 
+			this.chatWordWrapToolStripMenuItem.CheckOnClick = true;
+			this.chatWordWrapToolStripMenuItem.Name = "chatWordWrapToolStripMenuItem";
+			resources.ApplyResources(this.chatWordWrapToolStripMenuItem, "chatWordWrapToolStripMenuItem");
+			this.chatWordWrapToolStripMenuItem.Click += new System.EventHandler(this.ChatWordWrapToolStripMenuItem_Click);
+			// 
 			// chatFontSizeToolStripMenuItem
 			// 
 			this.chatFontSizeToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
@@ -2741,13 +2757,6 @@ namespace LMStud
             resources.GetString("toolStripComboChatFontSize.Items10")});
 			resources.ApplyResources(this.toolStripComboChatFontSize, "toolStripComboChatFontSize");
 			this.toolStripComboChatFontSize.Name = "toolStripComboChatFontSize";
-			// 
-			// chatWordWrapToolStripMenuItem
-			// 
-			this.chatWordWrapToolStripMenuItem.CheckOnClick = true;
-			this.chatWordWrapToolStripMenuItem.Name = "chatWordWrapToolStripMenuItem";
-			resources.ApplyResources(this.chatWordWrapToolStripMenuItem, "chatWordWrapToolStripMenuItem");
-			this.chatWordWrapToolStripMenuItem.Click += new System.EventHandler(this.ChatWordWrapToolStripMenuItem_Click);
 			// 
 			// inputBoxToolStripMenuItem
 			// 
@@ -2912,6 +2921,15 @@ namespace LMStud
 			this.tabPageChat.PerformLayout();
 			this.tabPageSettings.ResumeLayout(false);
 			this.tabPageSettings.PerformLayout();
+			this.groupContext.ResumeLayout(false);
+			((System.ComponentModel.ISupportInitialize)(this.numCtxSize)).EndInit();
+			((System.ComponentModel.ISupportInitialize)(this.numBatchSize)).EndInit();
+			this.groupSampler.ResumeLayout(false);
+			((System.ComponentModel.ISupportInitialize)(this.numTemp)).EndInit();
+			((System.ComponentModel.ISupportInitialize)(this.numRepPen)).EndInit();
+			((System.ComponentModel.ISupportInitialize)(this.numTopP)).EndInit();
+			((System.ComponentModel.ISupportInitialize)(this.numMinP)).EndInit();
+			((System.ComponentModel.ISupportInitialize)(this.numTopK)).EndInit();
 			this.groupBox8.ResumeLayout(false);
 			((System.ComponentModel.ISupportInitialize)(this.numCmdTimeout)).EndInit();
 			this.groupBox7.ResumeLayout(false);
@@ -2932,22 +2950,14 @@ namespace LMStud
 			((System.ComponentModel.ISupportInitialize)(this.numWakeWordSimilarity)).EndInit();
 			((System.ComponentModel.ISupportInitialize)(this.numWhisperTemp)).EndInit();
 			((System.ComponentModel.ISupportInitialize)(this.numFreqThreshold)).EndInit();
-			this.groupCPUParamsBatch.ResumeLayout(false);
-			((System.ComponentModel.ISupportInitialize)(this.numThreadsBatch)).EndInit();
 			this.groupCPUParams.ResumeLayout(false);
+			((System.ComponentModel.ISupportInitialize)(this.numThreadsBatch)).EndInit();
 			((System.ComponentModel.ISupportInitialize)(this.numThreads)).EndInit();
-			this.groupAdvanced.ResumeLayout(false);
+			this.groupPerformance.ResumeLayout(false);
 			((System.ComponentModel.ISupportInitialize)(this.numMtpDraftTokens)).EndInit();
-			((System.ComponentModel.ISupportInitialize)(this.numMinP)).EndInit();
-			((System.ComponentModel.ISupportInitialize)(this.numRepPen)).EndInit();
-			((System.ComponentModel.ISupportInitialize)(this.numBatchSize)).EndInit();
-			((System.ComponentModel.ISupportInitialize)(this.numTopK)).EndInit();
-			((System.ComponentModel.ISupportInitialize)(this.numTopP)).EndInit();
 			this.groupCommon.ResumeLayout(false);
-			((System.ComponentModel.ISupportInitialize)(this.numCtxSize)).EndInit();
 			((System.ComponentModel.ISupportInitialize)(this.numGPULayers)).EndInit();
 			((System.ComponentModel.ISupportInitialize)(this.numNGen)).EndInit();
-			((System.ComponentModel.ISupportInitialize)(this.numTemp)).EndInit();
 			this.tabPageModels.ResumeLayout(false);
 			this.tabPageHuggingFace.ResumeLayout(false);
 			this.tabPageHuggingFace.PerformLayout();
@@ -3010,7 +3020,7 @@ namespace LMStud
 		private System.Windows.Forms.ListView listViewMeta;
 		private System.Windows.Forms.ColumnHeader columnHeader3;
 		private System.Windows.Forms.ColumnHeader columnHeader4;
-		private System.Windows.Forms.GroupBox groupAdvanced;
+		private System.Windows.Forms.GroupBox groupPerformance;
 		private System.Windows.Forms.GroupBox groupCommon;
 		internal System.Windows.Forms.ToolStripStatusLabel labelTPS;
 		private System.Windows.Forms.Button butCodeBlock;
@@ -3031,7 +3041,6 @@ namespace LMStud
 		private System.Windows.Forms.ColumnHeader columnHeader12;
 		private System.Windows.Forms.ColumnHeader columnHeader13;
 		private System.Windows.Forms.ProgressBar progressBar1;
-		private System.Windows.Forms.GroupBox groupCPUParamsBatch;
 		private System.Windows.Forms.NumericUpDown numThreadsBatch;
 		private System.Windows.Forms.Label label14;
 		private System.Windows.Forms.GroupBox groupCPUParams;
@@ -3237,5 +3246,7 @@ namespace LMStud
 		private System.Windows.Forms.ToolStripMenuItem chatWordWrapToolStripMenuItem;
 		private System.Windows.Forms.ToolStripComboBox toolStripComboChatFontSize;
 		private System.Windows.Forms.ToolStripMenuItem chatBoxToolStripMenuItem;
+		private System.Windows.Forms.GroupBox groupContext;
+		private System.Windows.Forms.GroupBox groupSampler;
 	}
 }
