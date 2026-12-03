@@ -25,6 +25,7 @@ namespace LMStud
 				if(components != null){ components.Dispose(); }
 			}
 			base.Dispose(disposing);
+			if(disposing) _inputFont?.Dispose();
 		}
 
 		#region Windows Form Designer generated code
@@ -297,6 +298,14 @@ namespace LMStud
 			this.exportChatToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
 			this.restoreChatToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
 			this.viewToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+			this.chatBoxToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+			this.chatFontSizeToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+			this.toolStripComboChatFontSize = new System.Windows.Forms.ToolStripComboBox();
+			this.chatWordWrapToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+			this.inputBoxToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+			this.inputWordWrapToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+			this.inputFontSizeToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+			this.toolStripComboInputFontSize = new System.Windows.Forms.ToolStripComboBox();
 			this.checkAutoScroll = new System.Windows.Forms.ToolStripMenuItem();
 			this.checkStream = new System.Windows.Forms.ToolStripMenuItem();
 			this.checkMarkdown = new System.Windows.Forms.ToolStripMenuItem();
@@ -2694,11 +2703,94 @@ namespace LMStud
 			// 
 			this.viewToolStripMenuItem.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
 			this.viewToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.chatBoxToolStripMenuItem,
+            this.inputBoxToolStripMenuItem,
             this.checkAutoScroll,
             this.checkStream,
             this.checkMarkdown});
 			this.viewToolStripMenuItem.Name = "viewToolStripMenuItem";
 			resources.ApplyResources(this.viewToolStripMenuItem, "viewToolStripMenuItem");
+			// 
+			// chatBoxToolStripMenuItem
+			// 
+			this.chatBoxToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.chatWordWrapToolStripMenuItem,
+            this.chatFontSizeToolStripMenuItem});
+			this.chatBoxToolStripMenuItem.Name = "chatBoxToolStripMenuItem";
+			resources.ApplyResources(this.chatBoxToolStripMenuItem, "chatBoxToolStripMenuItem");
+			// 
+			// chatFontSizeToolStripMenuItem
+			// 
+			this.chatFontSizeToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.toolStripComboChatFontSize});
+			this.chatFontSizeToolStripMenuItem.Name = "chatFontSizeToolStripMenuItem";
+			resources.ApplyResources(this.chatFontSizeToolStripMenuItem, "chatFontSizeToolStripMenuItem");
+			// 
+			// toolStripComboChatFontSize
+			// 
+			this.toolStripComboChatFontSize.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+			this.toolStripComboChatFontSize.Items.AddRange(new object[] {
+            resources.GetString("toolStripComboChatFontSize.Items"),
+            resources.GetString("toolStripComboChatFontSize.Items1"),
+            resources.GetString("toolStripComboChatFontSize.Items2"),
+            resources.GetString("toolStripComboChatFontSize.Items3"),
+            resources.GetString("toolStripComboChatFontSize.Items4"),
+            resources.GetString("toolStripComboChatFontSize.Items5"),
+            resources.GetString("toolStripComboChatFontSize.Items6"),
+            resources.GetString("toolStripComboChatFontSize.Items7"),
+            resources.GetString("toolStripComboChatFontSize.Items8"),
+            resources.GetString("toolStripComboChatFontSize.Items9"),
+            resources.GetString("toolStripComboChatFontSize.Items10")});
+			resources.ApplyResources(this.toolStripComboChatFontSize, "toolStripComboChatFontSize");
+			this.toolStripComboChatFontSize.Name = "toolStripComboChatFontSize";
+			// 
+			// chatWordWrapToolStripMenuItem
+			// 
+			this.chatWordWrapToolStripMenuItem.CheckOnClick = true;
+			this.chatWordWrapToolStripMenuItem.Name = "chatWordWrapToolStripMenuItem";
+			resources.ApplyResources(this.chatWordWrapToolStripMenuItem, "chatWordWrapToolStripMenuItem");
+			this.chatWordWrapToolStripMenuItem.Click += new System.EventHandler(this.ChatWordWrapToolStripMenuItem_Click);
+			// 
+			// inputBoxToolStripMenuItem
+			// 
+			this.inputBoxToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.inputWordWrapToolStripMenuItem,
+            this.inputFontSizeToolStripMenuItem});
+			this.inputBoxToolStripMenuItem.Name = "inputBoxToolStripMenuItem";
+			resources.ApplyResources(this.inputBoxToolStripMenuItem, "inputBoxToolStripMenuItem");
+			// 
+			// inputWordWrapToolStripMenuItem
+			// 
+			this.inputWordWrapToolStripMenuItem.CheckOnClick = true;
+			this.inputWordWrapToolStripMenuItem.Name = "inputWordWrapToolStripMenuItem";
+			resources.ApplyResources(this.inputWordWrapToolStripMenuItem, "inputWordWrapToolStripMenuItem");
+			this.inputWordWrapToolStripMenuItem.Click += new System.EventHandler(this.WordWrapToolStripMenuItem_Click);
+			// 
+			// inputFontSizeToolStripMenuItem
+			// 
+			this.inputFontSizeToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.toolStripComboInputFontSize});
+			this.inputFontSizeToolStripMenuItem.Name = "inputFontSizeToolStripMenuItem";
+			resources.ApplyResources(this.inputFontSizeToolStripMenuItem, "inputFontSizeToolStripMenuItem");
+			// 
+			// toolStripComboInputFontSize
+			// 
+			this.toolStripComboInputFontSize.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+			this.toolStripComboInputFontSize.Items.AddRange(new object[] {
+            resources.GetString("toolStripComboInputFontSize.Items"),
+            resources.GetString("toolStripComboInputFontSize.Items1"),
+            resources.GetString("toolStripComboInputFontSize.Items2"),
+            resources.GetString("toolStripComboInputFontSize.Items3"),
+            resources.GetString("toolStripComboInputFontSize.Items4"),
+            resources.GetString("toolStripComboInputFontSize.Items5"),
+            resources.GetString("toolStripComboInputFontSize.Items6"),
+            resources.GetString("toolStripComboInputFontSize.Items7"),
+            resources.GetString("toolStripComboInputFontSize.Items8"),
+            resources.GetString("toolStripComboInputFontSize.Items9"),
+            resources.GetString("toolStripComboInputFontSize.Items10"),
+            resources.GetString("toolStripComboInputFontSize.Items11")});
+			resources.ApplyResources(this.toolStripComboInputFontSize, "toolStripComboInputFontSize");
+			this.toolStripComboInputFontSize.Name = "toolStripComboInputFontSize";
 			// 
 			// checkAutoScroll
 			// 
@@ -3139,5 +3231,13 @@ namespace LMStud
 		private System.Windows.Forms.Button butRefreshMcpTools;
 		private System.Windows.Forms.Label labelMcpTools;
 		private System.Windows.Forms.ListBox listMcpTools;
+		private System.Windows.Forms.ToolStripMenuItem inputBoxToolStripMenuItem;
+		private System.Windows.Forms.ToolStripMenuItem inputWordWrapToolStripMenuItem;
+		private System.Windows.Forms.ToolStripMenuItem inputFontSizeToolStripMenuItem;
+		private System.Windows.Forms.ToolStripComboBox toolStripComboInputFontSize;
+		private System.Windows.Forms.ToolStripMenuItem chatFontSizeToolStripMenuItem;
+		private System.Windows.Forms.ToolStripMenuItem chatWordWrapToolStripMenuItem;
+		private System.Windows.Forms.ToolStripComboBox toolStripComboChatFontSize;
+		private System.Windows.Forms.ToolStripMenuItem chatBoxToolStripMenuItem;
 	}
 }

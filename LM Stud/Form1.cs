@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -12,6 +13,8 @@ namespace LMStud{
 		private static readonly NativeMethods.SpeechEndCallback SpeechEndCallback = STT.SpeechEndCallback;
 		private static readonly NativeMethods.RetokenizationCallback RetokenizationCallback = NativeRetokenizationCallback;
 		private readonly string _numCtxSizeToolTip;
+		private readonly Font _defaultInputFont;
+		private Font _inputFont;
 		internal readonly List<ChatMessageControl> ChatMessages = new List<ChatMessageControl>();
 		private LVColumnClickHandler _columnClickHandler;
 		private int _retokenizeCount;
@@ -34,6 +37,8 @@ namespace LMStud{
 			_huggingFaceUrl = huggingFaceUrl.TrimEnd('/');
 			_showDownloadNotification = downloadNotification ?? ((message, icon) => MessageBox.Show(this, message, Resources.LM_Stud, MessageBoxButtons.OK, icon));
 			InitializeComponent();
+			_defaultInputFont = textInput.Font;
+			InitTextViewSettings();
 			Icon = Resources.LM_Stud_256;
 			Generation.MainForm = this;
 			STT.MainForm = this;
@@ -172,6 +177,53 @@ namespace LMStud{
 		private void CheckAutoScroll_CheckedChanged(object sender, EventArgs e){panelChat.AutoScrollEnable = checkAutoScroll.Checked;}
 		internal void CheckMarkdown_CheckedChanged(object sender, EventArgs e){
 			foreach(var message in ChatMessages) message.Markdown = ShouldUseMarkdown(message);
+		}
+		private void WordWrapToolStripMenuItem_Click(object sender, EventArgs e){
+			textInput.WordWrap = inputWordWrapToolStripMenuItem.Checked;
+			Settings.Default.InputWordWrap = textInput.WordWrap;
+			Settings.Default.Save();
+		}
+		private void ChatWordWrapToolStripMenuItem_Click(object sender, EventArgs e){
+			var wrap = chatWordWrapToolStripMenuItem.Checked;
+			foreach(var message in ChatMessages) message.WordWrap = wrap;
+			Settings.Default.ChatWordWrap = wrap;
+			Settings.Default.Save();
+		}
+		private void InitTextViewSettings(){
+			_ = inputFontSizeToolStripMenuItem.DropDown.Handle;
+			_ = chatFontSizeToolStripMenuItem.DropDown.Handle;
+			textInput.WordWrap = inputWordWrapToolStripMenuItem.Checked = Settings.Default.InputWordWrap;
+			chatWordWrapToolStripMenuItem.Checked = Settings.Default.ChatWordWrap;
+			SelectFontSize(toolStripComboInputFontSize, Settings.Default.InputFontSize);
+			SelectFontSize(toolStripComboChatFontSize, Settings.Default.ChatFontSize);
+			ApplyInputFontSize(SelectedFontSize(toolStripComboInputFontSize));
+			toolStripComboInputFontSize.SelectedIndexChanged += InputFontSizeChanged;
+			toolStripComboChatFontSize.SelectedIndexChanged += ChatFontSizeChanged;
+		}
+		private static void SelectFontSize(ToolStripComboBox combo, int size){
+			var index = combo.FindStringExact(size.ToString(CultureInfo.InvariantCulture));
+			combo.SelectedIndex = Math.Max(0, index);
+		}
+		private static int SelectedFontSize(ToolStripComboBox combo){
+			return int.TryParse(combo.SelectedItem as string, NumberStyles.None, CultureInfo.InvariantCulture, out var size) ? size : 0;
+		}
+		private void ApplyInputFontSize(int size){
+			var previousFont = _inputFont;
+			_inputFont = size == 0 ? null : new Font(_defaultInputFont.FontFamily, size, _defaultInputFont.Style);
+			textInput.Font = _inputFont ?? _defaultInputFont;
+			previousFont?.Dispose();
+		}
+		private void InputFontSizeChanged(object sender, EventArgs e){
+			var size = SelectedFontSize(toolStripComboInputFontSize);
+			ApplyInputFontSize(size);
+			Settings.Default.InputFontSize = size;
+			Settings.Default.Save();
+		}
+		private void ChatFontSizeChanged(object sender, EventArgs e){
+			var size = SelectedFontSize(toolStripComboChatFontSize);
+			foreach(var message in ChatMessages) message.SetTextFontSize(size);
+			Settings.Default.ChatFontSize = size;
+			Settings.Default.Save();
 		}
 		private bool ShouldUseMarkdown(ChatMessageControl message){
 			return checkMarkdown.Checked && message.Role != MessageRole.Tool && (message.ApiToolCalls == null || message.ApiToolCalls.Count == 0);
@@ -441,6 +493,8 @@ namespace LMStud{
 			var useMarkdown = checkMarkdown.Checked && role != MessageRole.Tool && (toolCalls == null || toolCalls.Count == 0);
 			var cm = new ChatMessageControl(role, think, message ?? "", useMarkdown){ ApiToolCalls = toolCalls, ApiToolCallId = toolCallId, NativeBacked = nativeBacked };
 			cm.Width = panelChat.ClientSize.Width;
+			cm.SetTextFontSize(SelectedFontSize(toolStripComboChatFontSize));
+			cm.WordWrap = chatWordWrapToolStripMenuItem.Checked;
 			if(!nativeBacked){
 				cm.butEdit.Enabled = false;
 				cm.butEdit.Visible = false;

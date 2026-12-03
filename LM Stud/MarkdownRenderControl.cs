@@ -21,6 +21,7 @@ namespace LMStud{
 		private readonly ContextMenuStrip _contextMenu;
 		private readonly MarkdownImageLoader _imageLoader;
 		private readonly GdiMarkdownRenderer _renderer = new GdiMarkdownRenderer();
+		private HScrollBar _horizontalScrollBar;
 		private int _layoutWidth = -1;
 		private string _markdownText = string.Empty;
 		private Point _mouseDownLocation;
@@ -29,11 +30,11 @@ namespace LMStud{
 		private bool _selecting;
 		private int _selectionAnchor;
 		private bool _selectionMoved;
+		private bool _wordWrap = true;
 		public MarkdownRenderControl(){
 			_imageLoader = new MarkdownImageLoader(ImageLoaded);
 			DoubleBuffered = true;
-			SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Selectable | ControlStyles.Opaque,
-					true);
+			SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Selectable | ControlStyles.Opaque, true);
 			BackColor = SystemColors.Window;
 			ForeColor = SystemColors.WindowText;
 			TabStop = true;
@@ -52,6 +53,15 @@ namespace LMStud{
 		[Category("Behavior")]
 		[DefaultValue(true)]
 		internal bool RenderMarkdown{get => _renderMarkdown; set => SetContent(_markdownText, value);}
+		internal bool WordWrap{
+			get => _wordWrap;
+			set{
+				if(_wordWrap == value) return;
+				_wordWrap = value;
+				_preferredCaretX = float.NaN;
+				Relayout();
+			}
+		}
 		[Browsable(false)]
 		[DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
 		internal int ContentHeight{get; private set;}
@@ -59,6 +69,7 @@ namespace LMStud{
 		internal int SelectionLength => Math.Abs(CaretPosition - _selectionAnchor);
 		internal int CaretPosition{get; private set;}
 		internal int LayoutCount{get; private set;}
+		private int HorizontalOffset => _horizontalScrollBar?.Value ?? 0;
 		internal void SetContent(string markdownText, bool renderMarkdown, bool notifyHeightChanged = true){
 			markdownText = markdownText ?? string.Empty;
 			if(_markdownText == markdownText && _renderMarkdown == renderMarkdown) return;
@@ -96,23 +107,45 @@ namespace LMStud{
 			LayoutCount++;
 			var width = Math.Max(10, ClientSize.Width - ContentPadding*2);
 			_layoutWidth = width;
-			_renderer.Layout(_markdownText, Font, width, ForeColor, BackColor, _imageLoader.Get, _renderMarkdown);
+			_renderer.Layout(_markdownText, Font, width, ForeColor, BackColor, _imageLoader.Get, _renderMarkdown, _wordWrap);
 			var textLength = _renderer.PlainText.Length;
 			_selectionAnchor = UnicodeText.NormalizeCaretPosition(_renderer.PlainText, Math.Min(_selectionAnchor, textLength));
 			CaretPosition = UnicodeText.NormalizeCaretPosition(_renderer.PlainText, Math.Min(CaretPosition, textLength));
-			var contentHeight = Math.Max(18, _renderer.TotalHeight + 8);
+			var contentHeight = Math.Max(18, _renderer.TotalHeight + ContentPadding*2) + UpdateHorizontalScrollBar(width);
 			if(ContentHeight != contentHeight){
 				ContentHeight = contentHeight;
 				if(notifyHeightChanged) ContentHeightChanged?.Invoke(this, EventArgs.Empty);
 			}
 			Invalidate();
 		}
+		private int UpdateHorizontalScrollBar(int viewportWidth){
+			var extent = _renderer.TotalWidth;
+			if(_wordWrap || extent <= viewportWidth){
+				if(_horizontalScrollBar != null){
+					_horizontalScrollBar.Visible = false;
+					_horizontalScrollBar.Value = 0;
+				}
+				return 0;
+			}
+			if(_horizontalScrollBar == null){
+				_horizontalScrollBar = new HScrollBar{ Dock = DockStyle.Bottom, TabStop = false };
+				_horizontalScrollBar.ValueChanged += (sender, e) => Invalidate();
+				Controls.Add(_horizontalScrollBar);
+			}
+			_horizontalScrollBar.Maximum = extent - 1;
+			_horizontalScrollBar.LargeChange = viewportWidth;
+			_horizontalScrollBar.SmallChange = Math.Max(1, Font.Height);
+			_horizontalScrollBar.Value = Math.Min(HorizontalOffset, extent - viewportWidth);
+			_horizontalScrollBar.Visible = true;
+			return _horizontalScrollBar.Height;
+		}
 		protected override void OnPaint(PaintEventArgs e){
 			e.Graphics.Clear(BackColor);
-			_renderer.Draw(e.Graphics, SelectionStart, SelectionLength, SystemColors.Highlight, SystemColors.HighlightText, ContentPadding, ContentPadding);
+			var offsetX = ContentPadding - HorizontalOffset;
+			_renderer.Draw(e.Graphics, SelectionStart, SelectionLength, SystemColors.Highlight, SystemColors.HighlightText, offsetX, ContentPadding);
 			if(Focused && SelectionLength == 0){
 				var caret = _renderer.GetCaretRectangle(CaretPosition);
-				using(var pen = new Pen(ForeColor)){ e.Graphics.DrawLine(pen, caret.Left + ContentPadding, caret.Top + ContentPadding, caret.Left + ContentPadding, caret.Bottom + ContentPadding); }
+				using(var pen = new Pen(ForeColor)){ e.Graphics.DrawLine(pen, caret.Left + offsetX, caret.Top + ContentPadding, caret.Left + offsetX, caret.Bottom + ContentPadding); }
 			}
 		}
 		protected override void OnMouseDown(MouseEventArgs e){
@@ -288,11 +321,18 @@ namespace LMStud{
 			return next < 0 ? text.Length : Math.Min(text.Length, next + 1);
 		}
 		private void EnsureCaretVisible(){
+			var caret = _renderer.GetCaretRectangle(CaretPosition);
+			if(_horizontalScrollBar?.Visible == true){
+				var left = (int)caret.Left;
+				var width = _horizontalScrollBar.LargeChange;
+				if(CaretPosition == 0) _horizontalScrollBar.Value = 0;
+				else if(left < HorizontalOffset) _horizontalScrollBar.Value = left;
+				else if(left >= HorizontalOffset + width) _horizontalScrollBar.Value = Math.Min(_renderer.TotalWidth - width, left - width + 1);
+			}
 			var parent = Parent;
 			while(parent != null && !(parent is MyFlowLayoutPanel)) parent = parent.Parent;
 			var scrollPanel = parent as MyFlowLayoutPanel;
 			if(scrollPanel == null || !IsHandleCreated || !scrollPanel.IsHandleCreated) return;
-			var caret = _renderer.GetCaretRectangle(CaretPosition);
 			var top = scrollPanel.PointToClient(PointToScreen(new Point((int)caret.Left + ContentPadding, (int)caret.Top + ContentPadding))).Y;
 			var bottom = top + (int)Math.Ceiling(caret.Height);
 			var scrollOffset = -scrollPanel.AutoScrollPosition.Y;
@@ -310,7 +350,7 @@ namespace LMStud{
 			try{ Clipboard.SetText(_renderer.PlainText.Substring(SelectionStart, SelectionLength)); } catch(ExternalException){}
 		}
 		private int HitTestText(Point point){return _renderer.HitTestText(ToRendererPoint(point));}
-		private static Point ToRendererPoint(Point point){return new Point(point.X - ContentPadding, point.Y - ContentPadding);}
+		private Point ToRendererPoint(Point point){return new Point(point.X - ContentPadding + HorizontalOffset, point.Y - ContentPadding);}
 		private static void OpenLink(string link){
 			if(string.IsNullOrEmpty(link)) return;
 			try{
@@ -431,11 +471,13 @@ namespace LMStud{
 		private Color _tableCellColor;
 		private Color _tableHeaderColor;
 		private Color _textColor;
+		private bool _wordWrap;
 		internal GdiMarkdownRenderer(){
 			_measureHdc = GdiText.CreateCompatibleDC(IntPtr.Zero);
 			if(_measureHdc == IntPtr.Zero) throw new InvalidOperationException("Unable to create a text measurement context.");
 		}
 		internal int TotalHeight{get; private set;}
+		internal int TotalWidth{get; private set;}
 		internal string PlainText{get; private set;} = string.Empty;
 		internal int TextRendererMeasurementCount{get; private set;}
 		public void Dispose(){
@@ -446,7 +488,7 @@ namespace LMStud{
 			_fontCache.Clear();
 			GdiText.DeleteDC(_measureHdc);
 		}
-		internal void Layout(string markdown, Font baseFont, int width, Color textColor, Color backColor, Func<string, Image> imageResolver = null, bool renderMarkdown = true){
+		internal void Layout(string markdown, Font baseFont, int width, Color textColor, Color backColor, Func<string, Image> imageResolver = null, bool renderMarkdown = true, bool wordWrap = true){
 			_ops.Clear();
 			_linkRegions.Clear();
 			_plainText.Clear();
@@ -458,6 +500,7 @@ namespace LMStud{
 			_textColor = textColor;
 			_imageResolver = imageResolver;
 			_layoutWidth = Math.Max(10, width);
+			_wordWrap = wordWrap;
 			_codeBackColor = Blend(textColor, backColor, 0.08f);
 			_codeBorderColor = Blend(textColor, backColor, 0.20f);
 			_mutedColor = Blend(textColor, backColor, 0.55f);
@@ -473,8 +516,7 @@ namespace LMStud{
 						AppendLineBreak();
 						y += _baseFont.GetHeight()*EmptyLineHeightFactor;
 					} else{ y = AddPlainParagraph(line, y, _layoutWidth); }
-				PlainText = _plainText.ToString().TrimEnd('\n');
-				TotalHeight = (int)Math.Ceiling(Math.Max(y, _baseFont.GetHeight() + 2));
+				FinishLayout(y);
 				return;
 			}
 			for(var i = 0; i < lines.Length; i++){
@@ -547,8 +589,12 @@ namespace LMStud{
 				}
 				y = AddInlineParagraph(line, y, _layoutWidth, 0, false, 0, null);
 			}
+			FinishLayout(y);
+		}
+		private void FinishLayout(float y){
 			PlainText = _plainText.ToString().TrimEnd('\n');
 			TotalHeight = (int)Math.Ceiling(Math.Max(y, _baseFont.GetHeight() + 2));
+			TotalWidth = _wordWrap || _ops.Count == 0 ? 0 : (int)Math.Ceiling(_ops.Max(op => op.Rect.Right));
 		}
 		private float AddPlainParagraph(string text, float y, int width){
 			var font = GetFont(FontStyle.Regular);
@@ -566,7 +612,7 @@ namespace LMStud{
 				var placeholderHeight = Math.Max(48f, _baseFont.GetHeight() + 24);
 				_ops.Add(DrawOp.FilledRect(0, y, width, placeholderHeight, _codeBackColor));
 				_ops.Add(DrawOp.StrokeRect(new RectangleF(0, y, width, placeholderHeight), _codeBorderColor));
-				AppendVisibleText("[Image: " + caption + "]", 10, y + 10, GetFont(FontStyle.Italic), _mutedColor, false, false, null, width - 20);
+				AppendVisibleText("[Image: " + caption + "]", 10, y + 10, GetFont(FontStyle.Italic), _mutedColor, false, false, null, _wordWrap ? width - 20 : float.PositiveInfinity);
 				AppendLineBreak();
 				return y + placeholderHeight + 6;
 			}
@@ -577,7 +623,7 @@ namespace LMStud{
 			var imageRect = new RectangleF(x, y, imageWidth, imageHeight);
 			_ops.Add(DrawOp.Image(imageRect, image));
 			var captionY = y + imageHeight + 3;
-			AppendVisibleText(caption, 0, captionY, GetFont(FontStyle.Italic, _baseFont.Size*0.9f), _mutedColor, false, false, null, width);
+			AppendVisibleText(caption, 0, captionY, GetFont(FontStyle.Italic, _baseFont.Size*0.9f), _mutedColor, false, false, null, _wordWrap ? width : float.PositiveInfinity);
 			AppendLineBreak();
 			return captionY + GetLineHeight(_baseFont) + 6;
 		}
@@ -646,32 +692,52 @@ namespace LMStud{
 			var normal = GetFont(FontStyle.Regular);
 			var bold = GetFont(FontStyle.Bold);
 			var lineHeight = GetLineHeight(normal);
+			var cells = rows.Select(row => row.Select(value => ParseInline(value.Trim())).ToArray()).ToArray();
+			var columnWidths = Enumerable.Repeat(cellWidth, columns).ToArray();
+			if(!_wordWrap)
+				for(var rowIndex = 0; rowIndex < cells.Length; rowIndex++)
+					for(var column = 0; column < cells[rowIndex].Length; column++)
+						columnWidths[column] = Math.Max(columnWidths[column], MeasureUnwrappedCellWidth(cells[rowIndex][column], rowIndex == 0 ? bold : normal) + 9);
+			var columnLefts = new float[columns];
+			for(var column = 1; column < columns; column++) columnLefts[column] = columnLefts[column - 1] + columnWidths[column - 1];
 			for(var rowIndex = 0; rowIndex < rows.Count; rowIndex++){
-				var cellRuns = new List<InlineRun>[columns];
+				var cellRuns = cells[rowIndex];
 				var rowLines = 1;
 				var paragraphFont = rowIndex == 0 ? bold : normal;
-				for(var column = 0; column < columns; column++){
-					var value = column < rows[rowIndex].Length ? rows[rowIndex][column].Trim() : string.Empty;
-					cellRuns[column] = ParseInline(value);
-					rowLines = Math.Max(rowLines, MeasureInlineLineCount(cellRuns[column], paragraphFont, Math.Max(8, cellWidth - 8)));
-				}
+				for(var column = 0; column < cellRuns.Length; column++)
+					rowLines = Math.Max(rowLines, MeasureInlineLineCount(cellRuns[column], paragraphFont, Math.Max(8, columnWidths[column] - 8)));
 				var rowHeight = rowLines*lineHeight + 8;
 				for(var column = 0; column < columns; column++){
-					var rect = new RectangleF(column*cellWidth, y, cellWidth, rowHeight);
+					var rect = new RectangleF(columnLefts[column], y, columnWidths[column], rowHeight);
 					_ops.Add(DrawOp.FilledRect(rect.X, rect.Y, rect.Width, rect.Height, rowIndex == 0 ? _tableHeaderColor : _tableCellColor));
 					_ops.Add(DrawOp.StrokeRect(rect, _codeBorderColor));
 				}
 				for(var column = 0; column < columns; column++){
-					var rect = new RectangleF(column*cellWidth, y, cellWidth, rowHeight);
 					if(column > 0) _plainText.Append('\t');
-					AddInlineCellContent(cellRuns[column], paragraphFont, rect.X + 4, rect.Y + 4, Math.Max(8, cellWidth - 8), lineHeight);
+					if(column < cellRuns.Length)
+						AddInlineCellContent(cellRuns[column], paragraphFont, columnLefts[column] + 4, y + 4, Math.Max(8, columnWidths[column] - 8), lineHeight);
 				}
 				AppendLineBreak();
 				y += rowHeight;
 			}
 			return y + 6;
 		}
+		private float MeasureUnwrappedCellWidth(List<InlineRun> runs, Font paragraphFont){
+			var width = 0f;
+			var widest = 0f;
+			foreach(var run in runs){
+				if(run.Kind == InlineKind.Break){
+					widest = Math.Max(widest, width);
+					width = 0;
+					continue;
+				}
+				var font = ResolveRunFont(paragraphFont, run);
+				foreach(var token in EnumerateDrawTokens(run.Text)) width += MeasureTextWidth(token, font);
+			}
+			return Math.Max(width, widest);
+		}
 		private int MeasureInlineLineCount(List<InlineRun> runs, Font paragraphFont, float width){
+			if(!_wordWrap) return 1 + runs.Count(run => run.Kind == InlineKind.Break);
 			var x = 0f;
 			var line = 0;
 			foreach(var run in runs){
@@ -728,8 +794,8 @@ namespace LMStud{
 		}
 		private List<string> WrapText(string text, Font font, float width){
 			var result = new List<string>();
-			if(string.IsNullOrEmpty(text)){
-				result.Add(string.Empty);
+			if(!_wordWrap || text.Length == 0){
+				result.Add(text);
 				return result;
 			}
 			var start = 0;
@@ -756,14 +822,13 @@ namespace LMStud{
 		private float AddCodeBlock(List<string> codeLines, float y, int width){
 			var mono = GetFont(FontStyle.Regular, _baseFont.Size*0.95f, "Consolas");
 			var lineHeight = GetLineHeight(mono);
-			var wrappedLines = new List<string>();
-			foreach(var wrapped in codeLines.Select(line => WrapText(line, mono, Math.Max(8, width - 16)))) wrappedLines.AddRange(wrapped);
-			if(wrappedLines.Count == 0) wrappedLines.Add(string.Empty);
-			var blockHeight = wrappedLines.Count*lineHeight + 8;
+			if(!_wordWrap && codeLines.Count != 0) width = Math.Max(width, (int)Math.Ceiling(codeLines.Max(line => MeasureTextWidth(line, mono))) + 17);
+			var wrappedLines = codeLines.Select(line => WrapText(line, mono, Math.Max(8, width - 16))).ToList();
+			var blockHeight = Math.Max(1, wrappedLines.Sum(lines => lines.Count))*lineHeight + 8;
 			_ops.Add(DrawOp.FilledRect(0, y, width, blockHeight, _codeBackColor));
 			_ops.Add(DrawOp.StrokeRect(new RectangleF(0, y, width, blockHeight), _codeBorderColor));
 			var visualLine = 0;
-			foreach(var wrapped in codeLines.Select(sourceLine => WrapText(sourceLine, mono, Math.Max(8, width - 16)))){
+			foreach(var wrapped in wrappedLines){
 				foreach(var line in wrapped){
 					AppendVisibleText(line, 8, y + 4 + visualLine*lineHeight, mono, _textColor, false, false, null, width - 16);
 					visualLine++;
@@ -808,12 +873,12 @@ namespace LMStud{
 				var available = Math.Max(1f, rightEdge - x);
 				var remaining = token.Length - tokenStart;
 				var lineWidth = Math.Max(1f, rightEdge - indent);
-				if(x > indent && ShouldWrapWholeToken(token, tokenStart, remaining, font, available, lineWidth)){
+				if(_wordWrap && x > indent && ShouldWrapWholeToken(token, tokenStart, remaining, font, available, lineWidth)){
 					x = indent;
 					y += lineHeight;
 					available = lineWidth;
 				}
-				var fit = FittedCharacterCount(token, tokenStart, remaining, font, available);
+				var fit = _wordWrap ? FittedCharacterCount(token, tokenStart, remaining, font, available) : remaining;
 				if(fit == 0 && x > indent){
 					x = indent;
 					y += lineHeight;

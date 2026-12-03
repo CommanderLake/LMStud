@@ -7585,20 +7585,137 @@ An empty path enables full filesystem access with absolute paths.</value>
   <data name="chatToolStripMenuItem.Text" xml:space="preserve">
     <value>&amp;Chat</value>
   </data>
+  <data name="chatWordWrapToolStripMenuItem.Size" type="System.Drawing.Size, System.Drawing">
+    <value>180, 22</value>
+  </data>
+  <data name="chatWordWrapToolStripMenuItem.Text" xml:space="preserve">
+    <value>Word Wrap</value>
+  </data>
+  <data name="toolStripComboChatFontSize.Items" xml:space="preserve">
+    <value>6</value>
+  </data>
+  <data name="toolStripComboChatFontSize.Items1" xml:space="preserve">
+    <value>7</value>
+  </data>
+  <data name="toolStripComboChatFontSize.Items2" xml:space="preserve">
+    <value>8</value>
+  </data>
+  <data name="toolStripComboChatFontSize.Items3" xml:space="preserve">
+    <value>9</value>
+  </data>
+  <data name="toolStripComboChatFontSize.Items4" xml:space="preserve">
+    <value>10</value>
+  </data>
+  <data name="toolStripComboChatFontSize.Items5" xml:space="preserve">
+    <value>11</value>
+  </data>
+  <data name="toolStripComboChatFontSize.Items6" xml:space="preserve">
+    <value>12</value>
+  </data>
+  <data name="toolStripComboChatFontSize.Items7" xml:space="preserve">
+    <value>13</value>
+  </data>
+  <data name="toolStripComboChatFontSize.Items8" xml:space="preserve">
+    <value>14</value>
+  </data>
+  <data name="toolStripComboChatFontSize.Items9" xml:space="preserve">
+    <value>15</value>
+  </data>
+  <data name="toolStripComboChatFontSize.Items10" xml:space="preserve">
+    <value>16</value>
+  </data>
+  <data name="toolStripComboChatFontSize.MaxDropDownItems" type="System.Int32, mscorlib">
+    <value>12</value>
+  </data>
+  <data name="toolStripComboChatFontSize.Size" type="System.Drawing.Size, System.Drawing">
+    <value>121, 21</value>
+  </data>
+  <data name="chatFontSizeToolStripMenuItem.Size" type="System.Drawing.Size, System.Drawing">
+    <value>180, 22</value>
+  </data>
+  <data name="chatFontSizeToolStripMenuItem.Text" xml:space="preserve">
+    <value>Font Size</value>
+  </data>
+  <data name="chatBoxToolStripMenuItem.Size" type="System.Drawing.Size, System.Drawing">
+    <value>180, 22</value>
+  </data>
+  <data name="chatBoxToolStripMenuItem.Text" xml:space="preserve">
+    <value>Chat Box</value>
+  </data>
+  <data name="inputWordWrapToolStripMenuItem.Size" type="System.Drawing.Size, System.Drawing">
+    <value>180, 22</value>
+  </data>
+  <data name="inputWordWrapToolStripMenuItem.Text" xml:space="preserve">
+    <value>Word Wrap</value>
+  </data>
+  <data name="toolStripComboInputFontSize.Items" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="toolStripComboInputFontSize.Items1" xml:space="preserve">
+    <value>6</value>
+  </data>
+  <data name="toolStripComboInputFontSize.Items2" xml:space="preserve">
+    <value>7</value>
+  </data>
+  <data name="toolStripComboInputFontSize.Items3" xml:space="preserve">
+    <value>8</value>
+  </data>
+  <data name="toolStripComboInputFontSize.Items4" xml:space="preserve">
+    <value>9</value>
+  </data>
+  <data name="toolStripComboInputFontSize.Items5" xml:space="preserve">
+    <value>10</value>
+  </data>
+  <data name="toolStripComboInputFontSize.Items6" xml:space="preserve">
+    <value>11</value>
+  </data>
+  <data name="toolStripComboInputFontSize.Items7" xml:space="preserve">
+    <value>12</value>
+  </data>
+  <data name="toolStripComboInputFontSize.Items8" xml:space="preserve">
+    <value>13</value>
+  </data>
+  <data name="toolStripComboInputFontSize.Items9" xml:space="preserve">
+    <value>14</value>
+  </data>
+  <data name="toolStripComboInputFontSize.Items10" xml:space="preserve">
+    <value>15</value>
+  </data>
+  <data name="toolStripComboInputFontSize.Items11" xml:space="preserve">
+    <value>16</value>
+  </data>
+  <data name="toolStripComboInputFontSize.MaxDropDownItems" type="System.Int32, mscorlib">
+    <value>12</value>
+  </data>
+  <data name="toolStripComboInputFontSize.Size" type="System.Drawing.Size, System.Drawing">
+    <value>121, 21</value>
+  </data>
+  <data name="inputFontSizeToolStripMenuItem.Size" type="System.Drawing.Size, System.Drawing">
+    <value>180, 22</value>
+  </data>
+  <data name="inputFontSizeToolStripMenuItem.Text" xml:space="preserve">
+    <value>Font Size</value>
+  </data>
+  <data name="inputBoxToolStripMenuItem.Size" type="System.Drawing.Size, System.Drawing">
+    <value>180, 22</value>
+  </data>
+  <data name="inputBoxToolStripMenuItem.Text" xml:space="preserve">
+    <value>Input Box</value>
+  </data>
   <data name="checkAutoScroll.Size" type="System.Drawing.Size, System.Drawing">
-    <value>145, 22</value>
+    <value>180, 22</value>
   </data>
   <data name="checkAutoScroll.Text" xml:space="preserve">
     <value>&amp;AutoScroll</value>
   </data>
   <data name="checkStream.Size" type="System.Drawing.Size, System.Drawing">
-    <value>145, 22</value>
+    <value>180, 22</value>
   </data>
   <data name="checkStream.Text" xml:space="preserve">
     <value>&amp;Stream Output</value>
   </data>
   <data name="checkMarkdown.Size" type="System.Drawing.Size, System.Drawing">
-    <value>145, 22</value>
+    <value>180, 22</value>
   </data>
   <data name="checkMarkdown.Text" xml:space="preserve">
     <value>&amp;Markdown</value>
@@ -7860,6 +7977,54 @@ An empty path enables full filesystem access with absolute paths.</value>
   </data>
   <data name="&gt;&gt;viewToolStripMenuItem.Type" xml:space="preserve">
     <value>System.Windows.Forms.ToolStripMenuItem, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;chatBoxToolStripMenuItem.Name" xml:space="preserve">
+    <value>chatBoxToolStripMenuItem</value>
+  </data>
+  <data name="&gt;&gt;chatBoxToolStripMenuItem.Type" xml:space="preserve">
+    <value>System.Windows.Forms.ToolStripMenuItem, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;chatFontSizeToolStripMenuItem.Name" xml:space="preserve">
+    <value>chatFontSizeToolStripMenuItem</value>
+  </data>
+  <data name="&gt;&gt;chatFontSizeToolStripMenuItem.Type" xml:space="preserve">
+    <value>System.Windows.Forms.ToolStripMenuItem, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;toolStripComboChatFontSize.Name" xml:space="preserve">
+    <value>toolStripComboChatFontSize</value>
+  </data>
+  <data name="&gt;&gt;toolStripComboChatFontSize.Type" xml:space="preserve">
+    <value>System.Windows.Forms.ToolStripComboBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;chatWordWrapToolStripMenuItem.Name" xml:space="preserve">
+    <value>chatWordWrapToolStripMenuItem</value>
+  </data>
+  <data name="&gt;&gt;chatWordWrapToolStripMenuItem.Type" xml:space="preserve">
+    <value>System.Windows.Forms.ToolStripMenuItem, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;inputBoxToolStripMenuItem.Name" xml:space="preserve">
+    <value>inputBoxToolStripMenuItem</value>
+  </data>
+  <data name="&gt;&gt;inputBoxToolStripMenuItem.Type" xml:space="preserve">
+    <value>System.Windows.Forms.ToolStripMenuItem, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;inputWordWrapToolStripMenuItem.Name" xml:space="preserve">
+    <value>inputWordWrapToolStripMenuItem</value>
+  </data>
+  <data name="&gt;&gt;inputWordWrapToolStripMenuItem.Type" xml:space="preserve">
+    <value>System.Windows.Forms.ToolStripMenuItem, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;inputFontSizeToolStripMenuItem.Name" xml:space="preserve">
+    <value>inputFontSizeToolStripMenuItem</value>
+  </data>
+  <data name="&gt;&gt;inputFontSizeToolStripMenuItem.Type" xml:space="preserve">
+    <value>System.Windows.Forms.ToolStripMenuItem, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;toolStripComboInputFontSize.Name" xml:space="preserve">
+    <value>toolStripComboInputFontSize</value>
+  </data>
+  <data name="&gt;&gt;toolStripComboInputFontSize.Type" xml:space="preserve">
+    <value>System.Windows.Forms.ToolStripComboBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
   <data name="&gt;&gt;checkAutoScroll.Name" xml:space="preserve">
     <value>checkAutoScroll</value>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
 using System.Windows.Forms;
 namespace LMStud{
 	internal enum MessageRole{
@@ -11,8 +12,11 @@ namespace LMStud{
 	internal partial class ChatMessageControl : UserControl{
 		private const int HeightOffset = 32;
 		internal readonly MessageRole Role;
+		private readonly Font _defaultEditorFont;
+		private Font _textFont;
 		private bool _autoScroll = true;
 		private bool _editing;
+		private bool _editorNeedsVerticalScrollBar;
 		private bool _generating;
 		private bool _heightUpdatePending;
 		private bool _markdown;
@@ -30,6 +34,7 @@ namespace LMStud{
 		internal ChatMessageControl(MessageRole role, string message, bool markdown) : this(role, "", message, markdown){}
 		internal ChatMessageControl(MessageRole role, string think, string message, bool markdown){
 			InitializeComponent();
+			_defaultEditorFont = richTextMsg.Font;
 			Role = role;
 			_think = think;
 			_message = message;
@@ -39,6 +44,31 @@ namespace LMStud{
 		internal JsonNode ApiOutputItems{get; set;} = JsonNode.Missing;
 		internal string ApiMessageContent => ApiContent ?? Message ?? "";
 		internal MarkdownRenderControl MarkdownView => markdownView;
+		internal bool WordWrap{
+			get => markdownView.WordWrap;
+			set{
+				if(markdownView.WordWrap == value) return;
+				var autoScroll = _autoScroll;
+				_autoScroll = false;
+				try{
+					markdownView.WordWrap = value;
+					richTextMsg.WordWrap = value;
+					UpdateEditorScrollBars();
+				} finally{ _autoScroll = autoScroll; }
+			}
+		}
+		internal void SetTextFontSize(int size){
+			var previousFont = _textFont;
+			var baseFont = Font;
+			_textFont = size == 0 ? null : new Font(baseFont.FontFamily, size, baseFont.Style);
+			var autoScroll = _autoScroll;
+			_autoScroll = false;
+			try{
+				markdownView.Font = _textFont;
+				richTextMsg.Font = _textFont ?? _defaultEditorFont;
+			} finally{ _autoScroll = autoScroll; }
+			previousFont?.Dispose();
+		}
 		internal bool Markdown{
 			get => _markdown;
 			set{
@@ -106,13 +136,16 @@ namespace LMStud{
 		}
 		internal void SetRoleText(string role){labelRole.Text = role;}
 		private void RichTextMsgOnContentsResized(object sender, ContentsResizedEventArgs e){
-			if(markdownView.Visible) return;
-			var contentHeight = e.NewRectangle.Height;
+			if(!_editing) return;
+			var contentHeight = e.NewRectangle.Height + (WordWrap ? 0 : SystemInformation.HorizontalScrollBarHeight);
 			var maximumContentHeight = Math.Max(18, (Parent?.ClientSize.Height ?? int.MaxValue) - 24);
-			var capped = _editing && contentHeight > maximumContentHeight;
-			richTextMsg.ScrollBars = capped ? RichTextBoxScrollBars.Vertical : RichTextBoxScrollBars.None;
-			var newHeight = Math.Min(contentHeight, maximumContentHeight) + HeightOffset;
-			if(newHeight != Height) ApplyHeight(newHeight);
+			_editorNeedsVerticalScrollBar = contentHeight > maximumContentHeight;
+			ApplyHeight(Math.Min(contentHeight, maximumContentHeight) + HeightOffset);
+		}
+		private void UpdateEditorScrollBars(){
+			var scrollBars = _editorNeedsVerticalScrollBar ? RichTextBoxScrollBars.Vertical : RichTextBoxScrollBars.None;
+			if(!WordWrap) scrollBars |= RichTextBoxScrollBars.Horizontal;
+			richTextMsg.ScrollBars = scrollBars;
 		}
 		private void MarkdownViewOnContentHeightChanged(object sender, EventArgs e){
 			if(!markdownView.Visible) return;
@@ -136,6 +169,8 @@ namespace LMStud{
 			if(IsDisposed || Disposing) return;
 			var newHeight = _pendingHeight;
 			var autoScroll = _pendingHeightAutoScroll;
+			// Changing ScrollBars can recreate the RichEdit handle, so do it after ContentsResized returns.
+			if(_editing) UpdateEditorScrollBars();
 			if(Height == newHeight) return;
 			Height = newHeight;
 			if(autoScroll) (Parent as MyFlowLayoutPanel)?.ScrollToEnd();

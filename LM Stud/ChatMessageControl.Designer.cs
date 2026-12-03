@@ -14,6 +14,7 @@
 				components.Dispose();
 			}
 			base.Dispose(disposing);
+			if(disposing) _textFont?.Dispose();
 		}
 
 		#region Component Designer generated code

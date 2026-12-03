@@ -1121,4 +1121,25 @@
   <data name="openDraftModelDialog.Title" xml:space="preserve">
     <value>选择 DSpark 或 DFlash2 草稿模型</value>
   </data>
+  <data name="toolStripComboInputFontSize.Items" xml:space="preserve">
+    <value>默认</value>
+  </data>
+  <data name="inputBoxToolStripMenuItem.Text" xml:space="preserve">
+    <value>输入框</value>
+  </data>
+  <data name="inputWordWrapToolStripMenuItem.Text" xml:space="preserve">
+    <value>自动换行</value>
+  </data>
+  <data name="inputFontSizeToolStripMenuItem.Text" xml:space="preserve">
+    <value>字号</value>
+  </data>
+  <data name="chatFontSizeToolStripMenuItem.Text" xml:space="preserve">
+    <value>字号</value>
+  </data>
+  <data name="chatWordWrapToolStripMenuItem.Text" xml:space="preserve">
+    <value>自动换行</value>
+  </data>
+  <data name="chatBoxToolStripMenuItem.Text" xml:space="preserve">
+    <value>聊天框</value>
+  </data>
 </root>

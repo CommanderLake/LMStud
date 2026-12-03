@@ -526,21 +526,29 @@ namespace LMStud.Properties {
                 this["APIServerPort"] = value;
             }
         }
-
+        
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("localhost")]
         public string APIServerHost {
-            get { return ((string)(this["APIServerHost"])); }
-            set { this["APIServerHost"] = value; }
+            get {
+                return ((string)(this["APIServerHost"]));
+            }
+            set {
+                this["APIServerHost"] = value;
+            }
         }
-
+        
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("")]
         public string APIServerToken {
-            get { return ((string)(this["APIServerToken"])); }
-            set { this["APIServerToken"] = value; }
+            get {
+                return ((string)(this["APIServerToken"]));
+            }
+            set {
+                this["APIServerToken"] = value;
+            }
         }
         
         [global::System.Configuration.UserScopedSettingAttribute()]
@@ -626,7 +634,7 @@ namespace LMStud.Properties {
                 this["SwaFull"] = value;
             }
         }
-
+        
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("True")]
@@ -648,6 +656,54 @@ namespace LMStud.Properties {
             }
             set {
                 this["OffloadOP"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool InputWordWrap {
+            get {
+                return ((bool)(this["InputWordWrap"]));
+            }
+            set {
+                this["InputWordWrap"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("9")]
+        public int InputFontSize {
+            get {
+                return ((int)(this["InputFontSize"]));
+            }
+            set {
+                this["InputFontSize"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("9")]
+        public int ChatFontSize {
+            get {
+                return ((int)(this["ChatFontSize"]));
+            }
+            set {
+                this["ChatFontSize"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
+        public bool ChatWordWrap {
+            get {
+                return ((bool)(this["ChatWordWrap"]));
+            }
+            set {
+                this["ChatWordWrap"] = value;
             }
         }
     }
