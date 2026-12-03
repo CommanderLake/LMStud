@@ -573,11 +573,13 @@ namespace LMStud{
 		private void DrawTranscript(Graphics graphics, Rectangle clip){
 			var first = _heights.Find(_scrollOffset + clip.Top);
 			var top = _heights.OffsetOf(first) - _scrollOffset;
-			for(var i = first; i < _messages.Count && top < clip.Bottom; i++){
-				var message = _messages[i];
-				if(top + HeaderHeight > clip.Top) DrawHeader(graphics, message, (int)top);
-				DrawBody(graphics, message, top, clip);
-				top += message.ViewHeight;
+			using(var headerShade = new SolidBrush(Color.FromArgb(18, ForeColor))){
+				for(var i = first; i < _messages.Count && top < clip.Bottom; i++){
+					var message = _messages[i];
+					if(top + HeaderHeight > clip.Top) DrawHeader(graphics, message, (int)top, headerShade);
+					DrawBody(graphics, message, top, clip);
+					top += message.ViewHeight;
+				}
 			}
 		}
 		private ChatMessageAction[] ActionsFor(ChatMessage message){return message == EditingMessage ? EditActions : MessageActions;}
@@ -605,7 +607,8 @@ namespace LMStud{
 				default: return false;
 			}
 		}
-		private void DrawHeader(Graphics graphics, ChatMessage message, int top){
+		private void DrawHeader(Graphics graphics, ChatMessage message, int top, Brush shade){
+			graphics.FillRectangle(shade, RowInset, top, _viewWidth - RowInset*2, HeaderHeight);
 			var bounds = ActionBounds(message, ChatMessageAction.Reasoning, top);
 			var end = bounds.IsEmpty ? _viewWidth - RowInset - ButtonSize*(message.NativeBacked ? 3 : 1) : bounds.Left;
 			var label = new Rectangle(RowInset + 2, top, Math.Max(0, end - RowInset - 4), HeaderHeight);
