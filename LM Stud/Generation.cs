@@ -6,7 +6,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Windows.Forms;
-using LMStud.Parsers;
 using LMStud.Properties;
 namespace LMStud{
 	internal static class Generation{
@@ -361,7 +360,7 @@ namespace LMStud{
 				cancellationToken.ThrowIfCancellationRequested();
 				if(streamError != null) throw streamError;
 				if(generated != NativeMethods.StudError.Success || json == null) return false;
-				result = APIResponseParser.ParseResponseBody(json);
+				result = APIClient.ParseResponseBody(json);
 				if(captured != null && !captured.IsInvalid){
 					newSnapshot = captured;
 					captured = null;

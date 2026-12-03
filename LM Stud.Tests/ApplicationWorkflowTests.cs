@@ -104,6 +104,129 @@ namespace LM_Stud.Tests{
 			if(_uiError == null && !_form.IsDisposed) OnForm(CloseDialog);
 		}
 		[TestMethod]
+		public void OutboundClientDiscoversModelsAndRemembersFallback(){
+			using(var deadline = new CancellationTokenSource(TimeoutMs)){
+				var probes = 0;
+				var chats = 0;
+				_upstream.Handle = context => {
+					Assert.AreEqual("Bearer workflow-key", context.Request.Headers["Authorization"]);
+					Assert.AreEqual("fixture", context.Request.QueryString["api-version"]);
+					switch(context.Request.Url.AbsolutePath){
+						case "/gateway/models":
+							Assert.AreEqual("GET", context.Request.HttpMethod);
+							Reply(context, Json.Parse("{\"data\":[{\"id\":\"workflow-model\"},{\"id\":\"\"},{}]}"));
+							return;
+						case "/gateway/responses":
+							Interlocked.Increment(ref probes);
+							var request = ReadRequest(context);
+							if(request["tools"].Count > 0){
+								Assert.AreEqual("web_search", request["tools"][0].GetString("type"));
+								Reply(context, Message("Search result"));
+							} else{
+								context.Response.StatusCode = 404;
+								var code = request.GetString("model") == "missing" ? "model_not_found" : "route_not_found";
+								Reply(context, Json.Parse("{\"error\":{\"code\":\"" + code + "\",\"message\":\"Fixture error\",\"param\":\"model\"}}"));
+							}
+							return;
+						case "/gateway/chat/completions":
+							Interlocked.Increment(ref chats);
+							var chat = ReadRequest(context);
+							Assert.AreEqual("system", chat["messages"][0].GetString("role"));
+							Assert.AreEqual("image_url", chat["messages"][1]["content"][1].GetString("type"));
+							Assert.AreEqual("low", chat["messages"][1]["content"][1]["image_url"].GetString("detail"));
+							Assert.AreEqual("fixture", chat["response_format"]["json_schema"].GetString("name"));
+							context.Response.ContentType = "text/event-stream";
+							context.Response.SendChunked = true;
+							WriteSse(context.Response, "{\"choices\":[{\"delta\":{\"content\":\"Hello \\u03bb\",\"reasoning_content\":\"Think\",\"tool_calls\":[{\"index\":0,\"id\":\"call_1\",\"function\":{\"name\":\"lookup\",\"arguments\":\"{\"}}]}}]}");
+							WriteSse(context.Response, "{\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"}\"}}]},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"input_tokens\":\"bad\",\"prompt_tokens\":7,\"completion_tokens\":4,\"total_tokens\":11}}");
+							WriteSse(context.Response, "[DONE]");
+							return;
+						default: Assert.Fail("Unexpected route " + context.Request.RawUrl);
+							return;
+					}
+				};
+				var url = _upstream.Url + "/gateway/?api-version=fixture#ignored";
+				var client = new APIClient(url, " workflow-key ", "workflow-model", false, "Fixture instructions.");
+				CollectionAssert.AreEqual(new[]{ "workflow-model" }, client.GetModels(deadline.Token));
+				var history = Json.ArrayBuilder();
+				history.Add(Json.Parse("{\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Look\"},{\"type\":\"input_image\",\"image_url\":\"data:image/png;base64,eA==\",\"detail\":\"low\"}]}"));
+				var format = Json.Parse("{\"type\":\"json_schema\",\"name\":\"fixture\",\"schema\":{\"type\":\"object\"}}");
+				for(var turn = 0; turn < 2; ++turn){
+					var shown = new StringBuilder();
+					var result = client.CreateChatCompletion(history, null, 20, null, null, deadline.Token, text => shown.Append(text), textFormat: format);
+					Assert.AreEqual("Hello \u03bb", shown.ToString());
+					Assert.AreEqual(shown.ToString(), result.Content);
+					Assert.AreEqual("Think", result.Reasoning);
+					Assert.AreEqual(7, result.InputTokens);
+					Assert.AreEqual(11, result.TotalTokens);
+					Assert.AreEqual("{}", result.ToolCalls.Single().Arguments);
+				}
+				Assert.AreEqual(1, Volatile.Read(ref probes));
+				Assert.AreEqual(2, Volatile.Read(ref chats));
+				var search = client.CreateChatCompletion(history, null, null, "[{\"type\":\"web_search\"}]", null, deadline.Token);
+				Assert.AreEqual("Search result", search.Content);
+				var missing = new APIClient(url, "workflow-key", "missing", false);
+				var error = Assert.ThrowsExactly<APIClient.RequestException>(() => missing.CreateChatCompletion(history, null, null, null, null, deadline.Token));
+				Assert.AreEqual(404, error.StatusCode);
+				Assert.AreEqual("model_not_found", error.Code);
+				Assert.AreEqual("model", error.Parameter);
+				Assert.IsFalse(error.EndpointUnavailable);
+				Assert.AreEqual(3, Volatile.Read(ref probes));
+				Assert.AreEqual(2, Volatile.Read(ref chats));
+				Assert.IsNull(_upstream.Error, _upstream.Error?.ToString());
+			}
+		}
+		[TestMethod]
+		public void ARemoteModelSlotRunsAsAStreamingTool(){
+			var tool = new ModelSlot{
+				Name = "workflow-remote-tool", Use = ModelSlotUse.Tool, Source = ModelSlotSource.Api,
+				ApiBaseUrl = _upstream.Url + "/tool/responses/", ApiModel = "provider/gpt-6.2", ApiReasoningEffort = 1, ApiReasoningSummary = 2
+			};
+			_upstream.Handle = context => {
+				Assert.AreEqual("/tool/responses", context.Request.Url.AbsolutePath);
+				var request = ReadRequest(context);
+				Assert.AreEqual("Tool instructions", request.GetString("instructions"));
+				Assert.AreEqual("Tool prompt", request["input"][0].GetString("content"));
+				Assert.AreEqual(19, request.GetInt("max_output_tokens"));
+				Assert.AreEqual("low", request["reasoning"].GetString("effort"));
+				Assert.AreEqual("concise", request["reasoning"].GetString("summary"));
+				Assert.IsFalse(request["temperature"].Exists);
+				context.Response.ContentType = "text/event-stream";
+				context.Response.SendChunked = true;
+				WriteEvent(context.Response, "Tool output");
+				WriteSse(context.Response, "{\"type\":\"response.completed\",\"response\":{\"usage\":{\"total_tokens\":13}}}");
+			};
+			OnForm(() => ModelSlotManager.AddOrUpdate(tool));
+			try{
+				var shown = new StringBuilder();
+				var call = new APIClient.ToolCall("call_1", ModelSlotManager.BuildToolName(tool.Name),
+					"{\"prompt\":\"Tool prompt\",\"instructions\":\"Tool instructions\",\"max_tokens\":19}");
+				Assert.IsTrue(ModelSlotManager.TryExecuteToolCall(call, Slot, text => shown.Append(text), out var response));
+				Assert.IsNull(_upstream.Error, _upstream.Error?.ToString());
+				var result = Json.Parse(response);
+				Assert.AreEqual("api", result.GetString("source"), response);
+				Assert.AreEqual("Tool output", result.GetString("content"));
+				Assert.AreEqual("Tool output", shown.ToString());
+				Assert.AreEqual(13, result.GetInt("total_tokens"));
+			} finally{ OnForm(() => ModelSlotManager.Remove(tool.Name)); }
+		}
+		[TestMethod]
+		public void NativeApiDecoderReadsProviderReplyFormats(){
+			const string arguments = "{\"city\":\"Sydney\"}";
+			var anthropic = APIClient.ParseResponseBody("{\"id\":\"anthropic\",\"content\":[{\"type\":\"thinking\",\"text\":\"Plan\"},{\"type\":\"text\",\"text\":\"Reply\"},"
+				+ "{\"type\":\"tool_use\",\"id\":\"call_1\",\"name\":\"lookup\",\"input\":" + arguments + "}]}");
+			var ollama = APIClient.ParseResponseBody("{\"id\":\"ollama\",\"message\":{\"content\":\"Reply\",\"tool_calls\":[{\"id\":\"call_1\","
+				+ "\"function\":{\"name\":\"lookup\",\"arguments\":" + arguments + "}}]}}");
+			var gemini = APIClient.ParseResponseBody("{\"id\":\"gemini\",\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"Reply\"}],\"tool_calls\":[{"
+				+ "\"id\":\"call_1\",\"function\":{\"name\":\"lookup\",\"arguments\":" + arguments + "}}]}}]}");
+			Assert.AreEqual("Plan", anthropic.Reasoning);
+			foreach(var reply in new[]{ anthropic, ollama, gemini }){
+				Assert.AreEqual("Reply", reply.Content);
+				Assert.AreEqual("lookup", reply.ToolCalls.Single().Name);
+				Assert.AreEqual(arguments, reply.ToolCalls.Single().Arguments);
+			}
+		}
+		[TestMethod]
 		public void StreamEditRegenerateAndReopenAConversation(){
 			const string original = "Original question";
 			const string edited = "Corrected question";

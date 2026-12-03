@@ -69,7 +69,6 @@ namespace{
 		std::atomic_bool refresh{false};
 		std::atomic_uint expiredBinding{0};
 		std::atomic_uint bindingRevision{1};
-		// Transport state is used under requests. The HTTP watcher uses a copy of its binding.
 		HttpBinding binding;
 		uint64_t nextId = 1;
 		bool hasTools = false;
@@ -83,7 +82,6 @@ namespace{
 		HANDLE diagnostics = nullptr;
 		std::string pending;
 		std::string stderrTail;
-		// Published state is used under serversMutex. It never waits for transport I/O.
 		Catalog catalog;
 	};
 	std::mutex serversMutex;
@@ -188,7 +186,6 @@ namespace{
 		bool ok = CreatePipe(&input, &server.input, &sa, 0) && CreatePipe(&server.output, &output, &sa, 0) && CreatePipe(&server.diagnostics, &diagnostics, &sa, 0) && SetNamedPipeHandleState(server.input, &mode, nullptr, nullptr) && SetHandleInformation(server.input, HANDLE_FLAG_INHERIT, 0) &&
 			SetHandleInformation(server.output, HANDLE_FLAG_INHERIT, 0) && SetHandleInformation(server.diagnostics, HANDLE_FLAG_INHERIT, 0);
 		if(!ok) error = FormatWin32Error("MCP stdio pipes");
-		// Restrict this child to its own pipe ends even when other servers are starting.
 		si.lpAttributeList = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(storage.get());
 		if(ok && !InitializeProcThreadAttributeList(si.lpAttributeList, 1, 0, &size)){
 			error = FormatWin32Error("MCP process attributes");
@@ -254,7 +251,6 @@ namespace{
 			if(written == 0) Sleep(5);
 		}
 		error = WaitError(server);
-		// A partial JSON line cannot be resumed with another request.
 		if(offset) CloseStdio(server);
 		return false;
 	}
@@ -582,7 +578,6 @@ namespace{
 		const bool matched = IsResponse(message, id);
 		const auto& error = Field(message, "error");
 		const auto& code = Field(error, "code");
-		// Modern HTTP validation errors can be returned before the server reads the request ID.
 		if(code.is_number_integer() && (matched || (reply.status == 400 && Field(message, "id").is_null() && Text(message, "jsonrpc") == "2.0"))){
 			reply.rpcError = true;
 			reply.code = code.get<int>();
@@ -702,7 +697,6 @@ namespace{
 	std::string Alias(const std::string& id, const std::string& name){
 		const auto server = Lower(id);
 		std::string readable = server + "_" + Lower(name);
-		// Keep simple existing aliases. An underscore in a server id makes the name boundary ambiguous.
 		if(!server.empty() && server.find('_') == std::string::npos && name.front() != '_' && name == Lower(name) && readable.size() <= 60 && std::all_of(readable.begin(), readable.end(), AliasCharacter)) return "mcp_" + readable;
 		const auto key = std::to_string(server.size()) + ":" + server + name;
 		uint64_t hash = 14695981039346656037ULL;
@@ -1000,7 +994,6 @@ namespace{
 				if(Refresh(server, true, error)) return Error("The MCP session expired and was reconnected. Run the tool again to retry.");
 				return Error(error);
 			}
-			// A header mismatch is rejected before the tool runs. Re-read its schema before retrying.
 			if(attempt == 0 && reply.status == 400 && reply.code == -32020){ if(!Refresh(server, false, error)) return Error(error); } else return Error(reply.error);
 		}
 		return Error("MCP tool execution failed.");

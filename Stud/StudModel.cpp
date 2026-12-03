@@ -252,7 +252,6 @@ namespace Stud::Internal{
 		}
 	}
 	size_t RestoreBackendState(StudSession& session, const uint8_t* bytes, size_t size){
-		// Snapshots contain target state. A draft context may still refer to a different token prefix.
 		FreeSpeculativeContext(session);
 		return llama_state_set_data(session.ctx, bytes, size);
 	}

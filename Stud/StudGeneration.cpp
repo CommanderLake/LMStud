@@ -649,7 +649,6 @@ public:
 			if(Stud::Internal::RestoreBackendState(session, backend.data(), backend.size()) == backend.size()) return true;
 		} catch(...){}
 		try{ if(RetokenizeChat(slotName, true) == StudError::Success) return true; } catch(...){}
-		// Keep the transcript but clear any partially restored cache before another desktop turn.
 		Stud::Internal::FreeSpeculativeContext(session);
 		if(session.memory) llama_memory_clear(session.memory, true);
 		session.lane.cachedTokens.clear();
@@ -737,7 +736,7 @@ StudError GenerateLocalApi(const char* slotName, const char* messageJson, const 
 						saved->tokens = std::move(session.lane.cachedTokens);
 						saved->endsWithEOG = session.lane.endsWithEOG;
 						next = std::move(saved);
-					} catch(const std::exception&){ /* A later request can replay the transcript. */ }
+					} catch(const std::exception&){ }
 				}
 			}
 			if(session.StopRequested()) result = StudError::Cancelled;

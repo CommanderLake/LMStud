@@ -149,6 +149,7 @@
     <ClInclude Include="JSONCommon.h" />
     <ClInclude Include="MCP.h" />
     <ClInclude Include="speech.h" />
+    <ClInclude Include="ApiResponse.h" />
     <ClInclude Include="StudGguf.h" />
     <ClInclude Include="StudInternal.h" />
     <ClInclude Include="StudState.h" />
@@ -163,7 +164,9 @@
     <ClCompile Include="FileTools.cpp" />
     <ClCompile Include="hug.cpp" />
     <ClCompile Include="JSONCommon.cpp" />
+    <ClCompile Include="ApiResponse.cpp" />
     <ClCompile Include="MCP.cpp" />
+    <ClCompile Include="OutboundApi.cpp" />
     <ClCompile Include="speech.cpp" />
     <ClCompile Include="StudChat.cpp" />
     <ClCompile Include="StudGeneration.cpp" />

@@ -161,7 +161,7 @@ std::string ListDirectoryTool(const char* slotName, const char* argsJson){
 	const std::filesystem::path p = ResolveFileToolPath(path);
 	if(!drivesRequest && !IsPathAllowed(p)) return "{\"error\":\"invalid path\"}";
 	std::vector<std::string> files;
-	size_t entryBytes = 2; // Include the entries array brackets in the byte budget.
+	size_t entryBytes = 2;
 	std::uintmax_t seen = 0, nextOffset = 0, excludedDirectories = 0, depthLimitedDirectories = 0, reparseDirectories = 0, oversizedEntries = 0;
 	bool truncated = false;
 	auto addEntry = [&](const std::string& label){
@@ -184,7 +184,6 @@ std::string ListDirectoryTool(const char* slotName, const char* argsJson){
 	};
 	std::error_code ec;
 	if(drivesRequest){
-		// Drive roots use the same budgets and paging as an ordinary directory listing.
 		std::vector<std::string> drives;
 		if(!ListAvailableDrives(drives)) return "{\"error\":\"failed to list drives\"}";
 		for(const auto& drive : drives) if(!addEntry(drive)) break;
@@ -525,7 +524,6 @@ static std::string ScanFileInfoText(const std::string& data, size_t pos, FileInf
 		previousCR = cp == '\r';
 		stats.endsWithNewline = cp == '\r' || cp == '\n';
 	}
-	// A trailing line terminator does not create an extra empty line. BOM-only files have zero lines.
 	if(stats.characters && !stats.endsWithNewline) finishLine();
 	return "";
 }
@@ -559,7 +557,6 @@ static std::string GetFileInfoText(const std::filesystem::path& path, std::uintm
 	FileInfoTextStats stats;
 	auto reason = ScanFileInfoText(data, bom, encoding, stats);
 	if(reason == "invalid_encoding" && bom == 0){
-		// Legacy text still has useful line counts; its character/word counts cannot be inferred reliably.
 		encoding = FileInfoEncoding::Unknown8Bit;
 		label = "unknown-8-bit";
 		stats = {};

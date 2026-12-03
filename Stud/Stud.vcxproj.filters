@@ -51,6 +51,9 @@
     <ClInclude Include="MCP.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="ApiResponse.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="ChatMessageParser.cpp">
@@ -96,6 +99,12 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="MCP.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ApiResponse.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="OutboundApi.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

@@ -15,6 +15,9 @@ namespace Stud{
 	using ManagedToolCallbackFn = char*(*)(const char* slotName, const char* name, const char* argsJson);
 	using LocalApiTextCallback = int(*)(const char* delta, void* userData);
 	using LocalApiCancelCallback = int(*)(void* userData);
+	enum class OutboundApiEvent{ Poll, Text, Response };
+	// Return a negative value to abort, or a positive value if a response event was forwarded.
+	using OutboundApiCallback = int(*)(OutboundApiEvent event, const char* data, size_t length, void* userData);
 	struct LocalApiSnapshot;
 	struct LocalModelOptions{ int gpuLayers, numaStrategy, memoryMap, memoryLock; };
 	struct LocalContextOptions{ int contextSize, batchSize, flashAttn, offloadKQV, offloadOP, threads, batchThreads, kType, vType, mtpTokens, swaFull, draftTokens; };
@@ -24,6 +27,10 @@ namespace Stud{
 extern "C" {
 	EXPORT void SetHWnd(HWND hWnd);
 	EXPORT void BackendInit();
+	// JSON replies contain result or error fields. Free returned strings with FreeMemory.
+	EXPORT char* RequestOutboundApi(const char* request, int* chatFallback, Stud::OutboundApiCallback callback, void* userData);
+	EXPORT char* ParseApiResponse(const char* json);
+	EXPORT char* PrepareLocalApiHistory(const char* history);
 	EXPORT void AddTool(const char* slotName, const char* name, const char* description, const char* parameters, Stud::ToolHandlerFn handler);
 	EXPORT void ClearTools(const char* slotName);
 	EXPORT char* ExecuteTool(const char* slotName, const char* name, const char* argsJson);

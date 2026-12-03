@@ -65,6 +65,16 @@ namespace LMStud{
 		}
 		private const string DllName = "Stud.dll";
 		internal enum HugDownloadResult{Success, Cancelled, InvalidPath, InvalidGguf, TransferFailed, InstallFailed}
+		internal enum OutboundApiEvent{Poll, Text, Response}
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+		internal delegate int OutboundApiCallback(OutboundApiEvent kind, IntPtr data, UIntPtr length, IntPtr userData);
+		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+		internal static extern IntPtr RequestOutboundApi([MarshalAs(UnmanagedType.LPUTF8Str)] string request, ref int chatFallback,
+			OutboundApiCallback callback, IntPtr userData);
+		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+		internal static extern IntPtr ParseApiResponse([MarshalAs(UnmanagedType.LPUTF8Str)] string json);
+		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+		internal static extern IntPtr PrepareLocalApiHistory([MarshalAs(UnmanagedType.LPUTF8Str)] string history);
 		public static string GetLastError(){
 			var ptr = GetLastErrorMessage();
 			if(ptr == IntPtr.Zero) return string.Empty;
@@ -82,6 +92,9 @@ namespace LMStud{
 			if(ptr == IntPtr.Zero) return string.Empty;
 			var length = 0;
 			while(Marshal.ReadByte(ptr, length) != 0) length++;
+			return ReadUtf8(ptr, length);
+		}
+		internal static string ReadUtf8(IntPtr ptr, int length){
 			var buffer = new byte[length];
 			Marshal.Copy(ptr, buffer, 0, length);
 			return Encoding.UTF8.GetString(buffer);

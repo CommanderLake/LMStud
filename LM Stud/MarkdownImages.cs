@@ -306,47 +306,33 @@ namespace LMStud{
 				image.Save(output, encoder, parameters);
 			}
 		}
-		private static JsonArrayBuilder BuildVisionContent(string markdown, bool allowRemote, out bool hasImages){
+		private static JsonArrayBuilder BuildVisionContent(string markdown, bool responses, out bool hasImages){
 			var parts = Json.ArrayBuilder();
 			var images = Find(markdown);
 			hasImages = false;
 			var position = 0;
 			foreach(var image in images){
-				if(!TryGetVisionUrl(image.Source, allowRemote, out var imageUrl)) continue;
-				AppendTextPart(parts, markdown.Substring(position, image.Start - position));
-				parts.Add(Json.Object(Json.P("type", "input_image"), Json.P("image_url", imageUrl)));
+				if(!TryGetVisionUrl(image.Source, responses, out var imageUrl)) continue;
+				AppendTextPart(parts, markdown.Substring(position, image.Start - position), responses);
+				parts.Add(responses
+					? Json.Object(Json.P("type", "input_image"), Json.P("image_url", imageUrl))
+					: Json.Object(Json.P("type", "image_url"), Json.P("image_url", Json.Object(Json.P("url", imageUrl)))));
 				position = image.Start + image.Length;
 				hasImages = true;
 			}
 			if(!hasImages) return parts;
-			AppendTextPart(parts, markdown.Substring(position));
+			AppendTextPart(parts, markdown.Substring(position), responses);
 			return parts;
 		}
 		internal static JsonArrayBuilder BuildResponsesContent(string markdown, out bool hasImages){return BuildVisionContent(markdown, true, out hasImages);}
 		internal static string BuildNativeContentJson(string markdown, out bool hasImages){
 			var content = BuildVisionContent(markdown ?? "", false, out hasImages);
 			if(!hasImages) return Json.String(markdown ?? "").ToJson();
-			return ConvertResponsesContentToChat(content.ToNode()).ToJson();
+			return content.ToJson();
 		}
-		private static void AppendTextPart(JsonArrayBuilder parts, string text){
+		private static void AppendTextPart(JsonArrayBuilder parts, string text, bool responses){
 			text = (text ?? "").Trim();
-			if(text.Length > 0) parts.Add(Json.Object(Json.P("type", "input_text"), Json.P("text", text)));
-		}
-		internal static JsonNode ConvertResponsesContentToChat(JsonNode content){
-			if(!content.IsArray) return content;
-			var parts = Json.ArrayBuilder();
-			foreach(var part in content){
-				if(!part.IsObject) continue;
-				var type = part.GetString("type");
-				if(type == "input_text" || type == "output_text"){ parts.Add(Json.Object(Json.P("type", "text"), Json.P("text", part.GetString("text") ?? ""))); } else if(type == "input_image"){
-					var imageUrl = part.GetString("image_url");
-					if(string.IsNullOrWhiteSpace(imageUrl)) throw new InvalidOperationException("Chat Completions requires an image URL for this image input.");
-					var image = Json.ObjectBuilder(Json.P("url", imageUrl));
-					if(part["detail"].Exists) image.Set("detail", part["detail"]);
-					parts.Add(Json.Object(Json.P("type", "image_url"), Json.P("image_url", image)));
-				} else{ parts.Add(part); }
-			}
-			return parts.ToNode();
+			if(text.Length > 0) parts.Add(Json.Object(Json.P("type", responses ? "input_text" : "text"), Json.P("text", text)));
 		}
 		private static string GetMimeType(string path){
 			switch(Path.GetExtension(path).ToLowerInvariant()){

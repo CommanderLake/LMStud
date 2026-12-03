@@ -8,7 +8,6 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Windows.Forms;
-using LMStud.Parsers;
 using LMStud.Properties;
 namespace LMStud{
 	public partial class APIServer{
@@ -212,13 +211,9 @@ namespace LMStud{
 																request.IncludeUsage,
 																request.Stream && !request.Chat ? (Func<JsonNode, bool>)reply.ForwardResponseEvent : null);
 						} else{
-							var instructionParts = new List<string>{ instructions };
-							var messages = Json.ArrayBuilder();
-							foreach(var message in APIClient.ConvertHistoryToChatCompletionMessages(history)){
-								var role = message.GetString("role");
-								if(role == "system" || role == "developer") instructionParts.Add(APIResponseParserCommon.ExtractContentText(message["content"]));
-								else messages.Add(message);
-							}
+							var prepared = APIClient.PrepareLocalHistory(history);
+							var instructionParts = new[]{ instructions }.Concat(prepared["instructions"].Select(part => part.AsString()));
+							var messages = prepared["messages"];
 							instructions = string.Join("\n\n", instructionParts.Where(part => !string.IsNullOrEmpty(part)));
 							if(messages.Count == 0) throw new ApiError(400, "invalid_input", "The local model needs a message or a tool result.", "input");
 							var replay = Json.ArrayBuilder();

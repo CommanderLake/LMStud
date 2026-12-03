@@ -34,7 +34,6 @@ static void ConstrainInklingToolGrammar(const llama_vocab* vocab, const common_c
 		const auto more = inputs.parallel_tool_calls ? p.zero_or_more(next) : p.eps();
 		return p.trigger_rule("inkling-tool-calls", start, calls + more);
 	});
-	// Keep upstream prompt rendering and parsing. Only replace the argument grammar.
 	chatData.grammar = build_grammar([&](const common_grammar_builder& builder){ parser.build_grammar(builder, true); });
 	chatData.grammar_lazy = false;
 	chatData.grammar_triggers.clear();

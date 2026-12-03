@@ -21,7 +21,7 @@
 namespace{
 	constexpr size_t ArrayPreviewLimit = 32;
 	constexpr uint64_t GgufHeaderSize = 24;
-	constexpr size_t ShardSuffixSize = 20; // -00001-of-00002.gguf
+	constexpr size_t ShardSuffixSize = 20;
 	using Stud::GgufKind;
 
 	bool EndsWith(std::string_view text, std::string_view suffix){
