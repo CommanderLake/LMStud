@@ -216,7 +216,7 @@ namespace LMStud{
 				Generation.MainForm.Invoke(new MethodInvoker(() => {
 					var toolMessageControl = Generation.MainForm.AddMessage(MessageRole.Tool, "", NativeMethods.FormatToolOutputDisplay(toolResult), null, toolCallId);
 					toolMessageControl.ApiContent = toolResult ?? "";
-					toolMessageControl.SetRoleText(Resources.Tool_Output);
+					toolMessageControl.Speaker = Resources.Tool_Output;
 				}));
 			} catch(ObjectDisposedException){} catch(InvalidOperationException){}
 		}

@@ -22,8 +22,8 @@ namespace LMStud{
 		private static readonly Dictionary<string, ApiTokenStream> ApiTokenStreams = new Dictionary<string, ApiTokenStream>(StringComparer.OrdinalIgnoreCase);
 		private static readonly Stopwatch SwRate = new Stopwatch();
 		private static readonly Stopwatch SwTot = new Stopwatch();
-		private static ChatMessageControl _cntAssMsg;
-		private static ChatMessageControl _cntToolMsg;
+		private static ChatMessage _cntAssMsg;
+		private static ChatMessage _cntToolMsg;
 		private static int _msgTokenCount;
 		internal static bool DialPaused;
 		internal static string DialPriSlotName;
@@ -71,10 +71,11 @@ namespace LMStud{
 			}
 			if(MainForm.checkVoiceInput.CheckState == CheckState.Checked) NativeMethods.StopSpeechTranscription();
 			DialPaused = false;
-			foreach(var msg in MainForm.ChatMessages.Where(msg => msg.Editing)) MainForm.MsgButEditCancelOnClick(msg);
+			var chat = MainForm.panelChat;
+			if(chat.EditingMessage != null) chat.EndEdit(chat.EditingMessage);
 			MainForm.butGen.Text = Resources.Stop;
 			MainForm.butReset.Enabled = MainForm.butApply.Enabled = false;
-			foreach(var message in MainForm.ChatMessages) message.Generating = true;
+			chat.Generating = true;
 			var newMsg = prompt.Trim();
 			if(addToChat) MainForm.AddMessage(role, "", newMsg);
 			_cntAssMsg = null;
@@ -149,14 +150,13 @@ namespace LMStud{
 		}
 		private static bool TryBeginUiGeneration(){return Interlocked.CompareExchange(ref _uiGenerationActive, 1, 0) == 0;}
 		internal static void EndUiGeneration(){Interlocked.Exchange(ref _uiGenerationActive, 0);}
-		private static ChatMessageControl AddGeneratedAssistantMessage(string slotName, string think, string message, List<APIClient.ToolCall> toolCalls = null){
-			var control = MainForm.AddMessage(MessageRole.Assistant, think, message, toolCalls);
-			if(toolCalls != null && toolCalls.Count > 0) control.Markdown = false;
+		private static ChatMessage AddGeneratedAssistantMessage(string slotName, string think, string message, List<APIClient.ToolCall> toolCalls = null){
+			var reply = MainForm.AddMessage(MessageRole.Assistant, think, message, toolCalls);
 			if(!string.IsNullOrWhiteSpace(slotName)){
 				var modelName = ModelSlotManager.GetSlot(slotName)?.DisplayModel();
-				control.SetRoleText(string.IsNullOrWhiteSpace(modelName) ? slotName : slotName + " (" + modelName + ")");
+				reply.Speaker = string.IsNullOrWhiteSpace(modelName) ? slotName : slotName + " (" + modelName + ")";
 			}
-			return control;
+			return reply;
 		}
 		private static IEnumerable<string> GetGenerationSlotNames(bool useDialecticLocalSlot, string slotName){
 			var slotNames = useDialecticLocalSlot ? GetDialecticSlotNames() : null;
@@ -187,7 +187,7 @@ namespace LMStud{
 			Exception error = null;
 			var syncError = NativeMethods.StudError.Success;
 			var cancellationToken = GetApiGenerationCancellationToken();
-			ChatMessageControl pending = null;
+			ChatMessage pending = null;
 			try{
 				if(!ModelSlotManager.CanServeApiSlot(slot)) throw new InvalidOperationException(Resources.The_active_API_model_slot_is_incomplete_);
 				string replayKey;
@@ -223,7 +223,7 @@ namespace LMStud{
 											pending = AddGeneratedAssistantMessage(slot.Name, "", "");
 											pending.NativeBacked = false;
 										}
-										pending.UpdateText("", snapshot, true);
+										pending.UpdateText("", snapshot);
 									} finally{ MsgRenderLock.Release(); }
 								}));
 							} catch(InvalidOperationException){ MsgRenderLock.Release(); }
@@ -241,7 +241,7 @@ namespace LMStud{
 						var message = pending ?? AddGeneratedAssistantMessage(slot.Name, reasoning, displayContent, toolCalls);
 						if(pending != null){
 							pending.ApiToolCalls = toolCalls;
-							pending.UpdateText(reasoning, displayContent, true);
+							pending.UpdateText(reasoning, displayContent);
 							pending = null;
 						}
 						message.NativeBacked = true;
@@ -252,7 +252,7 @@ namespace LMStud{
 						if(hasTools){
 							message.ApiContent = content;
 							message.Markdown = false;
-							message.SetRoleText(Resources.Tool_Call);
+							message.Speaker = Resources.Tool_Call;
 						}
 						if(result.Incomplete) MainForm.MarkIncompleteApiReply(message, result.IncompleteReason ?? result.FinishReason);
 						if(Common.Speak && !string.IsNullOrWhiteSpace(content)) TTS.QueueSpeech(content);
@@ -467,13 +467,13 @@ namespace LMStud{
 							switch(tool){
 								case 1:
 								case 2:
-									_cntToolMsg.SetRoleText(Resources.Tool_Output);
+									_cntToolMsg.Speaker = Resources.Tool_Output;
 									break;
 								case 3:
-									_cntToolMsg.SetRoleText(Resources.Tool_Call);
+									_cntToolMsg.Speaker = Resources.Tool_Call;
 									break;
 							}
-						} else{ _cntToolMsg.UpdateText("", displayMessage, true); }
+						} else{ _cntToolMsg.UpdateText("", displayMessage); }
 						if(tool == 1) _cntToolMsg.ApiContent = message ?? "";
 						_cntAssMsg = null;
 						MainForm.labelTokens.Text = FormatTokenLabel(tokensTotal);
@@ -484,11 +484,9 @@ namespace LMStud{
 			}
 			_msgTokenCount += tokenCount;
 			_genTokenTotal += tokenCount;
-			var renderToken = !MainForm.Rendering;
 			try{
 				MainForm.BeginInvoke((MethodInvoker)(() => {
 					try{
-						MainForm.Rendering = true;
 						if(FirstToken){
 							MainForm.labelPreGen.Text = Resources.First_token_time__ + ftTime + Resources._s;
 							FirstToken = false;
@@ -499,9 +497,9 @@ namespace LMStud{
 							_msgTokenCount = 0;
 						}
 						if(_cntAssMsg == null) _cntAssMsg = AddGeneratedAssistantMessage(slotName, "", "");
-						var lastThink = _cntAssMsg.checkThink.Checked;
-						_cntAssMsg.UpdateText(think, message, renderToken);
-						if(Common.Speak && !_cntAssMsg.checkThink.Checked && !lastThink && !string.IsNullOrWhiteSpace(message)){
+						var lastThink = _cntAssMsg.ShowReasoning;
+						_cntAssMsg.UpdateText(think, message);
+						if(Common.Speak && !_cntAssMsg.ShowReasoning && !lastThink && !string.IsNullOrWhiteSpace(message)){
 							var i = _cntAssMsg.TTSPosition;
 							for(; i < _cntAssMsg.Message.Length; i++){
 								var ch = _cntAssMsg.Message[i];
@@ -516,7 +514,7 @@ namespace LMStud{
 							}
 						}
 						MainForm.labelTokens.Text = FormatTokenLabel(tokensTotal);
-					} catch(ObjectDisposedException){} finally{ MainForm.Rendering = false; }
+					} catch(ObjectDisposedException){}
 				}));
 			} catch(ObjectDisposedException){}
 		}

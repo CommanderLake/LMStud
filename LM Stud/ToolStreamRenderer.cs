@@ -8,7 +8,7 @@ namespace LMStud{
 		private readonly object _sync = new object();
 		private readonly string _toolCallId;
 		private bool _completed;
-		private ChatMessageControl _message;
+		private ChatMessage _message;
 		internal ToolStreamRenderer(string toolCallId){_toolCallId = toolCallId;}
 		internal bool HasContent{
 			get{
@@ -40,9 +40,9 @@ namespace LMStud{
 			}
 			var displayText = final ? NativeMethods.FormatToolOutputDisplay(text) : text ?? "";
 			if(_message == null) _message = Generation.MainForm.AddMessage(MessageRole.Tool, "", displayText, null, _toolCallId);
-			else _message.UpdateText("", displayText, true);
+			else _message.UpdateText("", displayText);
 			if(final) _message.ApiContent = rawText ?? text ?? "";
-			_message.SetRoleText(Resources.Tool_Output);
+			_message.Speaker = Resources.Tool_Output;
 		}
 	}
 }

@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Globalization;
@@ -14,384 +12,13 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 namespace LMStud{
-	[DesignerCategory("Code")]
-	[ToolboxItem(true)]
-	public sealed class MarkdownRenderControl : Control{
-		private const int ContentPadding = 4;
-		private readonly ContextMenuStrip _contextMenu;
-		private readonly MarkdownImageLoader _imageLoader;
-		private readonly GdiMarkdownRenderer _renderer = new GdiMarkdownRenderer();
-		private HScrollBar _horizontalScrollBar;
-		private int _layoutWidth = -1;
-		private string _markdownText = string.Empty;
-		private Point _mouseDownLocation;
-		private float _preferredCaretX = float.NaN;
-		private bool _renderMarkdown = true;
-		private bool _selecting;
-		private int _selectionAnchor;
-		private bool _selectionMoved;
-		private bool _wordWrap = true;
-		public MarkdownRenderControl(){
-			_imageLoader = new MarkdownImageLoader(ImageLoaded);
-			DoubleBuffered = true;
-			SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Selectable | ControlStyles.Opaque, true);
-			BackColor = SystemColors.Window;
-			ForeColor = SystemColors.WindowText;
-			TabStop = true;
-			var copyItem = new ToolStripMenuItem("Copy", null, (sender, args) => CopySelection());
-			var selectAllItem = new ToolStripMenuItem("Select All", null, (sender, args) => SelectAllText());
-			_contextMenu = new ContextMenuStrip();
-			_contextMenu.Items.Add(copyItem);
-			_contextMenu.Items.Add(selectAllItem);
-			_contextMenu.Opening += (sender, args) => copyItem.Enabled = SelectionLength > 0;
-			ContextMenuStrip = _contextMenu;
-		}
-		[Browsable(false)]
-		[DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-		internal string MarkdownText{get => _markdownText; set => SetContent(value, _renderMarkdown);}
-		internal string PlainText => _renderer.PlainText;
-		[Category("Behavior")]
-		[DefaultValue(true)]
-		internal bool RenderMarkdown{get => _renderMarkdown; set => SetContent(_markdownText, value);}
-		internal bool WordWrap{
-			get => _wordWrap;
-			set{
-				if(_wordWrap == value) return;
-				_wordWrap = value;
-				_preferredCaretX = float.NaN;
-				Relayout();
-			}
-		}
-		[Browsable(false)]
-		[DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-		internal int ContentHeight{get; private set;}
-		private int SelectionStart => Math.Min(_selectionAnchor, CaretPosition);
-		internal int SelectionLength => Math.Abs(CaretPosition - _selectionAnchor);
-		internal int CaretPosition{get; private set;}
-		internal int LayoutCount{get; private set;}
-		private int HorizontalOffset => _horizontalScrollBar?.Value ?? 0;
-		internal void SetContent(string markdownText, bool renderMarkdown, bool notifyHeightChanged = true){
-			markdownText = markdownText ?? string.Empty;
-			if(_markdownText == markdownText && _renderMarkdown == renderMarkdown) return;
-			_markdownText = markdownText;
-			_renderMarkdown = renderMarkdown;
-			Relayout(notifyHeightChanged);
-		}
-		private void ImageLoaded(){
-			if(IsDisposed || Disposing) return;
-			try{
-				if(IsHandleCreated) BeginInvoke(new MethodInvoker(Relayout));
-			} catch(ObjectDisposedException){} catch(InvalidOperationException){}
-		}
-		public event EventHandler ContentHeightChanged;
-		protected override void OnSizeChanged(EventArgs e){
-			base.OnSizeChanged(e);
-			var width = Math.Max(10, ClientSize.Width - ContentPadding*2);
-			if(width != _layoutWidth) Relayout();
-		}
-		protected override void OnFontChanged(EventArgs e){
-			base.OnFontChanged(e);
-			Relayout();
-		}
-		protected override void OnForeColorChanged(EventArgs e){
-			base.OnForeColorChanged(e);
-			Relayout();
-		}
-		protected override void OnBackColorChanged(EventArgs e){
-			base.OnBackColorChanged(e);
-			Relayout();
-		}
-		private void Relayout(){Relayout(true);}
-		private void Relayout(bool notifyHeightChanged){
-			if(IsDisposed) return;
-			LayoutCount++;
-			var width = Math.Max(10, ClientSize.Width - ContentPadding*2);
-			_layoutWidth = width;
-			_renderer.Layout(_markdownText, Font, width, ForeColor, BackColor, _imageLoader.Get, _renderMarkdown, _wordWrap);
-			var textLength = _renderer.PlainText.Length;
-			_selectionAnchor = UnicodeText.NormalizeCaretPosition(_renderer.PlainText, Math.Min(_selectionAnchor, textLength));
-			CaretPosition = UnicodeText.NormalizeCaretPosition(_renderer.PlainText, Math.Min(CaretPosition, textLength));
-			var contentHeight = Math.Max(18, _renderer.TotalHeight + ContentPadding*2) + UpdateHorizontalScrollBar(width);
-			if(ContentHeight != contentHeight){
-				ContentHeight = contentHeight;
-				if(notifyHeightChanged) ContentHeightChanged?.Invoke(this, EventArgs.Empty);
-			}
-			Invalidate();
-		}
-		private int UpdateHorizontalScrollBar(int viewportWidth){
-			var extent = _renderer.TotalWidth;
-			if(_wordWrap || extent <= viewportWidth){
-				if(_horizontalScrollBar != null){
-					_horizontalScrollBar.Visible = false;
-					_horizontalScrollBar.Value = 0;
-				}
-				return 0;
-			}
-			if(_horizontalScrollBar == null){
-				_horizontalScrollBar = new HScrollBar{ Dock = DockStyle.Bottom, TabStop = false };
-				_horizontalScrollBar.ValueChanged += (sender, e) => Invalidate();
-				Controls.Add(_horizontalScrollBar);
-			}
-			_horizontalScrollBar.Maximum = extent - 1;
-			_horizontalScrollBar.LargeChange = viewportWidth;
-			_horizontalScrollBar.SmallChange = Math.Max(1, Font.Height);
-			_horizontalScrollBar.Value = Math.Min(HorizontalOffset, extent - viewportWidth);
-			_horizontalScrollBar.Visible = true;
-			return _horizontalScrollBar.Height;
-		}
-		protected override void OnPaint(PaintEventArgs e){
-			e.Graphics.Clear(BackColor);
-			var offsetX = ContentPadding - HorizontalOffset;
-			_renderer.Draw(e.Graphics, SelectionStart, SelectionLength, SystemColors.Highlight, SystemColors.HighlightText, offsetX, ContentPadding);
-			if(Focused && SelectionLength == 0){
-				var caret = _renderer.GetCaretRectangle(CaretPosition);
-				using(var pen = new Pen(ForeColor)){ e.Graphics.DrawLine(pen, caret.Left + offsetX, caret.Top + ContentPadding, caret.Left + offsetX, caret.Bottom + ContentPadding); }
-			}
-		}
-		protected override void OnMouseDown(MouseEventArgs e){
-			base.OnMouseDown(e);
-			if(e.Button != MouseButtons.Left) return;
-			Focus();
-			_preferredCaretX = float.NaN;
-			_mouseDownLocation = e.Location;
-			_selectionMoved = false;
-			_selecting = true;
-			Capture = true;
-			var index = HitTestText(e.Location);
-			if((ModifierKeys & Keys.Shift) == 0) _selectionAnchor = index;
-			CaretPosition = index;
-			Invalidate();
-		}
-		protected override void OnMouseMove(MouseEventArgs e){
-			base.OnMouseMove(e);
-			if(_selecting){
-				if(Math.Abs(e.X - _mouseDownLocation.X) >= SystemInformation.DragSize.Width/2 || Math.Abs(e.Y - _mouseDownLocation.Y) >= SystemInformation.DragSize.Height/2) _selectionMoved = true;
-				var index = HitTestText(e.Location);
-				if(CaretPosition != index){
-					CaretPosition = index;
-					Invalidate();
-				}
-				Cursor = Cursors.IBeam;
-				return;
-			}
-			var point = ToRendererPoint(e.Location);
-			Cursor = _renderer.HitTestLink(point) == null ? Cursors.IBeam : Cursors.Hand;
-		}
-		protected override void OnMouseUp(MouseEventArgs e){
-			base.OnMouseUp(e);
-			if(e.Button != MouseButtons.Left || !_selecting) return;
-			_selecting = false;
-			Capture = false;
-			CaretPosition = HitTestText(e.Location);
-			Invalidate();
-			if(_selectionMoved || SelectionLength != 0) return;
-			OpenLink(_renderer.HitTestLink(ToRendererPoint(e.Location)));
-		}
-		protected override void OnMouseDoubleClick(MouseEventArgs e){
-			base.OnMouseDoubleClick(e);
-			if(e.Button != MouseButtons.Left || _renderer.PlainText.Length == 0) return;
-			_preferredCaretX = float.NaN;
-			var index = Math.Min(HitTestText(e.Location), _renderer.PlainText.Length - 1);
-			var start = index;
-			var end = index;
-			while(start > 0 && IsWordCharacter(_renderer.PlainText[start - 1])) start--;
-			while(end < _renderer.PlainText.Length && IsWordCharacter(_renderer.PlainText[end])) end++;
-			_selectionAnchor = start;
-			CaretPosition = end;
-			_selectionMoved = true;
-			Invalidate();
-		}
-		private static bool IsWordCharacter(char value){return char.IsLetterOrDigit(value) || value == '_' || value == '-';}
-		protected override void OnMouseLeave(EventArgs e){
-			base.OnMouseLeave(e);
-			if(!_selecting) Cursor = Cursors.IBeam;
-		}
-		protected override void OnKeyDown(KeyEventArgs e){
-			if(e.Control && e.KeyCode == Keys.A){
-				SelectAllText();
-				e.SuppressKeyPress = true;
-				return;
-			}
-			if(e.Control && e.KeyCode == Keys.C){
-				CopySelection();
-				e.SuppressKeyPress = true;
-				return;
-			}
-			if(e.KeyCode == Keys.Escape){
-				_selectionAnchor = CaretPosition;
-				_preferredCaretX = float.NaN;
-				Invalidate();
-				e.SuppressKeyPress = true;
-				return;
-			}
-			if(e.KeyCode == Keys.Left
-				|| e.KeyCode == Keys.Right
-				|| e.KeyCode == Keys.Up
-				|| e.KeyCode == Keys.Down
-				|| e.KeyCode == Keys.Home
-				|| e.KeyCode == Keys.End
-				|| e.KeyCode == Keys.PageUp
-				|| e.KeyCode == Keys.PageDown){
-				MoveSelection(e.KeyCode, e.Shift, e.Control);
-				e.SuppressKeyPress = true;
-				e.Handled = true;
-				return;
-			}
-			base.OnKeyDown(e);
-		}
-		protected override bool IsInputKey(Keys keyData){
-			switch(keyData & Keys.KeyCode){
-				case Keys.Left:
-				case Keys.Right:
-				case Keys.Up:
-				case Keys.Down:
-				case Keys.Home:
-				case Keys.End:
-				case Keys.PageUp:
-				case Keys.PageDown: return true;
-				default: return base.IsInputKey(keyData);
-			}
-		}
-		private void MoveSelection(Keys key, bool extend, bool control){
-			var position = CaretPosition;
-			if(!extend && SelectionLength > 0 && (key == Keys.Left || key == Keys.Right)) position = key == Keys.Left ? SelectionStart : SelectionStart + SelectionLength;
-			else
-				switch(key){
-					case Keys.Left:
-						position = control ? PreviousWord(position) : UnicodeText.PreviousCaretPosition(_renderer.PlainText, position);
-						break;
-					case Keys.Right:
-						position = control ? NextWord(position) : UnicodeText.NextCaretPosition(_renderer.PlainText, position);
-						break;
-					case Keys.Home:
-						position = control ? 0 : _renderer.GetLineBoundary(position, false);
-						break;
-					case Keys.End:
-						position = control ? _renderer.PlainText.Length : _renderer.GetLineBoundary(position, true);
-						break;
-					case Keys.Up:
-					case Keys.Down:
-						position = control ? MoveParagraph(position, key == Keys.Up ? -1 : 1) : MoveVertical(position, key == Keys.Up ? -1 : 1, false);
-						break;
-					case Keys.PageUp:
-					case Keys.PageDown:
-						position = MoveVertical(position, key == Keys.PageUp ? -1 : 1, true);
-						break;
-				}
-			position = Math.Max(0, Math.Min(_renderer.PlainText.Length, position));
-			if(!extend) _selectionAnchor = position;
-			CaretPosition = position;
-			if(key != Keys.Up && key != Keys.Down && key != Keys.PageUp && key != Keys.PageDown) _preferredCaretX = float.NaN;
-			Invalidate();
-			EnsureCaretVisible();
-		}
-		private int MoveVertical(int position, int direction, bool page){
-			if(float.IsNaN(_preferredCaretX)) _preferredCaretX = _renderer.GetCaretRectangle(position).Left;
-			return page ? _renderer.MoveCaretByPixels(position, direction*GetPageHeight(), _preferredCaretX) : _renderer.MoveCaretVertically(position, direction, _preferredCaretX);
-		}
-		private int GetPageHeight(){
-			var parent = Parent;
-			while(parent != null && !(parent is MyFlowLayoutPanel)) parent = parent.Parent;
-			return Math.Max(Font.Height, (parent?.ClientSize.Height ?? ClientSize.Height) - Font.Height);
-		}
-		private int PreviousWord(int position){
-			var text = _renderer.PlainText;
-			while(position > 0 && char.IsWhiteSpace(text[position - 1])) position--;
-			if(position == 0) return 0;
-			var word = IsWordCharacter(text[position - 1]);
-			while(position > 0 && !char.IsWhiteSpace(text[position - 1]) && IsWordCharacter(text[position - 1]) == word) position--;
-			return position;
-		}
-		private int NextWord(int position){
-			var text = _renderer.PlainText;
-			if(position >= text.Length) return text.Length;
-			var word = IsWordCharacter(text[position]);
-			while(position < text.Length && !char.IsWhiteSpace(text[position]) && IsWordCharacter(text[position]) == word) position++;
-			while(position < text.Length && char.IsWhiteSpace(text[position])) position++;
-			return position;
-		}
-		private int MoveParagraph(int position, int direction){
-			var text = _renderer.PlainText;
-			if(direction < 0){
-				position = Math.Max(0, position - 1);
-				var boundary = text.LastIndexOf('\n', Math.Max(0, position - 1));
-				return boundary < 0 ? 0 : boundary + 1;
-			}
-			var next = text.IndexOf('\n', position);
-			return next < 0 ? text.Length : Math.Min(text.Length, next + 1);
-		}
-		private void EnsureCaretVisible(){
-			var caret = _renderer.GetCaretRectangle(CaretPosition);
-			if(_horizontalScrollBar?.Visible == true){
-				var left = (int)caret.Left;
-				var width = _horizontalScrollBar.LargeChange;
-				if(CaretPosition == 0) _horizontalScrollBar.Value = 0;
-				else if(left < HorizontalOffset) _horizontalScrollBar.Value = left;
-				else if(left >= HorizontalOffset + width) _horizontalScrollBar.Value = Math.Min(_renderer.TotalWidth - width, left - width + 1);
-			}
-			var parent = Parent;
-			while(parent != null && !(parent is MyFlowLayoutPanel)) parent = parent.Parent;
-			var scrollPanel = parent as MyFlowLayoutPanel;
-			if(scrollPanel == null || !IsHandleCreated || !scrollPanel.IsHandleCreated) return;
-			var top = scrollPanel.PointToClient(PointToScreen(new Point((int)caret.Left + ContentPadding, (int)caret.Top + ContentPadding))).Y;
-			var bottom = top + (int)Math.Ceiling(caret.Height);
-			var scrollOffset = -scrollPanel.AutoScrollPosition.Y;
-			if(top < 4) scrollPanel.AutoScrollPosition = new Point(0, Math.Max(0, scrollOffset + top - 4));
-			else if(bottom > scrollPanel.ClientSize.Height - 4) scrollPanel.AutoScrollPosition = new Point(0, scrollOffset + bottom - scrollPanel.ClientSize.Height + 4);
-		}
-		private void SelectAllText(){
-			_selectionAnchor = 0;
-			CaretPosition = _renderer.PlainText.Length;
-			_preferredCaretX = float.NaN;
-			Invalidate();
-		}
-		private void CopySelection(){
-			if(SelectionLength <= 0) return;
-			try{ Clipboard.SetText(_renderer.PlainText.Substring(SelectionStart, SelectionLength)); } catch(ExternalException){}
-		}
-		private int HitTestText(Point point){return _renderer.HitTestText(ToRendererPoint(point));}
-		private Point ToRendererPoint(Point point){return new Point(point.X - ContentPadding + HorizontalOffset, point.Y - ContentPadding);}
-		private static void OpenLink(string link){
-			if(string.IsNullOrEmpty(link)) return;
-			try{
-				if(!Uri.TryCreate(link, UriKind.Absolute, out var uri)) return;
-				if(uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeMailto) return;
-				Process.Start(new ProcessStartInfo(uri.ToString()){ UseShellExecute = true });
-			} catch{}
-		}
-		protected override void OnMouseWheel(MouseEventArgs e){
-			var parent = Parent;
-			while(parent != null && !(parent is MyFlowLayoutPanel)) parent = parent.Parent;
-			if(parent != null){
-				NativeMethods.SendMessage(parent.Handle, 0x020A, (IntPtr)(e.Delta << 16), IntPtr.Zero);
-				return;
-			}
-			base.OnMouseWheel(e);
-		}
-		protected override void OnGotFocus(EventArgs e){
-			base.OnGotFocus(e);
-			Invalidate();
-		}
-		protected override void OnLostFocus(EventArgs e){
-			base.OnLostFocus(e);
-			Invalidate();
-		}
-		protected override void Dispose(bool disposing){
-			if(disposing){
-				_contextMenu.Dispose();
-				_imageLoader.Dispose();
-				_renderer.Dispose();
-			}
-			base.Dispose(disposing);
-		}
-	}
 	internal sealed class MarkdownImageLoader : IDisposable{
 		private const int MaximumDownloadBytes = 20*1024*1024;
 		private static readonly HttpClient HttpClient = new HttpClient{ Timeout = TimeSpan.FromSeconds(20) };
-		private readonly Action _imageLoaded;
+		private readonly Action<MarkdownImageLoader, string> _imageLoaded;
 		private readonly Dictionary<string, ImageEntry> _images = new Dictionary<string, ImageEntry>(StringComparer.OrdinalIgnoreCase);
 		private bool _disposed;
-		internal MarkdownImageLoader(Action imageLoaded){_imageLoaded = imageLoaded;}
+		internal MarkdownImageLoader(Action<MarkdownImageLoader, string> imageLoaded){_imageLoaded = imageLoaded;}
 		public void Dispose(){
 			lock(_images){
 				_disposed = true;
@@ -399,10 +26,12 @@ namespace LMStud{
 				_images.Clear();
 			}
 		}
-		internal Image Get(string source){
-			if(string.IsNullOrWhiteSpace(source) || _disposed) return null;
+		internal Image Get(string source, bool load){
+			if(string.IsNullOrWhiteSpace(source)) return null;
 			lock(_images){
+				if(_disposed) return null;
 				if(_images.TryGetValue(source, out var existing)) return existing.Image;
+				if(!load) return null;
 				_images[source] = new ImageEntry();
 			}
 			ThreadPool.QueueUserWorkItem(_ => Load(source));
@@ -428,7 +57,7 @@ namespace LMStud{
 				}
 				if(_images.TryGetValue(source, out var entry)) entry.Image = image;
 			}
-			_imageLoaded?.Invoke();
+			_imageLoaded?.Invoke(this, source);
 		}
 		private sealed class ImageEntry{
 			internal Image Image;
@@ -456,7 +85,11 @@ namespace LMStud{
 		private readonly Dictionary<Font, Dictionary<string, float[]>> _measurementCache = new Dictionary<Font, Dictionary<string, float[]>>();
 		private readonly Dictionary<Font, int> _measurementPrefixWidths = new Dictionary<Font, int>();
 		private readonly List<DrawOp> _ops = new List<DrawOp>();
+		private readonly List<DrawOp> _visibleOps = new List<DrawOp>();
+		private readonly List<DrawSpan> _drawSpans = new List<DrawSpan>();
 		private readonly StringBuilder _plainText = new StringBuilder();
+		private List<VisualLine> _visualLines;
+		private List<int> _caretBoundaries;
 		private Font _baseFont;
 		private Color _codeBackColor;
 		private Color _codeBorderColor;
@@ -490,6 +123,10 @@ namespace LMStud{
 		}
 		internal void Layout(string markdown, Font baseFont, int width, Color textColor, Color backColor, Func<string, Image> imageResolver = null, bool renderMarkdown = true, bool wordWrap = true){
 			_ops.Clear();
+			_drawSpans.Clear();
+			_visibleOps.Clear();
+			_visualLines = null;
+			_caretBoundaries = null;
 			_linkRegions.Clear();
 			_plainText.Clear();
 			if(_measurementCacheEntryCount > MaximumMeasurementCacheEntries){
@@ -1128,14 +765,33 @@ namespace LMStud{
 			if(_plainText.Length == 0 || _plainText[_plainText.Length - 1] != '\n') _plainText.Append('\n');
 		}
 		internal void Draw(Graphics graphics, int selectionStart, int selectionLength, Color selectionBackColor, Color selectionTextColor, float offsetX = 0, float offsetY = 0){
-			foreach(var op in _ops) op.DrawNonText(graphics, offsetX, offsetY);
+			BuildDrawSpans();
+			var clip = graphics.VisibleClipBounds;
+			clip.Offset(-offsetX, -offsetY);
+			_visibleOps.Clear();
+			foreach(var span in _drawSpans){
+				if(!span.Bounds.IntersectsWith(clip)) continue;
+				for(var i = span.Start; i < span.End; i++)
+					if(_ops[i].Rect.IntersectsWith(clip)) _visibleOps.Add(_ops[i]);
+			}
+			foreach(var op in _visibleOps) op.DrawNonText(graphics, offsetX, offsetY);
 			if(selectionLength > 0)
-				foreach(var op in _ops)
+				foreach(var op in _visibleOps)
 					op.DrawSelectionBackground(graphics, selectionStart, selectionLength, selectionBackColor, offsetX, offsetY);
-			foreach(var op in _ops) op.DrawBaseText(graphics, offsetX, offsetY);
+			foreach(var op in _visibleOps) op.DrawBaseText(graphics, offsetX, offsetY);
 			if(selectionLength > 0)
-				foreach(var op in _ops)
+				foreach(var op in _visibleOps)
 					op.DrawSelectionText(graphics, selectionStart, selectionLength, selectionTextColor, offsetX, offsetY);
+		}
+		private void BuildDrawSpans(){
+			if(_drawSpans.Count != 0) return;
+			const int spanSize = 64;
+			for(var start = 0; start < _ops.Count; start += spanSize){
+				var end = Math.Min(start + spanSize, _ops.Count);
+				var bounds = _ops[start].Rect;
+				for(var i = start + 1; i < end; i++) bounds = RectangleF.Union(bounds, _ops[i].Rect);
+				_drawSpans.Add(new DrawSpan(start, end, bounds));
+			}
 		}
 		internal string HitTestLink(Point point){
 			foreach(var link in _linkRegions)
@@ -1144,36 +800,88 @@ namespace LMStud{
 			return null;
 		}
 		internal int HitTestText(Point point){
+			BuildDrawSpans();
 			DrawOp closest = null;
 			var closestDistance = float.MaxValue;
-			foreach(var op in _ops.Where(op => op.IsText)){
-				if(op.Rect.Contains(point)) return op.HitTestCharacter(point.X);
-				var dx = point.X < op.Rect.Left ? op.Rect.Left - point.X : point.X > op.Rect.Right ? point.X - op.Rect.Right : 0;
-				var dy = point.Y < op.Rect.Top ? op.Rect.Top - point.Y : point.Y > op.Rect.Bottom ? point.Y - op.Rect.Bottom : 0;
-				var distance = dx*dx + dy*dy;
-				if(distance < closestDistance){
-					closestDistance = distance;
-					closest = op;
+			foreach(var span in _drawSpans){
+				if(DistanceSquared(point, span.Bounds) > closestDistance) continue;
+				for(var i = span.Start; i < span.End; i++){
+					var op = _ops[i];
+					if(!op.IsText) continue;
+					if(op.Rect.Contains(point)) return op.HitTestCharacter(point.X);
+					var distance = DistanceSquared(point, op.Rect);
+					if(distance < closestDistance){
+						closestDistance = distance;
+						closest = op;
+					}
 				}
 			}
 			if(closest == null) return 0;
 			if(point.Y > closest.Rect.Bottom || point.X > closest.Rect.Right) return closest.TextStart + closest.TextLength;
 			return closest.TextStart;
 		}
-		internal int GetLineBoundary(int characterIndex, bool end){
+		private static float DistanceSquared(Point point, RectangleF rect){
+			var x = Math.Max(0, Math.Max(rect.Left - point.X, point.X - rect.Right));
+			var y = Math.Max(0, Math.Max(rect.Top - point.Y, point.Y - rect.Bottom));
+			return x*x + y*y;
+		}
+		internal int MoveCaret(int position, Keys key, bool control, int pageHeight, ref float preferredX){
+			if(key == Keys.Up || key == Keys.Down || key == Keys.PageUp || key == Keys.PageDown){
+				var direction = key == Keys.Up || key == Keys.PageUp ? -1 : 1;
+				if(control && (key == Keys.Up || key == Keys.Down)) return MoveParagraph(position, direction);
+				if(float.IsNaN(preferredX)) preferredX = GetCaretRectangle(position).Left;
+				return key == Keys.PageUp || key == Keys.PageDown
+					? MoveCaretByPixels(position, direction*pageHeight, preferredX) : MoveCaretVertically(position, direction, preferredX);
+			}
+			preferredX = float.NaN;
+			switch(key){
+				case Keys.Home: return control ? 0 : GetLineBoundary(position, false);
+				case Keys.End: return control ? PlainText.Length : GetLineBoundary(position, true);
+				case Keys.Left: return control ? PreviousWord(position) : AdjacentCaret(position, -1);
+				case Keys.Right: return control ? NextWord(position) : AdjacentCaret(position, 1);
+				default: return position;
+			}
+		}
+		internal static bool IsWordCharacter(char value){return char.IsLetterOrDigit(value) || value == '_' || value == '-';}
+		private int PreviousWord(int position){
+			while(position > 0 && char.IsWhiteSpace(PlainText[position - 1])) position--;
+			if(position == 0) return 0;
+			var word = IsWordCharacter(PlainText[position - 1]);
+			while(position > 0 && !char.IsWhiteSpace(PlainText[position - 1]) && IsWordCharacter(PlainText[position - 1]) == word) position--;
+			return UnicodeText.CaretPositionAtOrBefore(PlainText, position);
+		}
+		private int NextWord(int position){
+			if(position == PlainText.Length) return position;
+			var word = IsWordCharacter(PlainText[position]);
+			while(position < PlainText.Length && !char.IsWhiteSpace(PlainText[position]) && IsWordCharacter(PlainText[position]) == word) position++;
+			while(position < PlainText.Length && char.IsWhiteSpace(PlainText[position])) position++;
+			return UnicodeText.NormalizeCaretPosition(PlainText, position);
+		}
+		private int AdjacentCaret(int position, int direction){
+			if(_caretBoundaries == null) _caretBoundaries = UnicodeText.GetCaretBoundaries(PlainText);
+			var index = _caretBoundaries.BinarySearch(position);
+			if(index < 0) index = ~index - (direction > 0 ? 1 : 0);
+			return _caretBoundaries[Math.Max(0, Math.Min(_caretBoundaries.Count - 1, index + direction))];
+		}
+		private int MoveParagraph(int position, int direction){
+			if(direction < 0) return position < 2 ? 0 : PlainText.LastIndexOf('\n', position - 2) + 1;
+			var next = PlainText.IndexOf('\n', position);
+			return next < 0 ? PlainText.Length : next + 1;
+		}
+		private int GetLineBoundary(int characterIndex, bool end){
 			var lines = GetVisualLines();
 			if(lines.Count == 0) return 0;
 			var line = lines[FindLineIndex(lines, characterIndex)];
 			return end ? line.End : line.Start;
 		}
-		internal int MoveCaretVertically(int characterIndex, int lineDelta, float preferredX){
+		private int MoveCaretVertically(int characterIndex, int lineDelta, float preferredX){
 			var lines = GetVisualLines();
 			if(lines.Count == 0) return 0;
 			var current = FindLineIndex(lines, characterIndex);
 			var target = Math.Max(0, Math.Min(lines.Count - 1, current + lineDelta));
 			return HitTestLine(lines[target], preferredX);
 		}
-		internal int MoveCaretByPixels(int characterIndex, float yDelta, float preferredX){
+		private int MoveCaretByPixels(int characterIndex, float yDelta, float preferredX){
 			var lines = GetVisualLines();
 			if(lines.Count == 0) return 0;
 			var current = FindLineIndex(lines, characterIndex);
@@ -1189,22 +897,21 @@ namespace LMStud{
 			return HitTestLine(lines[target], preferredX);
 		}
 		private List<VisualLine> GetVisualLines(){
-			var lines = new List<VisualLine>();
+			if(_visualLines != null) return _visualLines;
+			var byTop = new Dictionary<float, VisualLine>();
 			foreach(var op in _ops){
 				if(!op.IsText) continue;
-				var line = lines.FirstOrDefault(existing => Math.Abs(existing.Top - op.Rect.Top) < 0.5f);
-				if(line == null){
+				if(!byTop.TryGetValue(op.Rect.Top, out var line)){
 					line = new VisualLine(op.Rect.Top, op.Rect.Bottom);
-					lines.Add(line);
+					byTop.Add(op.Rect.Top, line);
 				}
-				line.Top = Math.Min(line.Top, op.Rect.Top);
 				line.Bottom = Math.Max(line.Bottom, op.Rect.Bottom);
 				line.Start = Math.Min(line.Start, op.TextStart);
 				line.End = Math.Max(line.End, op.TextStart + op.TextLength);
 				line.Ops.Add(op);
 			}
-			lines.Sort((left, right) => left.Top.CompareTo(right.Top));
-			return lines;
+			_visualLines = byTop.Values.OrderBy(line => line.Top).ToList();
+			return _visualLines;
 		}
 		private static int FindLineIndex(List<VisualLine> lines, int characterIndex){
 			for(var i = 0; i < lines.Count; i++)
@@ -1252,6 +959,16 @@ namespace LMStud{
 			try{ font = new Font(fontFamily, fontSize, style, GraphicsUnit.Point); } catch(ArgumentException){ font = new Font(_baseFont.FontFamily, fontSize, style, GraphicsUnit.Point); }
 			_fontCache[key] = font;
 			return font;
+		}
+		private struct DrawSpan{
+			internal readonly int Start;
+			internal readonly int End;
+			internal readonly RectangleF Bounds;
+			internal DrawSpan(int start, int end, RectangleF bounds){
+				Start = start;
+				End = end;
+				Bounds = bounds;
+			}
 		}
 		private sealed class VisualLine{
 			internal readonly List<DrawOp> Ops = new List<DrawOp>();
@@ -1349,7 +1066,6 @@ namespace LMStud{
 			internal void DrawNonText(Graphics graphics, float offsetX, float offsetY){
 				if(IsText) return;
 				var renderedRect = new RectangleF(Rect.X + offsetX, Rect.Y + offsetY, Rect.Width, Rect.Height);
-				if(!renderedRect.IntersectsWith(graphics.VisibleClipBounds)) return;
 				switch(_kind){
 					case OpKind.Image:
 						graphics.DrawImage(_image, renderedRect);
@@ -1372,7 +1088,6 @@ namespace LMStud{
 			internal void DrawBaseText(Graphics graphics, float offsetX, float offsetY){
 				if(!IsText) return;
 				var renderedRect = new RectangleF(Rect.X + offsetX, Rect.Y + offsetY, Rect.Width, Rect.Height);
-				if(!renderedRect.IntersectsWith(graphics.VisibleClipBounds)) return;
 				DrawText(graphics, _text, renderedRect, _color);
 				if(_strike) DrawStrike(graphics, renderedRect, _color);
 			}
@@ -1400,7 +1115,9 @@ namespace LMStud{
 				selectionRect = new RectangleF(left, pixelRect.Y, Math.Max(1, right - left), pixelRect.Height);
 				return true;
 			}
-			private void DrawText(Graphics graphics, string text, RectangleF rect, Color color){TextRenderer.DrawText(graphics, text, _font, Rectangle.Round(rect), color, TextRendererFlags | _flags);}
+			private void DrawText(Graphics graphics, string text, RectangleF rect, Color color){
+				TextRenderer.DrawText(graphics, text, _font, Rectangle.Round(rect), color, TextRendererFlags | _flags | TextFormatFlags.PreserveGraphicsClipping);
+			}
 			private static void DrawStrike(Graphics graphics, RectangleF rect, Color color){
 				using(var pen = new Pen(color)){
 					var y = rect.Y + rect.Height/2f;

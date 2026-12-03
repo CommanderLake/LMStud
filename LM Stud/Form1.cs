@@ -15,7 +15,7 @@ namespace LMStud{
 		private readonly string _numCtxSizeToolTip;
 		private readonly Font _defaultInputFont;
 		private Font _inputFont;
-		internal readonly List<ChatMessageControl> ChatMessages = new List<ChatMessageControl>();
+		internal IReadOnlyList<ChatMessage> ChatMessages => panelChat.Messages;
 		private LVColumnClickHandler _columnClickHandler;
 		private int _retokenizeCount;
 		private List<ModelSlotLockLease> _retokSlotLocks;
@@ -27,7 +27,6 @@ namespace LMStud{
 		internal CheckState CheckVoiceInputLast = CheckState.Unchecked;
 		internal string InputEditOldText = "";
 		internal bool IsEditing;
-		internal volatile bool Rendering;
 		internal Form1() : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LM Stud"), "https://huggingface.co"){}
 		internal Form1(string profileDirectory, string huggingFaceUrl, Action<string, MessageBoxIcon> downloadNotification = null){
 			//var culture = new CultureInfo("zh-CN");
@@ -37,6 +36,7 @@ namespace LMStud{
 			_huggingFaceUrl = huggingFaceUrl.TrimEnd('/');
 			_showDownloadNotification = downloadNotification ?? ((message, icon) => MessageBox.Show(this, message, Resources.LM_Stud, MessageBoxButtons.OK, icon));
 			InitializeComponent();
+			panelChat.MessageAction += OnChatMessageAction;
 			_defaultInputFont = textInput.Font;
 			InitTextViewSettings();
 			Icon = Resources.LM_Stud_256;
@@ -167,14 +167,23 @@ namespace LMStud{
 			if(!Generation.Generating) return;
 			Generation.StopActiveGeneration();
 		}
-		private void Form1_ResizeBegin(object sender, EventArgs e){panelChat.AutoScrollEnable = false;}
-		private void Form1_ResizeEnd(object sender, EventArgs e){panelChat.AutoScrollEnable = checkAutoScroll.Checked;}
+		private void Form1_ResizeBegin(object sender, EventArgs e){
+			panelChat.BeginViewportResize();
+			tabPageChat.UseVisualStyleBackColor = false;
+		}
+		private void Form1_ResizeEnd(object sender, EventArgs e){
+			tabPageChat.UseVisualStyleBackColor = true;
+			panelChat.EndViewportResize();
+		}
 		private void ButCodeBlock_Click(object sender, EventArgs e){
 			textInput.Paste("```\r\n\r\n```");
 			textInput.Focus();
 			textInput.Select(5, 0);
 		}
-		private void CheckAutoScroll_CheckedChanged(object sender, EventArgs e){panelChat.AutoScrollEnable = checkAutoScroll.Checked;}
+		private void CheckAutoScroll_CheckedChanged(object sender, EventArgs e){
+			panelChat.AutoScrollEnable = checkAutoScroll.Checked;
+			if(checkAutoScroll.Checked) panelChat.ScrollToEnd();
+		}
 		internal void CheckMarkdown_CheckedChanged(object sender, EventArgs e){
 			foreach(var message in ChatMessages) message.Markdown = ShouldUseMarkdown(message);
 		}
@@ -185,7 +194,7 @@ namespace LMStud{
 		}
 		private void ChatWordWrapToolStripMenuItem_Click(object sender, EventArgs e){
 			var wrap = chatWordWrapToolStripMenuItem.Checked;
-			foreach(var message in ChatMessages) message.WordWrap = wrap;
+			panelChat.WordWrap = wrap;
 			Settings.Default.ChatWordWrap = wrap;
 			Settings.Default.Save();
 		}
@@ -193,10 +202,11 @@ namespace LMStud{
 			_ = inputFontSizeToolStripMenuItem.DropDown.Handle;
 			_ = chatFontSizeToolStripMenuItem.DropDown.Handle;
 			textInput.WordWrap = inputWordWrapToolStripMenuItem.Checked = Settings.Default.InputWordWrap;
-			chatWordWrapToolStripMenuItem.Checked = Settings.Default.ChatWordWrap;
+			panelChat.WordWrap = chatWordWrapToolStripMenuItem.Checked = Settings.Default.ChatWordWrap;
 			SelectFontSize(toolStripComboInputFontSize, Settings.Default.InputFontSize);
 			SelectFontSize(toolStripComboChatFontSize, Settings.Default.ChatFontSize);
 			ApplyInputFontSize(SelectedFontSize(toolStripComboInputFontSize));
+			panelChat.SetTextFontSize(SelectedFontSize(toolStripComboChatFontSize));
 			toolStripComboInputFontSize.SelectedIndexChanged += InputFontSizeChanged;
 			toolStripComboChatFontSize.SelectedIndexChanged += ChatFontSizeChanged;
 		}
@@ -221,11 +231,11 @@ namespace LMStud{
 		}
 		private void ChatFontSizeChanged(object sender, EventArgs e){
 			var size = SelectedFontSize(toolStripComboChatFontSize);
-			foreach(var message in ChatMessages) message.SetTextFontSize(size);
+			panelChat.SetTextFontSize(size);
 			Settings.Default.ChatFontSize = size;
 			Settings.Default.Save();
 		}
-		private bool ShouldUseMarkdown(ChatMessageControl message){
+		private bool ShouldUseMarkdown(ChatMessage message){
 			return checkMarkdown.Checked && message.Role != MessageRole.Tool && (message.ApiToolCalls == null || message.ApiToolCalls.Count == 0);
 		}
 		private void CheckVoiceInput_CheckedChanged(object sender, EventArgs e){
@@ -303,11 +313,7 @@ namespace LMStud{
 		}
 		internal void ButReset_Click(object sender, EventArgs e){
 			if(!TryEnterRetokenizationLocks()) return;
-			panelChat.SuspendLayout();
-			try{
-				foreach(var message in ChatMessages) message.Dispose();
-				ChatMessages.Clear();
-			} finally{ panelChat.ResumeLayout(); }
+			panelChat.Clear();
 			ThreadPool.QueueUserWorkItem(_ => {
 				try{
 					var result = NativeChat.ResetState();
@@ -349,14 +355,17 @@ namespace LMStud{
 		private void TextInput_MouseDown(object sender, MouseEventArgs e){
 			if(checkVoiceInput.CheckState != CheckState.Unchecked && !IsEditing) StartEditing();
 		}
-		private void PanelChat_Layout(object sender, LayoutEventArgs e){
-			panelChat.SuspendLayout();
-			try{
-				for(var i = 0; i < panelChat.Controls.Count; ++i) panelChat.Controls[i].Width = panelChat.ClientSize.Width;
-			} finally{ panelChat.ResumeLayout(true); }
+		private void OnChatMessageAction(ChatMessage message, ChatMessageAction action){
+			switch(action){
+				case ChatMessageAction.Delete: DeleteChatMessage(message); break;
+				case ChatMessageAction.Regenerate: RegenerateChatFrom(message); break;
+				case ChatMessageAction.Edit: panelChat.BeginEdit(message); break;
+				case ChatMessageAction.Cancel: panelChat.EndEdit(message); break;
+				case ChatMessageAction.Apply: ApplyChatEdit(message); break;
+			}
 		}
-		private int GetNativeMessageIndex(ChatMessageControl cm){
-			var id = ChatMessages.IndexOf(cm);
+		private int GetNativeMessageIndex(ChatMessage cm){
+			var id = cm.ViewIndex;
 			if(id < 0 || !cm.NativeBacked) return -1;
 			var nativeIndex = 0;
 			for(var i = 0; i < id; i++)
@@ -364,13 +373,10 @@ namespace LMStud{
 					nativeIndex++;
 			return nativeIndex;
 		}
-		private void RemoveChatMessage(ChatMessageControl cm){
-			var id = ChatMessages.IndexOf(cm);
-			if(id < 0) return;
-			cm.Dispose();
-			ChatMessages.RemoveAt(id);
+		private void RemoveChatMessage(ChatMessage cm){
+			if(cm.ViewIndex >= 0) panelChat.RemoveRange(cm.ViewIndex, 1);
 		}
-		internal void MsgButDeleteOnClick(ChatMessageControl cm){
+		private void DeleteChatMessage(ChatMessage cm){
 			if(Generation.Generating) return;
 			if(!cm.NativeBacked){
 				RemoveChatMessage(cm);
@@ -392,9 +398,9 @@ namespace LMStud{
 				} finally{ ReleaseRetokenizationLocks(); }
 			});
 		}
-		internal void MsgButRegenOnClick(ChatMessageControl cm){
+		private void RegenerateChatFrom(ChatMessage cm){
 			if(Generation.Generating) return;
-			var idx = ChatMessages.IndexOf(cm);
+			var idx = cm.ViewIndex;
 			if(idx < 0) return;
 			while(ChatMessages[idx].Role == MessageRole.Assistant)
 				if(--idx < 0)
@@ -415,13 +421,10 @@ namespace LMStud{
 					Invoke(new MethodInvoker(() => {
 						var activeApiSlot = ModelSlotManager.GetActiveChatSlot()?.Source == ModelSlotSource.Api;
 						var removed = result == NativeMethods.StudError.Success || (activeApiSlot && result == NativeMethods.StudError.ModelNotLoaded);
-						if(removed)
-							for(var i = ChatMessages.Count - 1; i >= idx; i--){
-								ChatMessages[i].Dispose();
-								ChatMessages.RemoveAt(i);
-							}
-						if(removed) regenerate = true;
-						else ShowError(Resources.Error_regenerating_message, result);
+						if(removed){
+							panelChat.RemoveRange(idx, ChatMessages.Count - idx);
+							regenerate = true;
+						} else ShowError(Resources.Error_regenerating_message, result);
 					}));
 				} finally{ ReleaseRetokenizationLocks(); }
 				if(regenerate)
@@ -438,29 +441,14 @@ namespace LMStud{
 					}));
 			});
 		}
-		private void MsgButEditOnClick(ChatMessageControl cm){
-			if(Generation.Generating || cm.Editing) return;
-			foreach(var msg in ChatMessages.Where(msg => msg != cm && msg.Editing)) MsgButEditCancelOnClick(msg);
-			cm.Editing = true;
-			panelChat.AutoScrollEnable = false;
-			cm.richTextMsg.Focus();
-		}
-		internal void MsgButEditCancelOnClick(ChatMessageControl cm){
-			if(Generation.Generating || !cm.Editing) return;
-			cm.Editing = false;
-			cm.Markdown = ShouldUseMarkdown(cm);
-			if(ChatMessages.All(msg => !msg.Editing)) panelChat.AutoScrollEnable = checkAutoScroll.Checked;
-		}
-		internal void MsgButEditApplyOnClick(ChatMessageControl cm){
-			if(Generation.Generating || !cm.Editing) return;
+		private void ApplyChatEdit(ChatMessage cm){
+			if(Generation.Generating || panelChat.EditingMessage != cm) return;
 			var useLegacyIndexMutation = Generation.DialecticRelayEnabled;
 			var idx = GetNativeMessageIndex(cm);
 			if(idx < 0 || !TryEnterRetokenizationLocks()) return;
-			var oldThink = cm.Think;
-			var oldMessage = cm.Message;
-			var newText = cm.richTextMsg.Text;
-			var newThink = cm.checkThink.Checked ? newText : oldThink;
-			var newMessage = cm.checkThink.Checked ? oldMessage : newText;
+			var newText = panelChat.EditorText;
+			var newThink = cm.ShowReasoning ? newText : cm.Think;
+			var newMessage = cm.ShowReasoning ? cm.Message : newText;
 			var desiredMessages = useLegacyIndexMutation ? null : NativeChat.CaptureMessages(ChatMessages);
 			if(!useLegacyIndexMutation) desiredMessages[idx] = desiredMessages[idx].WithText(newThink, newMessage);
 			ThreadPool.QueueUserWorkItem(_ => {
@@ -469,47 +457,27 @@ namespace LMStud{
 					result = useLegacyIndexMutation ? NativeChat.SetMessageAt(idx, cm.Role, newThink, newMessage) : NativeChat.SyncActiveMessages(desiredMessages);
 					Invoke(new MethodInvoker(() => {
 						if(result == NativeMethods.StudError.Success){
-							cm.Think = newThink;
-							cm.Message = newMessage;
+							cm.SetText(newThink, newMessage);
 							cm.ApiContent = null;
 							foreach(var message in ChatMessages.SkipWhile(message => message != cm)){
 								message.ApiOutputItems = JsonNode.Missing;
 								message.ApiReplayKey = null;
 							}
-							cm.Editing = false;
+							panelChat.EndEdit(cm);
 							cm.Markdown = ShouldUseMarkdown(cm);
-							if(ChatMessages.All(msg => !msg.Editing)) panelChat.AutoScrollEnable = checkAutoScroll.Checked;
 						} else{ MessageBox.Show(this, Resources.Context_full, Resources.LM_Stud, MessageBoxButtons.OK, MessageBoxIcon.Exclamation); }
 					}));
 				} finally{ ReleaseRetokenizationLocks(); }
 			});
 		}
-		private void RichTextMsgOnMouseWheel(object sender, MouseEventArgs e){NativeMethods.SendMessage(panelChat.Handle, 0x020A, (IntPtr)(((e.Delta/8) << 16) & 0xffff0000), IntPtr.Zero);}
-		internal void MarkIncompleteApiReply(ChatMessageControl message, string detail){
-			message.SetRoleText(Resources.Incomplete);
-			toolTip1.SetToolTip(message.labelRole, detail);
+		internal void MarkIncompleteApiReply(ChatMessage message, string detail){
+			message.Detail = detail;
+			message.Speaker = Resources.Incomplete;
 		}
-		internal ChatMessageControl AddMessage(MessageRole role, string think, string message, List<APIClient.ToolCall> toolCalls = null, string toolCallId = null, bool nativeBacked = true){
+		internal ChatMessage AddMessage(MessageRole role, string think, string message, List<APIClient.ToolCall> toolCalls = null, string toolCallId = null, bool nativeBacked = true){
 			var useMarkdown = checkMarkdown.Checked && role != MessageRole.Tool && (toolCalls == null || toolCalls.Count == 0);
-			var cm = new ChatMessageControl(role, think, message ?? "", useMarkdown){ ApiToolCalls = toolCalls, ApiToolCallId = toolCallId, NativeBacked = nativeBacked };
-			cm.Width = panelChat.ClientSize.Width;
-			cm.SetTextFontSize(SelectedFontSize(toolStripComboChatFontSize));
-			cm.WordWrap = chatWordWrapToolStripMenuItem.Checked;
-			if(!nativeBacked){
-				cm.butEdit.Enabled = false;
-				cm.butEdit.Visible = false;
-				cm.butRegen.Enabled = false;
-				cm.butRegen.Visible = false;
-			}
-			cm.butDelete.Click += (o, args) => MsgButDeleteOnClick(cm);
-			cm.butRegen.Click += (o, args) => MsgButRegenOnClick(cm);
-			cm.butEdit.Click += (o, args) => MsgButEditOnClick(cm);
-			cm.butCancelEdit.Click += (o, args) => MsgButEditCancelOnClick(cm);
-			cm.butApplyEdit.Click += (o, args) => MsgButEditApplyOnClick(cm);
-			cm.richTextMsg.MouseWheel += RichTextMsgOnMouseWheel;
-			panelChat.Controls.Add(cm);
-			panelChat.ScrollToEnd();
-			ChatMessages.Add(cm);
+			var cm = new ChatMessage(role, think, message, useMarkdown){ ApiToolCalls = toolCalls, ApiToolCallId = toolCallId, NativeBacked = nativeBacked };
+			panelChat.Add(cm);
 			return cm;
 		}
 		private void SetStatusMessageVisible(bool visible, string message){
@@ -609,7 +577,7 @@ namespace LMStud{
 				butGen.Enabled = false;
 				butReset.Enabled = butApply.Enabled = false;
 			} else{ butReset.Enabled = butApply.Enabled = true; }
-			foreach(var message in ChatMessages) message.Generating = false;
+			panelChat.Generating = false;
 			UpdateStatusMessage();
 			if(checkVoiceInput.CheckState == CheckState.Checked) STT.RequestStart(false);
 		}

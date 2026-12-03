@@ -137,17 +137,18 @@ namespace LM_Stud.Tests{
 				WaitForReply("First reply");
 			}
 			OnForm(() => {
-				var message = _form.ChatMessages[0];
-				message.butEdit.PerformClick();
-				message.richTextMsg.Text = "Discard this edit";
-				message.butCancelEdit.PerformClick();
-				message.butEdit.PerformClick();
-				Assert.AreEqual(original, message.richTextMsg.Text);
-				message.richTextMsg.Text = edited;
-				message.butApplyEdit.PerformClick();
+				ClickChatAction(2);
+				var editor = Control<RichTextBox>("chatMessageEditor");
+				Assert.IsTrue(editor.Visible);
+				editor.Text = "Discard this edit";
+				ClickChatAction(2);
+				ClickChatAction(2);
+				Assert.AreEqual(original, editor.Text);
+				editor.Text = edited;
+				ClickChatAction(3);
 			});
 			WaitFor(() => ChatIsIdle() && _form.ChatMessages[0].Message == edited, "the applied edit");
-			OnForm(() => _form.ChatMessages[0].butRegen.PerformClick());
+			OnForm(() => ClickChatAction(3));
 			WaitForReply("Regenerated answer");
 			var path = Path.Combine(_profile, "conversation.lmchat");
 			OnForm(() => {
@@ -160,6 +161,34 @@ namespace LM_Stud.Tests{
 			WaitFor(() => ChatIsIdle() && _form.textInput.Text == "Unsent draft" && VisibleReply() == "Regenerated answer", "the restored chat and draft");
 			Send("Continue the saved chat");
 			WaitForReply("Continued from saved history");
+		}
+		[TestMethod]
+		public void VirtualChatScrollsThroughLongHistoryAndOneTallMessage(){
+			var code = string.Join("\n", Enumerable.Range(0, 4600).Select(index => "line " + index));
+			ChatMessage first = null, tall = null, tail = null;
+			OnForm(() => {
+				var view = _form.panelChat;
+				view.WordWrap = true;
+				view.AutoScrollEnable = true;
+				first = _form.AddMessage(MessageRole.User, "", "First [message](https://example.invalid)");
+				for(var i = 0; i < 1600; i++) _form.AddMessage(MessageRole.User, "", "Message " + i);
+				tall = _form.AddMessage(MessageRole.Assistant, "", "```\n" + code + "\n```");
+				tail = _form.AddMessage(MessageRole.Assistant, "", "At the bottom");
+			});
+			WaitFor(() => _form.panelChat.ScrollOffset > short.MaxValue && VisibleReply() == "At the bottom", "the end of the long transcript");
+			OnForm(() => {
+				Assert.AreEqual(2, _form.panelChat.Controls.Count, "The transcript should only need its scrollbar and editor.");
+				PressChatKey(Keys.PageUp);
+			});
+			WaitFor(() => _form.panelChat.ScrollOffset > short.MaxValue && _form.panelChat.GetVisiblePlainText(tall)?.EndsWith("line 4599", StringComparison.Ordinal) == true
+				&& VisibleReply() == null, "the lower part of a single tall message");
+			OnForm(() => NativeMethods.SendMessage(_form.panelChat.Handle, 0x0115, (IntPtr)6, Control<VScrollBar>("chatScrollBar").Handle));
+			WaitFor(() => _form.panelChat.ScrollOffset == 0 && _form.panelChat.GetVisiblePlainText(first) == "First message", "the first message");
+			OnForm(() => tail.UpdateText("", "More streamed text"));
+			WaitFor(() => tail.MeasuredLayout >= 0, "remeasurement of the streaming reply");
+			Assert.AreEqual(0L, OnForm(() => _form.panelChat.ScrollOffset), "Streaming should keep the older messages in view.");
+			OnForm(() => PressChatKey(Keys.End));
+			WaitForReply("More streamed text");
 		}
 		[TestMethod]
 		public void ChatFindsAndInspectsAFileThroughItsTools(){
@@ -713,7 +742,7 @@ namespace LM_Stud.Tests{
 				WriteSse(context.Response, "{\"type\":\"response.failed\",\"response\":{\"status\":\"failed\",\"error\":{\"message\":\"Workflow failure\"}}}");
 			};
 			Send("Fail this stream");
-			WaitFor(() => ChatIsIdle() && VisibleReply() == "Failed text" && !_form.ChatMessages.Last().NativeBacked && _form.ChatMessages.Last().labelRole.Text == Resources.Incomplete,
+			WaitFor(() => ChatIsIdle() && VisibleReply() == "Failed text" && !_form.ChatMessages.Last().NativeBacked && _form.ChatMessages.Last().Speaker == Resources.Incomplete,
 					"failed text to be marked incomplete and kept out of conversation history");
 		}
 		private static HttpWebResponse ApiRequest(string url, string token, JsonNode body = default){
@@ -780,7 +809,20 @@ namespace LM_Stud.Tests{
 			if(Generation.Generating || _form.ChatFileOperationActive) return false;
 			using(var lease = ModelSlotManager.TryEnterSlot(Slot, 0)){ return lease != null; }
 		}
-		private static string VisibleReply(){return _form.ChatMessages.LastOrDefault()?.MarkdownView.PlainText;}
+		private static string VisibleReply(){return _form.panelChat.GetVisiblePlainText(_form.ChatMessages.LastOrDefault());}
+		private static void ClickChatAction(int columnFromRight){
+			var view = _form.panelChat;
+			var size = Math.Max(18, 24*view.DeviceDpi/96);
+			var x = Control<VScrollBar>("chatScrollBar").Left - 2 - size*columnFromRight + size/2;
+			var point = (IntPtr)((size/2 << 16) | (x & 0xffff));
+			NativeMethods.SendMessage(view.Handle, 0x0201, (IntPtr)1, point);
+			NativeMethods.SendMessage(view.Handle, 0x0202, IntPtr.Zero, point);
+		}
+		private static void PressChatKey(Keys key){
+			var view = _form.panelChat;
+			view.Focus();
+			NativeMethods.SendMessage(view.Handle, 0x0100, (IntPtr)key, IntPtr.Zero);
+		}
 		private static void Send(string prompt){
 			OnForm(() => {
 				_form.textInput.Text = prompt;

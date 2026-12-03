@@ -23,7 +23,7 @@ namespace LMStud{
 		internal static NativeMethods.StudError SetSystemPrompt(string slotName, string prompt, string toolsPrompt){
 			return NativeMethods.SetSystemPrompt(string.IsNullOrWhiteSpace(slotName) ? GetActiveSlotName() : slotName, prompt, toolsPrompt);
 		}
-		internal static List<MessageSnapshot> CaptureMessages(IEnumerable<ChatMessageControl> messages){
+		internal static List<MessageSnapshot> CaptureMessages(IEnumerable<ChatMessage> messages){
 			var snapshots = new List<MessageSnapshot>();
 			if(messages == null) return snapshots;
 			foreach(var msg in messages.Where(msg => msg != null && msg.NativeBacked))

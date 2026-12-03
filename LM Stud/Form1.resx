@@ -132,14 +132,8 @@
     <value>Horizontal</value>
   </data>
   <assembly alias="mscorlib" name="mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" />
-  <data name="panelChat.AutoScroll" type="System.Boolean, mscorlib">
-    <value>True</value>
-  </data>
   <data name="panelChat.Dock" type="System.Windows.Forms.DockStyle, System.Windows.Forms">
     <value>Fill</value>
-  </data>
-  <data name="panelChat.FlowDirection" type="System.Windows.Forms.FlowDirection, System.Windows.Forms">
-    <value>TopDown</value>
   </data>
   <data name="panelChat.Location" type="System.Drawing.Point, System.Drawing">
     <value>0, 0</value>
@@ -150,14 +144,11 @@
   <data name="panelChat.TabIndex" type="System.Int32, mscorlib">
     <value>0</value>
   </data>
-  <data name="panelChat.WrapContents" type="System.Boolean, mscorlib">
-    <value>False</value>
-  </data>
   <data name="&gt;&gt;panelChat.Name" xml:space="preserve">
     <value>panelChat</value>
   </data>
   <data name="&gt;&gt;panelChat.Type" xml:space="preserve">
-    <value>LMStud.MyFlowLayoutPanel, LM Stud, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null</value>
+    <value>LMStud.VirtualChatView, LM Stud, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null</value>
   </data>
   <data name="&gt;&gt;panelChat.Parent" xml:space="preserve">
     <value>splitContainer1.Panel1</value>

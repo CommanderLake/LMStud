@@ -88,6 +88,7 @@ namespace LMStud{
 		}
 		private static bool TryParseAt(string markdown, int start, int limit, out MarkdownImageReference image){
 			image = null;
+			if(start + 1 >= limit || markdown[start] != '!' || markdown[start + 1] != '[') return false;
 			var altStart = start + 2;
 			var altEnd = FindUnescaped(markdown, ']', altStart, limit);
 			if(altEnd < 0 || altEnd + 1 >= limit || markdown[altEnd + 1] != '(') return false;

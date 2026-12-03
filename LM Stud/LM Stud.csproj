@@ -109,12 +109,7 @@
     <Compile Include="APIServer.cs" />
     <Compile Include="APIServer.Reply.cs" />
     <Compile Include="ChatArchive.cs" />
-    <Compile Include="ChatMessageControl.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Include="ChatMessageControl.Designer.cs">
-      <DependentUpon>ChatMessageControl.cs</DependentUpon>
-    </Compile>
+    <Compile Include="ChatMessage.cs" />
     <Compile Include="ComboTabControl.cs">
       <SubType>UserControl</SubType>
     </Compile>
@@ -164,11 +159,12 @@
     <Compile Include="HuggingFaceDownload.cs" />
     <Compile Include="LVISorter.cs" />
     <Compile Include="MarkdownImages.cs" />
-    <Compile Include="MarkdownRenderControl.cs" />
+    <Compile Include="MarkdownRenderer.cs" />
     <Compile Include="McpServerManager.cs" />
     <Compile Include="ModelSlots.cs" />
-    <Compile Include="MyFlowLayoutPanel.cs">
-      <SubType>Component</SubType>
+    <Compile Include="VirtualChatView.cs" />
+    <Compile Include="VirtualChatView.Input.cs">
+      <DependentUpon>VirtualChatView.cs</DependentUpon>
     </Compile>
     <Compile Include="NativeChat.cs" />
     <Compile Include="NativeMethods.cs" />
@@ -186,11 +182,11 @@
     <Compile Include="Tools.cs" />
     <Compile Include="ToolStreamRenderer.cs" />
     <Compile Include="TTS.cs" />
-    <EmbeddedResource Include="ChatMessageControl.resx">
-      <DependentUpon>ChatMessageControl.cs</DependentUpon>
+    <EmbeddedResource Include="VirtualChatView.resx">
+      <DependentUpon>VirtualChatView.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="ChatMessageControl.zh-CN.resx">
-      <DependentUpon>ChatMessageControl.cs</DependentUpon>
+    <EmbeddedResource Include="VirtualChatView.zh-CN.resx">
+      <DependentUpon>VirtualChatView.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="ComboTabControl.resx">
       <DependentUpon>ComboTabControl.cs</DependentUpon>

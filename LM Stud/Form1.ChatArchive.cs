@@ -36,10 +36,10 @@ namespace LMStud{
 				Draft = textInput.Text,
 				Messages = ChatMessages.Select(message => new ChatArchive.Message{
 					Role = message.Role,
-					Speaker = message.labelRole.Text,
+					Speaker = message.Speaker,
 					Text = message.Message,
 					Reasoning = message.Think,
-					ShowReasoning = message.checkThink.Checked,
+					ShowReasoning = message.ShowReasoning,
 					DisplayOnly = !message.NativeBacked,
 					ApiContent = message.ApiContent,
 					ApiOutputItems = message.ApiOutputItems.IsArray ? message.ApiOutputItems.ToJson() : null,
@@ -147,10 +147,8 @@ namespace LMStud{
 		private void ApplyArchivedMessages(ChatArchive archive){
 			TTS.CancelPendingSpeech();
 			panelChat.AutoScrollEnable = false;
-			panelChat.SuspendLayout();
 			try{
-				foreach(var message in ChatMessages) message.Dispose();
-				ChatMessages.Clear();
+				panelChat.Clear();
 				foreach(var saved in archive.Messages){
 					var message = AddMessage(saved.Role, saved.Reasoning ?? "", saved.Text, saved.ToolCalls, saved.ToolCallId, !saved.DisplayOnly);
 					message.ApiContent = saved.ApiContent;
@@ -158,15 +156,14 @@ namespace LMStud{
 						message.ApiOutputItems = Json.Parse(saved.ApiOutputItems);
 						message.ApiReplayKey = saved.ApiReplayKey;
 					}
-					if(saved.Speaker != null) message.SetRoleText(saved.Speaker);
-					message.checkThink.Checked = saved.ShowReasoning && !string.IsNullOrEmpty(saved.Reasoning);
+					if(saved.Speaker != null) message.Speaker = saved.Speaker;
+					message.ShowReasoning = saved.ShowReasoning;
 				}
 				textInput.Text = archive.Draft ?? "";
 				textInput.SelectionStart = textInput.TextLength;
 				InputEditOldText = textInput.Text;
 				NativeMethods.SetCommittedText(textInput.Text);
 			} finally{
-				panelChat.ResumeLayout();
 				panelChat.AutoScrollEnable = checkAutoScroll.Checked;
 				panelChat.ScrollToEnd();
 			}

@@ -39,7 +39,7 @@ namespace LMStud
 			this.components = new System.ComponentModel.Container();
 			System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form1));
 			this.splitContainer1 = new System.Windows.Forms.SplitContainer();
-			this.panelChat = new LMStud.MyFlowLayoutPanel();
+			this.panelChat = new LMStud.VirtualChatView();
 			this.textInput = new System.Windows.Forms.TextBox();
 			this.splitContainer2 = new System.Windows.Forms.SplitContainer();
 			this.checkLoadAuto = new System.Windows.Forms.CheckBox();
@@ -410,10 +410,8 @@ namespace LMStud
 			// panelChat
 			// 
 			resources.ApplyResources(this.panelChat, "panelChat");
-			this.panelChat.BorderStyle = System.Windows.Forms.BorderStyle.Fixed3D;
 			this.panelChat.CausesValidation = false;
 			this.panelChat.Name = "panelChat";
-			this.panelChat.Layout += new System.Windows.Forms.LayoutEventHandler(this.PanelChat_Layout);
 			// 
 			// textInput
 			// 
@@ -3006,7 +3004,7 @@ namespace LMStud
 		private System.Windows.Forms.ComboBox comboNUMAStrat;
 		private System.Windows.Forms.Button butUnloadMain;
 		internal System.Windows.Forms.ToolStripStatusLabel labelTokens;
-		internal MyFlowLayoutPanel panelChat;
+		internal VirtualChatView panelChat;
 		private System.Windows.Forms.CheckBox checkLoadAuto;
 		private System.Windows.Forms.SplitContainer splitContainer2;
 		private System.Windows.Forms.ListView listViewMeta;

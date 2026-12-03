@@ -1,17 +1,17 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
-  <!-- 
-    Microsoft ResX Schema 
-    
+  <!--
+    Microsoft ResX Schema
+
     Version 2.0
-    
-    The primary goals of this format is to allow a simple XML format 
-    that is mostly human readable. The generation and parsing of the 
-    various data types are done through the TypeConverter classes 
+
+    The primary goals of this format is to allow a simple XML format
+    that is mostly human readable. The generation and parsing of the
+    various data types are done through the TypeConverter classes
     associated with the data types.
-    
+
     Example:
-    
+
     ... ado.net/XML headers & schema ...
     <resheader name="resmimetype">text/microsoft-resx</resheader>
     <resheader name="version">2.0</resheader>
@@ -26,36 +26,36 @@
         <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
         <comment>This is a comment</comment>
     </data>
-                
-    There are any number of "resheader" rows that contain simple 
+
+    There are any number of "resheader" rows that contain simple
     name/value pairs.
-    
-    Each data row contains a name, and value. The row also contains a 
-    type or mimetype. Type corresponds to a .NET class that support 
-    text/value conversion through the TypeConverter architecture. 
-    Classes that don't support this are serialized and stored with the 
+
+    Each data row contains a name, and value. The row also contains a
+    type or mimetype. Type corresponds to a .NET class that support
+    text/value conversion through the TypeConverter architecture.
+    Classes that don't support this are serialized and stored with the
     mimetype set.
-    
-    The mimetype is used for serialized objects, and tells the 
-    ResXResourceReader how to depersist the object. This is currently not 
+
+    The mimetype is used for serialized objects, and tells the
+    ResXResourceReader how to depersist the object. This is currently not
     extensible. For a given mimetype the value must be set accordingly:
-    
-    Note - application/x-microsoft.net.object.binary.base64 is the format 
-    that the ResXResourceWriter will generate, however the reader can 
+
+    Note - application/x-microsoft.net.object.binary.base64 is the format
+    that the ResXResourceWriter will generate, however the reader can
     read any of the formats listed below.
-    
+
     mimetype: application/x-microsoft.net.object.binary.base64
-    value   : The object must be serialized with 
+    value   : The object must be serialized with
             : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
             : and then encoded with base64 encoding.
-    
+
     mimetype: application/x-microsoft.net.object.soap.base64
-    value   : The object must be serialized with 
+    value   : The object must be serialized with
             : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
             : and then encoded with base64 encoding.
 
     mimetype: application/x-microsoft.net.object.bytearray.base64
-    value   : The object must be serialized into a byte array 
+    value   : The object must be serialized into a byte array
             : using a System.ComponentModel.TypeConverter
             : and then encoded with base64 encoding.
     -->
@@ -117,15 +117,42 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <assembly alias="System.Windows.Forms" name="System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" />
-  <data name="richTextMsg.Font" type="System.Resources.ResXNullRef, System.Windows.Forms">
-    <value />
-  </data>
   <assembly alias="System.Drawing" name="System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a" />
-  <data name="richTextMsg.Size" type="System.Drawing.Size, System.Drawing">
-    <value>192, 18</value>
+  <data name="ChatFont" type="System.Drawing.Font, System.Drawing">
+    <value>Segoe UI Symbol, 8.25pt</value>
   </data>
-  <data name="butDelete.Image" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+  <data name="RoleFont" type="System.Drawing.Font, System.Drawing">
+    <value>Segoe UI Semibold, 12pt, style=Bold</value>
+  </data>
+  <data name="EditorFont" type="System.Drawing.Font, System.Drawing">
+    <value>Segoe UI Symbol, 9.75pt</value>
+  </data>
+  <data name="RegenerateIcon" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+    <value>
+        iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAABGdBTUEAALGPC/xhBQAAAAlwSFlzAAAO
+        vAAADrwBlbxySQAAAjlJREFUOE9jIBb073zXnTbvRQ2USxj8//+fcfLuj8LdW97Jz9r5XnHCjnfHw6c8
+        e2dXe84UqgQ3mLX/o8Wcg+9nTtv77uyEne8e9Wx7e6ty9evvIZOf/neov7TJp/4pF1QpKqiv/88E1Fg6
+        ade7t4VLX/0PnPj0v3fvk/8+fU/++wKxV8+T/x7dT37alB2ph2pBBX073tUD/fnfIGHePznblIeylrEX
+        9WNnX7KrOv3NtePRf+fWu/9tq07914mc/AGqBQEqVrxMdOt89EbVu2ablGGQL1QYDICaHwBt/a8XM+O/
+        olPOMznrlGlQKQSwLT+2SMO3qRnKRQFOrXd/KrkWPpUyieiQNo/zhAoTBmkz/7OCaKPUFe1yNokuYEFi
+        ACgwZ+z9UBM97dkGqBBxYOK2f+zzD3+omL3//c3iZS9/m2SsvQ6VgoOpe97pJc1+fgDKRYBJO9+Xzdj3
+        4UHbpje/0oEx4dJ+/79t5aleqDQYzD34viB/8ctXplkbL0CFECBy2rMVgROe/vfsfvLfrfMxmI6c+vRV
+        7ZrXl6fuef+we9vb95FTn/3XDum7reicrQvVhgCW9RfEbGvOHnZsuPrfqeXWf8em6/+dmm+AaauS/f+1
+        gjv/S5vHHJSxTNKBasEE9vVXbOzrL30wyVjzX8O/5bGiS/5deZvU21JmETskjUNyZNwKhaBKcQP7mvON
+        WkGdf+RskmJVbHJFVTzKZOTt6zmg0oSBfdF+Ee2wvvnKvjXaUCE8gIEBAISJCh4SbZ5LAAAAAElFTkSu
+        QmCC
+</value>
+  </data>
+  <data name="EditIcon" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+    <value>
+        iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8
+        YQUAAAAJcEhZcwAADrwAAA68AZW8ckkAAAC/SURBVDhPY6A7OOmXZLLfvp4FyiUN3Dx9Lu5URMb7E37x
+        K0g25NatW8m3b9/+e/vqteuno7LenwiIN4ZKEQZv9jEkPzqdefzGjRt/QfjaidNxUCnC4O1ehtQ3exn+
+        vd3H8P/RqczD165dS4VKEQYgm4H4L0gzyJB3+xiyoFKEwUjU/O6keQVIE0wzKPShUsSB9y/OP357RJ50
+        m0Fg/fr1Vnv27Pn/4eXZx+9Pm5dDhYkHmzZt0gAZAuXSEzAwAAAqCpntTLtXIAAAAABJRU5ErkJggg==
+</value>
+  </data>
+  <data name="DeleteIcon" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
     <value>
         iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAABGdBTUEAALGPC/xhBQAAAAlwSFlzAAAO
         vAAADrwBlbxySQAAA3tJREFUOE+tkd1PWncch12yJUuvd7GbZfsTlixbs4ulS2f2Ypomq7pWqsNmmy7d
@@ -146,41 +173,7 @@
         Cisp+Qe9ry+hUa8N4QAAAABJRU5ErkJggg==
 </value>
   </data>
-  <data name="butDelete.Location" type="System.Drawing.Point, System.Drawing">
-    <value>168, 0</value>
-  </data>
-  <data name="butEdit.Image" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
-    <value>
-        iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8
-        YQUAAAAJcEhZcwAADrwAAA68AZW8ckkAAAC/SURBVDhPY6A7OOmXZLLfvp4FyiUN3Dx9Lu5URMb7E37x
-        K0g25NatW8m3b9/+e/vqteuno7LenwiIN4ZKEQZv9jEkPzqdefzGjRt/QfjaidNxUCnC4O1ehtQ3exn+
-        vd3H8P/RqczD165dS4VKEQYgm4H4L0gzyJB3+xiyoFKEwUjU/O6keQVIE0wzKPShUsSB9y/OP357RJ50
-        m0Fg/fr1Vnv27Pn/4eXZx+9Pm5dDhYkHmzZt0gAZAuXSEzAwAAAqCpntTLtXIAAAAABJRU5ErkJggg==
-</value>
-  </data>
-  <data name="butEdit.Location" type="System.Drawing.Point, System.Drawing">
-    <value>144, 0</value>
-  </data>
-  <data name="butRegen.Image" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
-    <value>
-        iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAABGdBTUEAALGPC/xhBQAAAAlwSFlzAAAO
-        vAAADrwBlbxySQAAAjlJREFUOE9jIBb073zXnTbvRQ2USxj8//+fcfLuj8LdW97Jz9r5XnHCjnfHw6c8
-        e2dXe84UqgQ3mLX/o8Wcg+9nTtv77uyEne8e9Wx7e6ty9evvIZOf/neov7TJp/4pF1QpKqiv/88E1Fg6
-        ade7t4VLX/0PnPj0v3fvk/8+fU/++wKxV8+T/x7dT37alB2ph2pBBX073tUD/fnfIGHePznblIeylrEX
-        9WNnX7KrOv3NtePRf+fWu/9tq07914mc/AGqBQEqVrxMdOt89EbVu2ablGGQL1QYDICaHwBt/a8XM+O/
-        olPOMznrlGlQKQSwLT+2SMO3qRnKRQFOrXd/KrkWPpUyieiQNo/zhAoTBmkz/7OCaKPUFe1yNokuYEFi
-        ACgwZ+z9UBM97dkGqBBxYOK2f+zzD3+omL3//c3iZS9/m2SsvQ6VgoOpe97pJc1+fgDKRYBJO9+Xzdj3
-        4UHbpje/0oEx4dJ+/79t5aleqDQYzD34viB/8ctXplkbL0CFECBy2rMVgROe/vfsfvLfrfMxmI6c+vRV
-        7ZrXl6fuef+we9vb95FTn/3XDum7reicrQvVhgCW9RfEbGvOHnZsuPrfqeXWf8em6/+dmm+AaauS/f+1
-        gjv/S5vHHJSxTNKBasEE9vVXbOzrL30wyVjzX8O/5bGiS/5deZvU21JmETskjUNyZNwKhaBKcQP7mvON
-        WkGdf+RskmJVbHJFVTzKZOTt6zmg0oSBfdF+Ee2wvvnKvjXaUCE8gIEBAISJCh4SbZ5LAAAAAElFTkSu
-        QmCC
-</value>
-  </data>
-  <data name="butRegen.Location" type="System.Drawing.Point, System.Drawing">
-    <value>120, 0</value>
-  </data>
-  <data name="butApplyEdit.Image" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+  <data name="ApplyIcon" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
     <value>
         iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8
         YQUAAAAJcEhZcwAADrwAAA68AZW8ckkAAAHFSURBVDhPlZNNLwNBHMab+ABOEicniavE1UlCvHdn2q2W
@@ -194,10 +187,7 @@
         6jkazyS/7oUAAAAASUVORK5CYII=
 </value>
   </data>
-  <data name="butApplyEdit.Location" type="System.Drawing.Point, System.Drawing">
-    <value>120, 0</value>
-  </data>
-  <data name="butCancelEdit.Image" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+  <data name="CancelIcon" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
     <value>
         iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8
         YQUAAAAJcEhZcwAADrwAAA68AZW8ckkAAAEtSURBVDhPzZKtTgNBFIVXViIrMHVUNsHwCiQ8BUE1KILa
@@ -208,28 +198,31 @@
         pgy0CMRCYHXqcAI1PTTmJP8B8DvuyyQCPct+ALN4c+J3T7UIAAAAAElFTkSuQmCC
 </value>
   </data>
-  <data name="butCancelEdit.Location" type="System.Drawing.Point, System.Drawing">
-    <value>144, 0</value>
+  <data name="Reasoning" xml:space="preserve">
+    <value>Think</value>
   </data>
-  <data name="checkThink.Location" type="System.Drawing.Point, System.Drawing">
-    <value>71, 5</value>
+  <data name="Transcript" xml:space="preserve">
+    <value>Chat transcript</value>
   </data>
-  <data name="checkThink.Size" type="System.Drawing.Size, System.Drawing">
-    <value>46, 17</value>
+  <data name="Copy" xml:space="preserve">
+    <value>Copy</value>
   </data>
-  <data name="checkThink.Text" xml:space="preserve">
-    <value>思考</value>
+  <data name="SelectAll" xml:space="preserve">
+    <value>Select All</value>
   </data>
-  <data name="labelRole.Text" xml:space="preserve">
-    <value>角色</value>
+  <data name="Regenerate" xml:space="preserve">
+    <value>Regenerate</value>
   </data>
-  <data name="richTextMsg.Text" xml:space="preserve">
-    <value />
+  <data name="Edit" xml:space="preserve">
+    <value>Edit</value>
   </data>
-  <data name="panel1.Size" type="System.Drawing.Size, System.Drawing">
-    <value>192, 42</value>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
   </data>
-  <data name="$this.Size" type="System.Drawing.Size, System.Drawing">
-    <value>192, 42</value>
+  <data name="Apply" xml:space="preserve">
+    <value>Apply edit</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel edit</value>
   </data>
 </root>

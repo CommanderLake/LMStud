@@ -363,8 +363,5 @@ namespace LMStud{
 		internal static extern void FreeChatState(IntPtr state);
 		[DllImport("user32.dll")]
 		internal static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wp, IntPtr lp);
-		[DllImport("user32.dll")]
-		[return: MarshalAs(UnmanagedType.Bool)]
-		internal static extern bool EnableScrollBar(HandleRef hWnd, int wSBflags, int wArrows);
 	}
 }
