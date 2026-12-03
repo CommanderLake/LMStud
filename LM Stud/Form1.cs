@@ -61,6 +61,7 @@ namespace LMStud{
 		private void Form1_Load(object sender, EventArgs e){
 			NativeMethods.SetHWnd(Handle);
 			NativeMethods.SetRetokenizationCallback(RetokenizationCallback);
+			NativeMethods.SetTokenCallback(Generation.TokenCallbackFn);
 			NativeMethods.CurlGlobalInit();
 			PopulateModels();
 			PopulateWhisperModels(true, true);
@@ -136,7 +137,6 @@ namespace LMStud{
 				NativeMethods.CloseCommandPrompt();
 				NativeMethods.FreeAllModelSlots();
 				Common.LoadedLocalSlots.Clear();
-				Common.LlModelLoaded = false;
 				Common.LoadedModel = null;
 				NativeMethods.CurlGlobalCleanup();
 				_mcpWorkers.Dispose();

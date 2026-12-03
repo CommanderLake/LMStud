@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <ggml-cpp.h>
 #include <jinja\parser.h>
@@ -170,9 +172,8 @@ static llama_model_ptr LoadExternalDraftModel(const char* filename, const Stud::
 		throw std::runtime_error("The draft GGUF expects a different target vocabulary.");
 	return draft;
 }
-StudError Stud::Internal::CreateSampler(const llama_vocab* vocab, const StudSession::Sampling& options, const std::vector<llama_token>& cachedTokens, llama_sampler*& sampler){
-	if(!vocab) return StudError::ModelNotLoaded;
-	auto& error = LastErrorMessage();
+static StudError ValidateSampling(const Stud::SamplingOptions& options){
+	auto& error = Stud::Internal::LastErrorMessage();
 	if(!std::isfinite(options.temperature) || options.temperature < 0.0f){
 		error = "Temperature must be finite and non-negative.";
 		return StudError::CantCreateSampler;
@@ -189,6 +190,13 @@ StudError Stud::Internal::CreateSampler(const llama_vocab* vocab, const StudSess
 		error = "Top K must be non-negative.";
 		return StudError::CantCreateSampler;
 	}
+	return StudError::Success;
+}
+StudError Stud::Internal::CreateSampler(const llama_vocab* vocab, const SamplingOptions& options, const std::vector<llama_token>& cachedTokens, llama_sampler*& sampler){
+	if(!vocab) return StudError::ModelNotLoaded;
+	const auto validation = ValidateSampling(options);
+	if(validation != StudError::Success) return validation;
+	auto& error = LastErrorMessage();
 	try{
 		llama_sampler_ptr replacement(llama_sampler_chain_init(llama_sampler_chain_default_params()));
 		if(!replacement) throw std::runtime_error("llama.cpp could not create a sampler chain.");
@@ -286,9 +294,32 @@ namespace Stud::Internal{
 		RecreateSpeculativeContext(model);
 	}
 }
-bool IsModelSlotLoaded(const char* slotName){
-	const auto* model = Stud::Internal::FindModel(Stud::Internal::NormalizeSlotName(slotName));
-	return model && model->sharedModel && model->llModel && model->session.ctx;
+static void PublishSlotStatus(Stud::StudModel& model){
+	std::lock_guard<std::mutex> lock(Stud::modelsMutex);
+	model.loadedContextLength = model.session.ctx && !model.updating ? static_cast<int>(llama_n_ctx(model.session.ctx)) : 0;
+	model.visionReady = model.session.visionCtx && !model.updating;
+}
+class ScopedSlotUpdate{
+	Stud::StudModel& model;
+public:
+	explicit ScopedSlotUpdate(Stud::StudModel& slot) : model(slot){ model.updating = true; }
+	~ScopedSlotUpdate(){
+		model.updating = false;
+		PublishSlotStatus(model);
+	}
+};
+int GetLocalSlotContextLength(const char* slotName){
+	const auto key = Stud::Internal::NormalizeSlotName(slotName);
+	std::lock_guard<std::mutex> lock(Stud::modelsMutex);
+	const auto slot = Stud::models.find(key);
+	return slot == Stud::models.end() ? 0 : slot->second->loadedContextLength;
+}
+bool IsModelSlotLoaded(const char* slotName){ return GetLocalSlotContextLength(slotName) > 0; }
+char* GetLoadedLocalModelPath(const char* slotName){
+	const auto key = Stud::Internal::NormalizeSlotName(slotName);
+	std::lock_guard<std::mutex> lock(Stud::modelsMutex);
+	const auto slot = Stud::models.find(key);
+	return slot == Stud::models.end() || !slot->second->loadedContextLength ? nullptr : _strdup(slot->second->modelPath.c_str());
 }
 StudError CreateContext(const char* slotName, const int nCtx, const int nBatch, const unsigned int flashAttn, const bool offloadKQV, const bool offloadOP, const int nThreads, const int nThreadsBatch, const int kType, const int vType, const int mtpDraftTokens){
 	return CreateContextWithSwaCache(slotName, nCtx, nBatch, flashAttn, offloadKQV, offloadOP, nThreads, nThreadsBatch, kType, vType, mtpDraftTokens, llama_context_default_params().swa_full);
@@ -296,10 +327,17 @@ StudError CreateContext(const char* slotName, const int nCtx, const int nBatch, 
 StudError CreateContextWithSwaCache(const char* slotName, const int nCtx, const int nBatch, const unsigned int flashAttn, const bool offloadKQV, const bool offloadOP, const int nThreads, const int nThreadsBatch, const int kType, const int vType, const int mtpDraftTokens, const bool swaFull){
 	return CreateContextWithDraftModel(slotName, nCtx, nBatch, flashAttn, offloadKQV, offloadOP, nThreads, nThreadsBatch, kType, vType, mtpDraftTokens, swaFull, nullptr, 0);
 }
+static bool ValidContextSize(int contextSize, int batchSize, int threads, int batchThreads){
+	if(contextSize >= 0 && batchSize > 0 && threads > 0 && batchThreads > 0) return true;
+	Stud::Internal::LastErrorMessage() = "Context size must be non-negative, and batch size and thread counts must be positive.";
+	return false;
+}
 StudError CreateContextWithDraftModel(const char* slotName, const int nCtx, const int nBatch, const unsigned int flashAttn, const bool offloadKQV, const bool offloadOP, const int nThreads, const int nThreadsBatch, const int kType, const int vType, const int mtpDraftTokens, const bool swaFull, const char* draftPath, const int draftTokens){
 	const auto model = GetModel(slotName);
+	std::lock_guard<std::recursive_mutex> lock(model->runtimeMutex);
 	if(!model->llModel) return StudError::ModelNotLoaded;
 	auto& errorMessage = Stud::Internal::LastErrorMessage();
+	if(!ValidContextSize(nCtx, nBatch, nThreads, nThreadsBatch)) return StudError::CantCreateContext;
 	Stud::Internal::FreeSpeculativeContext(model->session);
 	model->session.draftCtx.reset();
 	model->session.draftModel.reset();
@@ -310,6 +348,7 @@ StudError CreateContextWithDraftModel(const char* slotName, const int nCtx, cons
 		model->session.ctx = nullptr;
 		model->session.memory = nullptr;
 	}
+	PublishSlotStatus(*model);
 	model->session.syntax = {};
 	auto contextParams = llama_context_default_params();
 	contextParams.n_ctx = nCtx;
@@ -386,8 +425,13 @@ StudError CreateContextWithDraftModel(const char* slotName, const int nCtx, cons
 		}
 	} else TryCreateMtpContext(model, contextParams, model->session.mtpDraftTokens);
 	errorMessage.clear();
-	auto result = StudError::Success;
-	if(model->session.lane.sampler) result = RetokenizeChat(slotName, true);
+	model->session.stop.store(false);
+	const auto result = model->session.lane.sampler ? RetokenizeChat(slotName, true) : StudError::Success;
+	if(result == StudError::Success){
+		model->contextOptions = {nCtx, nBatch, static_cast<int>(flashAttn), offloadKQV, offloadOP, nThreads, nThreadsBatch, kType, vType, mtpDraftTokens, swaFull, draftTokens};
+		model->draftPath = draftPath ? draftPath : "";
+	}
+	PublishSlotStatus(*model);
 	if(result == StudError::Success && !draftError.empty()){
 		errorMessage = "The target model is ready without speculative drafting.\n\n" + draftError;
 		return StudError::DraftUnavailable;
@@ -396,14 +440,16 @@ StudError CreateContextWithDraftModel(const char* slotName, const int nCtx, cons
 }
 StudError CreateSampler(const char* slotName, const float minP, const float topP, const int topK, const float temperature, const float repeatPenalty){
 	const auto model = GetModel(slotName);
+	std::lock_guard<std::recursive_mutex> lock(model->runtimeMutex);
 	auto& session = model->session;
-	const Stud::StudSession::Sampling options{minP, topP, topK, temperature, repeatPenalty};
+	const Stud::SamplingOptions options{minP, topP, topK, temperature, repeatPenalty};
 	const auto result = Stud::Internal::CreateSampler(session.vocab, options, session.lane.cachedTokens, session.lane.sampler);
 	if(result == StudError::Success) session.sampling = options;
 	return result;
 }
 void DestroySession(const char* slotName){
 	const auto model = GetModel(slotName);
+	std::lock_guard<std::recursive_mutex> lock(model->runtimeMutex);
 	Stud::Internal::FreeSpeculativeContext(model->session);
 	model->session.draftCtx.reset();
 	model->session.draftModel.reset();
@@ -419,9 +465,13 @@ void DestroySession(const char* slotName){
 	}
 	model->session.mtpDraftTokens = 0;
 	model->session.hasCtxParams = false;
+	model->contextOptions = {};
+	model->draftPath.clear();
+	PublishSlotStatus(*model);
 }
 void FreeModel(const char* slotName){
 	const auto model = GetModel(slotName);
+	std::lock_guard<std::recursive_mutex> lock(model->runtimeMutex);
 	if(model->session.visionCtx){
 		mtmd_free(model->session.visionCtx);
 		model->session.visionCtx = nullptr;
@@ -433,8 +483,15 @@ void FreeModel(const char* slotName){
 	model->caps = jinja::caps();
 	model->sharedModel.reset();
 	model->llModel = nullptr;
+	{
+		std::lock_guard<std::mutex> statusLock(Stud::modelsMutex);
+		model->modelPath.clear();
+	}
 }
-void FreeModelSlot(const char* slotName){ FreeModel(slotName); }
+void FreeModelSlot(const char* slotName){
+	StopGeneration(slotName);
+	FreeModel(slotName);
+}
 void FreeAllModelSlots(){
 	std::unordered_map<std::string, std::unique_ptr<Stud::StudModel>> modelsToFree;
 	{
@@ -448,6 +505,8 @@ void FreeAllModelSlots(){
 	modelsToFree.clear();
 }
 StudError LoadModel(const char* slotName, const char* filename, const char* jinjaTemplate, const int nGPULayers, const bool mMap, const bool mLock, const ggml_numa_strategy numaStrategy){
+	const auto model = GetModel(slotName);
+	std::lock_guard<std::recursive_mutex> lock(model->runtimeMutex);
 	auto& errorMessage = Stud::Internal::LastErrorMessage();
 	if(!filename || !filename[0]){
 		errorMessage = "No GGUF file was specified.";
@@ -478,7 +537,6 @@ StudError LoadModel(const char* slotName, const char* filename, const char* jinj
 			return StudError::CantLoadModel;
 		default: break;
 	}
-	const auto model = GetModel(slotName);
 	if(model->llModel || model->sharedModel) FreeModel(slotName);
 	model->sharedModel = LoadOrReuseSharedModel(filename, nGPULayers, mMap, mLock, numaStrategy);
 	model->llModel = model->sharedModel ? model->sharedModel->llModel : nullptr;
@@ -510,10 +568,15 @@ StudError LoadModel(const char* slotName, const char* filename, const char* jinj
 		FreeModel(slotName);
 		return StudError::CantApplyTemplate;
 	}
+	{
+		std::lock_guard<std::mutex> statusLock(Stud::modelsMutex);
+		model->modelPath = std::move(firstShard);
+	}
 	return StudError::Success;
 }
 StudError LoadVisionProjector(const char* slotName, const char* filename, const bool useGPU, const int nThreads, const unsigned int flashAttn){
 	const auto model = GetModel(slotName);
+	std::lock_guard<std::recursive_mutex> lock(model->runtimeMutex);
 	auto& errorMessage = Stud::Internal::LastErrorMessage();
 	if(!model->llModel){
 		errorMessage = "Load the text model before loading its multimodal projector.";
@@ -523,6 +586,7 @@ StudError LoadVisionProjector(const char* slotName, const char* filename, const 
 		mtmd_free(model->session.visionCtx);
 		model->session.visionCtx = nullptr;
 	}
+	PublishSlotStatus(*model);
 	if(!filename || filename[0] == '\0') return StudError::Success;
 	mtmd_context_params params = mtmd_context_params_default();
 	params.use_gpu = useGPU;
@@ -553,21 +617,149 @@ StudError LoadVisionProjector(const char* slotName, const char* filename, const 
 	model->session.mtpDraftTokens = 0;
 	model->session.draftCtx.reset();
 	model->session.draftModel.reset();
+	PublishSlotStatus(*model);
 	return StudError::Success;
 }
 bool HasVisionProjector(const char* slotName){
-	const auto* model = Stud::Internal::FindModel(Stud::Internal::NormalizeSlotName(slotName));
-	return model && model->session.visionCtx && mtmd_support_vision(model->session.visionCtx);
+	const auto key = Stud::Internal::NormalizeSlotName(slotName);
+	std::lock_guard<std::mutex> lock(Stud::modelsMutex);
+	const auto slot = Stud::models.find(key);
+	return slot != Stud::models.end() && slot->second->visionReady;
+}
+static bool ContextReady(StudError result){ return result == StudError::Success || result == StudError::DraftUnavailable; }
+static StudError ConfigureContext(const char* slotName, const Stud::LocalContextOptions& options, const char* draftPath){
+	return CreateContextWithDraftModel(slotName, options.contextSize, options.batchSize, options.flashAttn, options.offloadKQV != 0, options.offloadOP != 0,
+		options.threads, options.batchThreads, options.kType, options.vType, options.mtpTokens, options.swaFull != 0, draftPath, options.draftTokens);
+}
+static StudError ConfigureSampler(const char* slotName, const Stud::SamplingOptions& options){
+	return CreateSampler(slotName, options.minP, options.topP, options.topK, options.temperature, options.repeatPenalty);
+}
+struct LocalSlotResult{
+	Stud::Internal::ScopedOperationError error;
+	Stud::LocalSlotStage* stage;
+	char** detail;
+	LocalSlotResult(Stud::LocalSlotStage* stage, char** detail) : stage(stage), detail(detail){
+		if(detail) *detail = nullptr;
+		SetStage(Stud::LocalSlotStage::Model);
+	}
+	void SetStage(Stud::LocalSlotStage value){ if(stage) *stage = value; }
+	~LocalSlotResult(){ if(detail && !error.message.empty()) *detail = _strdup(error.message.c_str()); }
+};
+static bool ValidateLocalContext(const Stud::LocalContextOptions& context, LocalSlotResult& report){
+	report.SetStage(Stud::LocalSlotStage::Context);
+	return ValidContextSize(context.contextSize, context.batchSize, context.threads, context.batchThreads);
+}
+StudError LoadLocalSlot(const char* slotName, const char* filename, const char* jinjaTemplate, const char* draftPath,
+	const Stud::LocalModelOptions* modelOptions, const Stud::LocalContextOptions* contextOptions, const Stud::SamplingOptions* sampling,
+	Stud::LocalSlotStage* stage, char** detail){
+	LocalSlotResult report(stage, detail);
+	if(!modelOptions || !contextOptions || !sampling) return StudError::Generic;
+	report.SetStage(Stud::LocalSlotStage::Sampler);
+	const auto validation = ValidateSampling(*sampling);
+	if(validation != StudError::Success) return validation;
+	if(!ValidateLocalContext(*contextOptions, report)) return StudError::CantCreateContext;
+	const auto model = GetModel(slotName);
+	std::lock_guard<std::recursive_mutex> lock(model->runtimeMutex);
+	ScopedSlotUpdate update(*model);
+	bool replaced = false;
+	try{
+		report.SetStage(Stud::LocalSlotStage::Model);
+		auto result = LoadModel(slotName, filename, jinjaTemplate, modelOptions->gpuLayers, modelOptions->memoryMap != 0, modelOptions->memoryLock != 0,
+			static_cast<ggml_numa_strategy>(modelOptions->numaStrategy));
+		if(result != StudError::Success) return result;
+		replaced = true;
+		std::unique_ptr<char, decltype(&std::free)> projector(FindGgufVisionProjector(model->modelPath.c_str()), std::free);
+		if(projector) result = LoadVisionProjector(slotName, projector.get(), modelOptions->gpuLayers != 0, contextOptions->threads, contextOptions->flashAttn);
+		if(result == StudError::Success){
+			report.SetStage(Stud::LocalSlotStage::Context);
+			result = ConfigureContext(slotName, *contextOptions, draftPath);
+			if(ContextReady(result)){
+				const auto contextResult = result;
+				auto warning = std::move(report.error.message);
+				report.SetStage(Stud::LocalSlotStage::Sampler);
+				result = ConfigureSampler(slotName, *sampling);
+				if(result == StudError::Success){
+					if(contextResult == StudError::DraftUnavailable) report.SetStage(Stud::LocalSlotStage::Context);
+					report.error.message = std::move(warning);
+					return contextResult;
+				}
+			}
+		}
+		FreeModel(slotName);
+		return result;
+	} catch(const std::exception& exception){
+		if(replaced || !model->session.ctx) FreeModel(slotName);
+		report.error.message = exception.what();
+		return StudError::Generic;
+	}
+}
+StudError UpdateLocalSlot(const char* slotName, const char* draftPath, const Stud::LocalContextOptions* contextOptions, const Stud::SamplingOptions* sampling,
+	Stud::LocalSlotStage* stage, char** detail){
+	LocalSlotResult report(stage, detail);
+	const auto model = GetModel(slotName);
+	std::lock_guard<std::recursive_mutex> lock(model->runtimeMutex);
+	if(!model->session.ctx || !model->session.lane.sampler) return StudError::ModelNotLoaded;
+	if(sampling){
+		report.SetStage(Stud::LocalSlotStage::Sampler);
+		const auto validation = ValidateSampling(*sampling);
+		if(validation != StudError::Success) return validation;
+	}
+	if(contextOptions && !ValidateLocalContext(*contextOptions, report)) return StudError::CantCreateContext;
+	ScopedSlotUpdate update(*model);
+	const auto previousContext = model->contextOptions;
+	const auto previousDraft = model->draftPath;
+	const bool rebuilding = contextOptions != nullptr;
+	StudError result = StudError::Success;
+	try{
+		if(rebuilding){
+			report.SetStage(Stud::LocalSlotStage::Context);
+			result = ConfigureContext(slotName, *contextOptions, draftPath);
+		}
+		if(ContextReady(result) && sampling){
+			auto warning = std::move(report.error.message);
+			report.SetStage(Stud::LocalSlotStage::Sampler);
+			const auto samplerResult = ConfigureSampler(slotName, *sampling);
+			if(samplerResult == StudError::Success){
+				if(result == StudError::DraftUnavailable) report.SetStage(Stud::LocalSlotStage::Context);
+				report.error.message = std::move(warning);
+			} else result = samplerResult;
+		}
+		if(ContextReady(result)) return result;
+	} catch(const std::exception& exception){
+		report.error.message = exception.what();
+		result = StudError::Generic;
+	}
+	if(rebuilding){
+		auto failure = std::move(report.error.message);
+		bool restored = false;
+		try{ restored = ContextReady(ConfigureContext(slotName, previousContext, previousDraft.c_str())); }
+		catch(const std::exception& exception){ report.error.message = exception.what(); }
+		if(!restored){
+			FreeModel(slotName);
+			failure += "\n\nThe previous slot context could not be restored. " + report.error.message;
+		}
+		report.error.message = std::move(failure);
+	}
+	return result;
+}
+void SetLocalSlotThreads(const char* slotName, const int threadCount, const int batchThreadCount){
+	const auto model = Stud::Internal::FindModel(Stud::Internal::NormalizeSlotName(slotName));
+	if(!model) return;
+	std::lock_guard<std::recursive_mutex> lock(model->runtimeMutex);
+	model->contextOptions.threads = threadCount;
+	model->contextOptions.batchThreads = batchThreadCount;
+	model->session.ctxParams.n_threads = threadCount;
+	model->session.ctxParams.n_threads_batch = batchThreadCount;
+	if(model->session.ctx) llama_set_n_threads(model->session.ctx, threadCount, batchThreadCount);
+	if(const auto draftCtx = model->session.DraftContext()) llama_set_n_threads(draftCtx, threadCount, batchThreadCount);
 }
 void SetThreadCount(const int threadCount, const int batchThreadCount){
-	std::lock_guard<std::mutex> lock(Stud::modelsMutex);
-	for(auto& [slotName, model] : Stud::models){
-		(void)slotName;
-		model->session.ctxParams.n_threads = threadCount;
-		model->session.ctxParams.n_threads_batch = batchThreadCount;
-		if(model->session.ctx) llama_set_n_threads(model->session.ctx, threadCount, batchThreadCount);
-		if(const auto draftCtx = model->session.DraftContext()) llama_set_n_threads(draftCtx, threadCount, batchThreadCount);
+	std::vector<std::string> slotNames;
+	{
+		std::lock_guard<std::mutex> lock(Stud::modelsMutex);
+		for(const auto& slot : Stud::models) slotNames.push_back(slot.first);
 	}
+	for(const auto& slotName : slotNames) SetLocalSlotThreads(slotName.c_str(), threadCount, batchThreadCount);
 }
 int LlamaMemSize(const char* slotName){ return static_cast<int>(GetModel(slotName)->session.lane.cachedTokens.size()); }
 int GetStateSize(const char* slotName){

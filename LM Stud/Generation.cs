@@ -287,12 +287,13 @@ namespace LMStud{
 				ModelSlotManager.ReleaseSlots(slotLeases);
 			}
 		}
-		private static string FormatTokenLabel(int tokenCount){
-			return Common.CntCtxMax > 0 ? string.Format(Resources._0___1__2_, tokenCount, Common.CntCtxMax, Resources._Tokens) : tokenCount + Resources._Tokens;
+		private static string FormatTokenLabel(string slotName, int tokenCount){
+			var contextLength = NativeMethods.GetLocalSlotContextLength(slotName);
+			return contextLength > 0 ? string.Format(Resources._0___1__2_, tokenCount, contextLength, Resources._Tokens) : tokenCount + Resources._Tokens;
 		}
 		private static void UpdateApiTotalTokensLabel(int? totalTokens){
 			if(!totalTokens.HasValue || MainForm == null || MainForm.IsDisposed) return;
-			try{ MainForm.BeginInvoke(new MethodInvoker(() => {MainForm.labelTokens.Text = FormatTokenLabel(totalTokens.Value);})); } catch(ObjectDisposedException){} catch
+			try{ MainForm.BeginInvoke(new MethodInvoker(() => {MainForm.labelTokens.Text = totalTokens.Value + Resources._Tokens;})); } catch(ObjectDisposedException){} catch
 				(InvalidOperationException){}
 		}
 		internal static void StopActiveGeneration(){
@@ -476,7 +477,7 @@ namespace LMStud{
 						} else{ _cntToolMsg.UpdateText("", displayMessage); }
 						if(tool == 1) _cntToolMsg.ApiContent = message ?? "";
 						_cntAssMsg = null;
-						MainForm.labelTokens.Text = FormatTokenLabel(tokensTotal);
+						MainForm.labelTokens.Text = FormatTokenLabel(slotName, tokensTotal);
 						if(tool == 1 || tool == 3) _cntToolMsg = null;
 					}));
 				} catch(ObjectDisposedException){}
@@ -513,7 +514,7 @@ namespace LMStud{
 								while(TTS.Pending.Length > 0 && char.IsWhiteSpace(TTS.Pending[0])) TTS.Pending.Remove(0, 1);
 							}
 						}
-						MainForm.labelTokens.Text = FormatTokenLabel(tokensTotal);
+						MainForm.labelTokens.Text = FormatTokenLabel(slotName, tokensTotal);
 					} catch(ObjectDisposedException){}
 				}));
 			} catch(ObjectDisposedException){}

@@ -103,34 +103,24 @@ namespace LMStud{
 			var modelCtxMax = GetModelContextMax(modelLvi);
 			return modelCtxMax <= 0 ? requestedCtxSize : Math.Min(requestedCtxSize, modelCtxMax);
 		}
-		private static void UpdateCommonContextLimitForSlot(string slotName, ListViewItem modelLvi, int contextSize){
-			if(!string.Equals(slotName, Common.ActiveModelSlotName, StringComparison.OrdinalIgnoreCase)) return;
-			Common.ModelCtxMax = GetModelContextMax(modelLvi);
-			Common.CntCtxMax = contextSize;
-		}
-		private void QueueReloads(List<ReloadRequest> reloads, Action completed = null){
-			if(reloads == null || reloads.Count == 0){
+		private void QueueReloads(List<ReloadRequest> reloads, Action completed = null, bool updateThreads = false){
+			if((reloads == null || reloads.Count == 0) && !updateThreads){
 				completed?.Invoke();
 				return;
 			}
+			var threadSlots = updateThreads ? ModelSlotManager.GetLoadedLocalSlotNames() : new List<string>();
+			var threads = Common.NThreads;
+			var batchThreads = Common.NThreadsBatch;
 			BeginRetokenization();
 			ThreadPool.QueueUserWorkItem(_ => {
 				try{
-					foreach(var reload in reloads){
-						if(reload.ReloadContext)
-							CreateContext(reload.SlotName,
-										reload.ContextSize,
-										Common.BatchSize,
-										reload.FlashAttn,
-										reload.OffloadKQV,
-										reload.OffloadOP,
-										Common.NThreads,
-										Common.NThreadsBatch,
-										Common.KType,
-										Common.VType,
-										reload.Settings);
-						if(reload.ReloadSampler) CreateSampler(reload.SlotName, reload.MinP, reload.TopP, reload.TopK, reload.Temp, Common.RepPen);
-					}
+					foreach(var slotName in threadSlots)
+						using(ModelSlotManager.EnterSlot(slotName)){
+							if(_shutdownPending) return;
+							NativeMethods.SetLocalSlotThreads(slotName, threads, batchThreads);
+						}
+					if(reloads != null)
+						foreach(var reload in reloads) ApplyLocalSlotUpdate(reload);
 				} finally{
 					try{
 						BeginInvoke(new MethodInvoker(() => {
@@ -139,6 +129,16 @@ namespace LMStud{
 					} catch(ObjectDisposedException){ EndRetokenization(); }
 				}
 			});
+		}
+		private unsafe void ApplyLocalSlotUpdate(ReloadRequest reload){
+			using(ModelSlotManager.EnterSlot(reload.SlotName)){
+				if(_shutdownPending) return;
+				var context = LocalContextOptions(reload.ContextSize, reload.FlashAttn, reload.OffloadKQV, reload.OffloadOP, reload.Settings);
+				var sampling = LocalSamplingOptions(reload.MinP, reload.TopP, reload.TopK, reload.Temp);
+				var result = NativeMethods.UpdateLocalSlot(reload.SlotName, reload.Settings?.DraftModelPath,
+					reload.ReloadContext ? &context : null, reload.ReloadSampler ? &sampling : null, out var stage, out var detail);
+				if(!ReportLocalSlotResult(result, stage, detail) && !NativeMethods.IsModelSlotLoaded(reload.SlotName)) ClearFailedLocalSlot(reload.SlotName);
+			}
 		}
 		private void ButApplyModelSettings_Click(object sender, EventArgs e){
 			if(ModelActionsBusy || listViewModels.SelectedItems.Count != 1) return;
@@ -228,7 +228,6 @@ namespace LMStud{
 				if(reloadCtx){
 					var contextSize = ClampContextSize(selectedModel, ctxSizeEff);
 					foreach(var slotName in loadedSlotNames){
-						UpdateCommonContextLimitForSlot(slotName, selectedModel, contextSize);
 						reloads.Add(new ReloadRequest{
 							SlotName = slotName, ReloadContext = true, ContextSize = contextSize, FlashAttn = flashEff, OffloadKQV = offloadKQVEff, OffloadOP = offloadOPEff, Settings = newSettings
 						});

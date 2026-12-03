@@ -18,7 +18,6 @@ namespace LMStud{
 		}
 		internal static string FirstShard(string path){return NativeMethods.ReadUtf8AndFreeOptional(NativeMethods.GetFirstGgufShard(path)) ?? path;}
 		internal static string MissingShard(string path){return NativeMethods.ReadUtf8AndFreeOptional(NativeMethods.GetMissingGgufShard(path));}
-		internal static string FindVisionProjector(string path){return NativeMethods.ReadUtf8AndFreeOptional(NativeMethods.FindGgufVisionProjector(path));}
 		internal static string[] ShardPaths(string path, int maxShards){
 			var json = NativeMethods.ReadUtf8AndFreeOptional(NativeMethods.GetGgufShardPaths(path, maxShards));
 			return json == null ? null : new JsonNode(json).Select(part => part.AsString()).ToArray();

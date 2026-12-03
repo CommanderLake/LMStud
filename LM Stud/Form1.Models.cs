@@ -55,7 +55,7 @@ namespace LMStud{
 			}
 			ShowError(Resources.Load_main, Resources.Select_a_model_first_, false);
 		}
-		private void ButUnload_Click(object sender, EventArgs e){UnloadModel(true, ModelSlotManager.MainSlotName);}
+		private void ButUnload_Click(object sender, EventArgs e){UnloadModel(ModelSlotManager.MainSlotName);}
 		private void ButExtract_Click(object sender, EventArgs e){
 			const string action = "Extract Template";
 			if(listViewModels.SelectedItems.Count == 0){
@@ -112,6 +112,11 @@ namespace LMStud{
 			});
 		}
 		internal void ShowError(string action, NativeMethods.StudError error){
+			var extra = NativeMethods.GetLastError();
+			NativeMethods.ClearLastErrorMessage();
+			ShowError(action, error, extra);
+		}
+		private void ShowError(string action, NativeMethods.StudError error, string extra){
 			string detail;
 			switch(error){
 				case NativeMethods.StudError.CantLoadModel:
@@ -175,8 +180,6 @@ namespace LMStud{
 					detail = error.ToString();
 					break;
 			}
-			var extra = NativeMethods.GetLastError();
-			NativeMethods.ClearLastErrorMessage();
 			detail = CombineErrorDetails(detail, extra);
 			ShowError(action, detail, false);
 		}
@@ -297,55 +300,35 @@ namespace LMStud{
 			if(!Common.LoadedLocalSlots.TryGetValue(slot.Name, out var loadedModel)) return null;
 			return ModelSlotManager.CanServeLocalSlot(slot) ? loadedModel : null;
 		}
-		private NativeMethods.StudError LoadModel(string slotName, string filename, string jinjaTemplate, int nGPULayers, bool mMap, bool mLock, NativeMethods.GgmlNumaStrategy numaStrategy){
-			var result = NativeMethods.LoadModel(slotName, filename, jinjaTemplate, nGPULayers, mMap, mLock, numaStrategy);
-			if(result != NativeMethods.StudError.Success) ShowError(Resources.Error_loading_model, result);
-			return result;
-		}
 		private void ClearFailedLocalSlot(string slotName){
-			Common.LoadedLocalSlots.Remove(slotName);
-			Common.LlModelLoaded = Common.LoadedLocalSlots.Count > 0;
+			Common.LoadedLocalSlots.TryRemove(slotName, out _);
 			if(Common.LlModelLoaded && string.Equals(Common.ActiveModelSlotName, slotName, StringComparison.OrdinalIgnoreCase)){
 				var fallback = Common.LoadedLocalSlots.FirstOrDefault(kv => kv.Value != null && kv.Value.SubItems.Count > 1);
 				if(!string.IsNullOrWhiteSpace(fallback.Key)) ModelSlotManager.LoadLocalIntoSlot(fallback.Key, fallback.Value.SubItems[1].Text, true);
 			}
 			Common.LoadedModel = Common.LoadedLocalSlots.TryGetValue(Common.ActiveModelSlotName ?? "", out var activeLoaded) ? activeLoaded : Common.LoadedLocalSlots.Values.FirstOrDefault();
 		}
-		private NativeMethods.StudError CreateContext(string slotName,
-													int nCtx,
-													int nBatch,
-													CheckState flashAttn,
-													bool offloadKQV,
-													bool offloadOP,
-													int nThreads,
-													int nThreadsBatch,
-													NativeMethods.QuantType kType,
-													NativeMethods.QuantType vType,
-													ModelSettings modelSettings){
-			var slotLock = ModelSlotManager.EnterSlot(slotName);
-			NativeMethods.StudError result;
-			try{
-				result = NativeMethods.CreateContextWithDraftModel(slotName, nCtx, nBatch, (uint)flashAttn, offloadKQV, offloadOP, nThreads, nThreadsBatch, (int)kType, (int)vType,
-					Common.MtpDraftTokens, Common.SwaFull, modelSettings?.DraftModelPath, modelSettings?.DraftTokens ?? 0);
-			} finally{ slotLock.Dispose(); }
-			return ReportContextResult(result);
+		private static NativeMethods.LocalContextOptions LocalContextOptions(int contextSize, CheckState flashAttn, bool offloadKqv, bool offloadOp, ModelSettings model){
+			return new NativeMethods.LocalContextOptions{
+				ContextSize = contextSize, BatchSize = Common.BatchSize, FlashAttn = (int)flashAttn, OffloadKqv = offloadKqv ? 1 : 0, OffloadOp = offloadOp ? 1 : 0,
+				Threads = Common.NThreads, BatchThreads = Common.NThreadsBatch, KType = (int)Common.KType, VType = (int)Common.VType,
+				MtpTokens = Common.MtpDraftTokens, SwaFull = Common.SwaFull ? 1 : 0, DraftTokens = model?.DraftTokens ?? 0
+			};
 		}
-		private NativeMethods.StudError ReportContextResult(NativeMethods.StudError result){
+		private static NativeMethods.SamplingOptions LocalSamplingOptions(float minP, float topP, int topK, float temperature){
+			return new NativeMethods.SamplingOptions{ MinP = minP, TopP = topP, TopK = topK, Temperature = temperature, RepeatPenalty = Common.RepPen };
+		}
+		private bool ReportLocalSlotResult(NativeMethods.StudError result, NativeMethods.LocalSlotStage stage, IntPtr detail){
+			var message = NativeMethods.ReadUtf8AndFreeOptional(detail);
+			if(result == NativeMethods.StudError.Success) return true;
 			if(result == NativeMethods.StudError.DraftUnavailable){
-				var detail = NativeMethods.GetLastError();
-				NativeMethods.ClearLastErrorMessage();
-				RunOnUiThread(() => MessageBox.Show(this, detail, groupDraftModel.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning));
-				return NativeMethods.StudError.Success;
+				RunOnUiThread(() => MessageBox.Show(this, message, groupDraftModel.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning));
+				return true;
 			}
-			if(result != NativeMethods.StudError.Success) ShowError(Resources.Error_creating_context, result);
-			return result;
-		}
-		private NativeMethods.StudError CreateSampler(string slotName, float minP, float topP, int topK, float temp, float repeatPenalty){
-			var slotLock = ModelSlotManager.EnterSlot(slotName);
-			NativeMethods.StudError result;
-			try{ result = NativeMethods.CreateSampler(slotName, minP, topP, topK, temp, repeatPenalty); } finally{ slotLock.Dispose(); }
-			if(result != NativeMethods.StudError.Success) ShowError(Resources.Error_creating_sampler, result);
-			return result;
+			var action = stage == NativeMethods.LocalSlotStage.Context ? Resources.Error_creating_context
+				: stage == NativeMethods.LocalSlotStage.Sampler ? Resources.Error_creating_sampler : Resources.Error_loading_model;
+			ShowError(action, result, message);
+			return false;
 		}
 		private NativeMethods.StudError LoadWhisperModel(string modelPath, int nThreads, bool useGPU, bool useVAD, string vadModel){
 			var result = NativeMethods.LoadWhisperModel(modelPath, nThreads, useGPU, useVAD, vadModel);
@@ -371,6 +354,7 @@ namespace LMStud{
 			ThreadPool.QueueUserWorkItem(o => {
 				var slotLock = ModelSlotManager.EnterSlot(slotName);
 				try{
+					if(_shutdownPending) return;
 					var overrideSettings = TryGetEnabledModelSettings(modelPath, out var overrides);
 					var ctxSize = overrideSettings ? overrides.CtxSize : Common.CtxSize;
 					var gpuLayers = overrideSettings ? overrides.GPULayers : Common.GPULayers;
@@ -394,58 +378,18 @@ namespace LMStud{
 						}
 					}
 					Invoke(new MethodInvoker(() => {toolStripStatusLabel1.Text = Resources.Loading__ + fileName;}));
-					var result = LoadModel(slotName, modelPath, jinjaTmpl, gpuLayers, Common.MMap, Common.MLock, Common.NumaStrat);
-					if(result != NativeMethods.StudError.Success){
+					var model = new NativeMethods.LocalModelOptions{
+						GpuLayers = gpuLayers, NumaStrategy = (int)Common.NumaStrat, MemoryMap = Common.MMap ? 1 : 0, MemoryLock = Common.MLock ? 1 : 0
+					};
+					var context = LocalContextOptions(ClampContextSize(modelLvi, ctxSize), flashAttn, offloadKQV, offloadOP, overrides);
+					var sampling = LocalSamplingOptions(minP, topP, topK, temp);
+					var result = NativeMethods.LoadLocalSlot(slotName, modelPath, jinjaTmpl, overrides?.DraftModelPath, in model, in context, in sampling, out var stage, out var detail);
+					if(!ReportLocalSlotResult(result, stage, detail)){
 						Settings.Default.LoadAuto = false;
 						Settings.Default.Save();
 						if(!NativeMethods.IsModelSlotLoaded(slotName)) ClearFailedLocalSlot(slotName);
 						return;
 					}
-					var visionProjector = Gguf.FindVisionProjector(modelPath);
-					if(!string.IsNullOrWhiteSpace(visionProjector)){
-						result = NativeMethods.LoadVisionProjector(slotName, visionProjector, gpuLayers != 0, Common.NThreads, (uint)flashAttn);
-						if(result != NativeMethods.StudError.Success){
-							ShowError(Resources.Error_loading_model, result);
-							Settings.Default.LoadAuto = false;
-							Settings.Default.Save();
-							NativeMethods.FreeModelSlot(slotName);
-							ClearFailedLocalSlot(slotName);
-							return;
-						}
-					}
-					Common.LlModelLoaded = true;
-					Common.LoadedModel = modelLvi;
-					var modelCtxMax = GetModelContextMax(modelLvi);
-					var contextSize = ClampContextSize(modelLvi, ctxSize);
-					Common.ModelCtxMax = modelCtxMax;
-					Common.CntCtxMax = contextSize;
-					result = NativeMethods.CreateContextWithDraftModel(slotName,
-														contextSize,
-														Common.BatchSize,
-														(uint)flashAttn,
-														offloadKQV,
-														offloadOP,
-														Common.NThreads,
-														Common.NThreadsBatch,
-														(int)Common.KType,
-														(int)Common.VType,
-														Common.MtpDraftTokens,
-														Common.SwaFull,
-														overrides?.DraftModelPath,
-														overrides?.DraftTokens ?? 0);
-					result = ReportContextResult(result);
-					if(result == NativeMethods.StudError.Success){
-						result = NativeMethods.CreateSampler(slotName, minP, topP, topK, temp, Common.RepPen);
-						if(result != NativeMethods.StudError.Success) ShowError(Resources.Error_creating_sampler, result);
-					}
-					if(result != NativeMethods.StudError.Success){
-						Settings.Default.LoadAuto = false;
-						Settings.Default.Save();
-						NativeMethods.FreeModelSlot(slotName);
-						ClearFailedLocalSlot(slotName);
-						return;
-					}
-					NativeMethods.SetTokenCallback(Generation.TokenCallbackFn);
 					Tools.RegisterTools(slotName);
 					Common.LoadedLocalSlots[slotName] = modelLvi;
 					SetSystemPromptForSlot(slotName, false);
@@ -458,25 +402,24 @@ namespace LMStud{
 								Settings.Default.LoadAuto = true;
 								Settings.Default.Save();
 							}
-							toolTip1.SetToolTip(numCtxSize, _numCtxSizeToolTip + "\r\n" + Resources.Max_context_size_of_last_loaded_model__ + Common.ModelCtxMax);
+							toolTip1.SetToolTip(numCtxSize, _numCtxSizeToolTip + "\r\n" + Resources.Max_context_size_of_last_loaded_model__ + GetModelContextMax(modelLvi));
 						}));
 					} catch(ObjectDisposedException){}
 				} finally{
 					slotLock.Dispose();
-					BeginInvoke(new MethodInvoker(EndModelOperation));
+					try{ BeginInvoke(new MethodInvoker(EndModelOperation)); } catch(ObjectDisposedException){} catch(InvalidOperationException){}
 				}
 			});
 		}
-		private void UnloadModelInternal(bool genLock, string slotName, Action completed = null){
+		private void UnloadModelInternal(string slotName, Action completed){
 			ModelSlotLockLease slotLock = null;
 			try{
-				Generation.StopActiveGeneration();
 				if(string.IsNullOrWhiteSpace(slotName)) slotName = Common.ActiveModelSlotName ?? ModelSlotManager.MainSlotName;
-				if(genLock) slotLock = ModelSlotManager.EnterSlot(slotName);
-				NativeMethods.FreeModelSlot(slotName);
+				NativeMethods.StopGeneration(slotName);
+				slotLock = ModelSlotManager.EnterSlot(slotName);
+				if(!_shutdownPending) NativeMethods.FreeModelSlot(slotName);
 			} finally{
-				if(!string.IsNullOrWhiteSpace(slotName)) Common.LoadedLocalSlots.Remove(slotName);
-				Common.LlModelLoaded = Common.LoadedLocalSlots.Count > 0;
+				if(!string.IsNullOrWhiteSpace(slotName)) Common.LoadedLocalSlots.TryRemove(slotName, out _);
 				Common.LoadedModel = Common.LoadedLocalSlots.TryGetValue(Common.ActiveModelSlotName ?? "", out var activeLoaded) ? activeLoaded : Common.LoadedLocalSlots.Values.FirstOrDefault();
 				slotLock?.Dispose();
 				try{
@@ -485,12 +428,12 @@ namespace LMStud{
 						EndModelOperation();
 						completed?.Invoke();
 					}));
-				} catch(ObjectDisposedException){}
+				} catch(ObjectDisposedException){} catch(InvalidOperationException){}
 			}
 		}
-		private void UnloadModel(bool genLock, string slotName, Action completed = null){
+		private void UnloadModel(string slotName, Action completed = null){
 			BeginModelOperation();
-			ThreadPool.QueueUserWorkItem(o => UnloadModelInternal(genLock, slotName, completed));
+			ThreadPool.QueueUserWorkItem(o => UnloadModelInternal(slotName, completed));
 		}
 		private void BeginModelOperation(){
 			_modelOperations++;

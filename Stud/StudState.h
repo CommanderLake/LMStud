@@ -27,13 +27,7 @@ namespace Stud{
 		std::vector<std::string> thinkingEnds;
 	};
 	struct StudSession{
-		struct Sampling{
-			float minP = 0.0f;
-			float topP = 1.0f;
-			int topK = 0;
-			float temperature = 1.0f;
-			float repeatPenalty = 1.0f;
-		} sampling;
+		SamplingOptions sampling;
 		llama_context* ctx = nullptr;
 		mtmd_context* visionCtx = nullptr;
 		llama_context* mtpCtx = nullptr;
@@ -96,6 +90,13 @@ namespace Stud{
 		common_chat_templates_ptr chatTemplates = nullptr;
 		jinja::caps caps;
 		std::string slotName = "main";
+		std::recursive_mutex runtimeMutex;
+		std::string modelPath;
+		LocalContextOptions contextOptions{};
+		std::string draftPath;
+		bool updating = false;
+		int loadedContextLength = 0;
+		bool visionReady = false;
 	};
 	inline HWND hWnd = nullptr;
 	inline std::unordered_map<std::string, std::unique_ptr<StudModel>> models;

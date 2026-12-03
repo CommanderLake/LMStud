@@ -92,23 +92,33 @@ namespace LMStud{
 		internal static extern void SetHWnd(IntPtr hWnd);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern void BackendInit();
+		internal enum LocalSlotStage{Model, Context, Sampler}
+		[StructLayout(LayoutKind.Sequential)]
+		internal struct LocalModelOptions{
+			internal int GpuLayers, NumaStrategy, MemoryMap, MemoryLock;
+		}
+		[StructLayout(LayoutKind.Sequential)]
+		internal struct LocalContextOptions{
+			internal int ContextSize, BatchSize, FlashAttn, OffloadKqv, OffloadOp, Threads, BatchThreads, KType, VType, MtpTokens, SwaFull, DraftTokens;
+		}
+		[StructLayout(LayoutKind.Sequential)]
+		internal struct SamplingOptions{
+			internal float MinP, TopP;
+			internal int TopK;
+			internal float Temperature, RepeatPenalty;
+		}
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-		internal static extern StudError CreateContextWithDraftModel([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName,
-														int nCtx,
-														int nBatch,
-														uint flashAttn,
-														[MarshalAs(UnmanagedType.I1)] bool offloadKQV,
-														[MarshalAs(UnmanagedType.I1)] bool offloadOP,
-														int nThreads,
-														int nThreadsBatch,
-														int kType,
-														int vType,
-														int mtpDraftTokens,
-														[MarshalAs(UnmanagedType.I1)] bool swaFull,
-														[MarshalAs(UnmanagedType.LPUTF8Str)] string draftPath,
-														int draftTokens);
+		internal static extern StudError LoadLocalSlot([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName, [MarshalAs(UnmanagedType.LPUTF8Str)] string filename,
+			[MarshalAs(UnmanagedType.LPUTF8Str)] string jinjaTemplate, [MarshalAs(UnmanagedType.LPUTF8Str)] string draftPath,
+			in LocalModelOptions model, in LocalContextOptions context, in SamplingOptions sampling, out LocalSlotStage stage, out IntPtr detail);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-		internal static extern StudError CreateSampler([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName, float minP, float topP, int topK, float temp, float repeatPenalty);
+		internal static extern unsafe StudError UpdateLocalSlot([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName, [MarshalAs(UnmanagedType.LPUTF8Str)] string draftPath,
+			LocalContextOptions* context, SamplingOptions* sampling, out LocalSlotStage stage, out IntPtr detail);
+		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+		private static extern IntPtr GetLoadedLocalModelPath([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName);
+		internal static string LoadedLocalModelPath(string slotName){return ReadUtf8AndFreeOptional(GetLoadedLocalModelPath(slotName));}
+		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+		internal static extern int GetLocalSlotContextLength([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		[return: MarshalAs(UnmanagedType.I1)]
 		internal static extern bool IsModelSlotLoaded([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName);
@@ -125,26 +135,8 @@ namespace LMStud{
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern IntPtr GetGgufShardPaths([MarshalAs(UnmanagedType.LPUTF8Str)] string path, int maxShards);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-		internal static extern IntPtr FindGgufVisionProjector([MarshalAs(UnmanagedType.LPUTF8Str)] string modelPath);
-		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-		internal static extern StudError LoadModel([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName,
-													[MarshalAs(UnmanagedType.LPUTF8Str)] string filename,
-													[MarshalAs(UnmanagedType.LPUTF8Str)] string jinjaTemplate,
-													int nGPULayers,
-													bool mMap,
-													bool mLock,
-													GgmlNumaStrategy numaStrategy);
-		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-		internal static extern StudError LoadVisionProjector([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName,
-															[MarshalAs(UnmanagedType.LPUTF8Str)] string filename,
-															bool useGPU,
-															int nThreads,
-															uint flashAttn);
-		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		[return: MarshalAs(UnmanagedType.I1)]
 		internal static extern bool HasVisionProjector([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName);
-		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-		internal static extern void FreeModel([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern StudError ResetChat([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
@@ -178,7 +170,7 @@ namespace LMStud{
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern IntPtr JsonMakeString([MarshalAs(UnmanagedType.LPUTF8Str)] string value);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-		internal static extern void SetThreadCount(int n, int nBatch);
+		internal static extern void SetLocalSlotThreads([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName, int threads, int batchThreads);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern int LlamaMemSize([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]

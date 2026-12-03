@@ -96,7 +96,7 @@ namespace LMStud{
 			if(slot.Source == ModelSlotSource.Mcp) QueueMcpDisconnect(slot.Name);
 			if(!ModelSlotManager.Remove(slot.Name))
 				MessageBox.Show(this, Resources.The_main_slot_cannot_be_removed__Edit_it_instead_, Resources.LM_Stud, MessageBoxButtons.OK, MessageBoxIcon.Information);
-			else if(unloadLocalSlot) UnloadModel(true, slot.Name);
+			else if(unloadLocalSlot) UnloadModel(slot.Name);
 			ApplyActiveSlotToModel(slot.Source != ModelSlotSource.Mcp);
 			PopulateSlotsList();
 		}
@@ -117,7 +117,7 @@ namespace LMStud{
 				ShowError(Resources.Unload_Slot, Resources.Only_local_slots_can_be_unloaded_, false);
 				return;
 			}
-			UnloadModel(true, slot.Name);
+			UnloadModel(slot.Name);
 		}
 		private void ComboSlotsEditApiModel_DropDown(object sender, EventArgs e){
 			if(GetSlotEditorSource() != ModelSlotSource.Api) return;
@@ -244,8 +244,7 @@ namespace LMStud{
 				QueueMcpDisconnect(original.Name);
 			ApplyMcpSlotConnectionState(slot);
 			if(unloadStaleLocalSlot){
-				UnloadModel(true,
-							original.Name,
+				UnloadModel(original.Name,
 							() => {
 								ApplyActiveSlotToModel();
 								PopulateSlotsList();
@@ -389,7 +388,6 @@ namespace LMStud{
 			Common.ActiveModelSlotName = slot.Name;
 			if(slot.Source == ModelSlotSource.Local){
 				Common.LoadedModel = GetLoadedModelForSlot(slot);
-				Common.LlModelLoaded = Common.LoadedLocalSlots.Count > 0;
 			}
 			if(registerTools) Tools.RegisterTools(slot.Name);
 			else Tools.InvalidateToolsJsonCache();

@@ -13,6 +13,10 @@ namespace Stud{
 	using TokenCallbackFn = void(*)(const char* slotName, const char* think, const char* message, int tokenCount, int tokensTotal, double ftTime, int tool);
 	using RetokenizationCallbackFn = void(*)(const char* slotName, int active);
 	using ManagedToolCallbackFn = char*(*)(const char* slotName, const char* name, const char* argsJson);
+	struct LocalModelOptions{ int gpuLayers, numaStrategy, memoryMap, memoryLock; };
+	struct LocalContextOptions{ int contextSize, batchSize, flashAttn, offloadKQV, offloadOP, threads, batchThreads, kType, vType, mtpTokens, swaFull, draftTokens; };
+	struct SamplingOptions{ float minP = 0.0f, topP = 1.0f; int topK = 0; float temperature = 1.0f, repeatPenalty = 1.0f; };
+	enum class LocalSlotStage{ Model, Context, Sampler };
 }
 extern "C" {
 	EXPORT void SetHWnd(HWND hWnd);
@@ -28,6 +32,13 @@ extern "C" {
 	EXPORT void DestroySession(const char* slotName);
 	EXPORT StudError ResetChat(const char* slotName);
 	EXPORT bool IsModelSlotLoaded(const char* slotName);
+	EXPORT char* GetLoadedLocalModelPath(const char* slotName);
+	EXPORT int GetLocalSlotContextLength(const char* slotName);
+	EXPORT StudError LoadLocalSlot(const char* slotName, const char* filename, const char* jinjaTemplate, const char* draftPath,
+		const Stud::LocalModelOptions* modelOptions, const Stud::LocalContextOptions* contextOptions, const Stud::SamplingOptions* sampling,
+		Stud::LocalSlotStage* stage, char** detail);
+	EXPORT StudError UpdateLocalSlot(const char* slotName, const char* draftPath, const Stud::LocalContextOptions* contextOptions, const Stud::SamplingOptions* sampling,
+		Stud::LocalSlotStage* stage, char** detail);
 	EXPORT void FreeModel(const char* slotName);
 	EXPORT void FreeModelSlot(const char* slotName);
 	EXPORT void FreeAllModelSlots();
@@ -50,6 +61,7 @@ extern "C" {
 	EXPORT char* FormatToolOutputForDisplay(const char* result);
 	EXPORT char* FormatToolCallForDisplay(const char* message);
 	EXPORT void SetThreadCount(int n, int batchSize);
+	EXPORT void SetLocalSlotThreads(const char* slotName, int threads, int batchThreads);
 	EXPORT int LlamaMemSize(const char* slotName);
 	EXPORT int GetStateSize(const char* slotName);
 	EXPORT StudError GetStateData(const char* slotName, unsigned char* dst, int size);

@@ -144,16 +144,9 @@ namespace LMStud{
 		}
 		internal static ModelSlot GetLoadedLocalSlot(){
 			lock(Sync){
-				if(Common.LoadedLocalSlots.Count == 0) return null;
 				var active = FindSlotInternal(ActiveChatSlotName);
-				if(active != null
-					&& Common.LoadedLocalSlots.TryGetValue(active.Name, out var activeItem)
-					&& SamePath(active.ResolveLocalPath(), activeItem.SubItems[1].Text)
-					&& NativeMethods.IsModelSlotLoaded(active.Name)) return active.Clone();
-				var loaded = Common.LoadedLocalSlots.FirstOrDefault(kv => NativeMethods.IsModelSlotLoaded(kv.Key));
-				var loadedPath = loaded.Value?.SubItems[1].Text;
-				if(string.IsNullOrWhiteSpace(loadedPath)) return null;
-				return SlotsInternal.FirstOrDefault(slot => slot.Source == ModelSlotSource.Local && SamePath(slot.ResolveLocalPath(), loadedPath))?.Clone();
+				if(CanServeLocalSlot(active)) return active.Clone();
+				return SlotsInternal.FirstOrDefault(CanServeLocalSlot)?.Clone();
 			}
 		}
 		internal static List<ModelSlot> ResolveDialecticLocalSlots(){
@@ -280,10 +273,6 @@ namespace LMStud{
 			}
 			Save();
 		}
-		internal static void SyncMainFromLoadedLocal(){
-			if(!Common.LlModelLoaded || Common.LoadedModel == null) return;
-			LoadLocalIntoSlot(MainSlotName, Common.LoadedModel.SubItems[1].Text, true);
-		}
 		internal static ModelSlot ResolveServerSlot(string requestedModel){
 			if(string.IsNullOrWhiteSpace(requestedModel)) return ResolveDefaultServerSlot();
 			lock(Sync){
@@ -326,18 +315,14 @@ namespace LMStud{
 		}
 		internal static bool CanServeLocalSlot(ModelSlot slot){
 			if(slot == null || slot.Source != ModelSlotSource.Local) return false;
-			if(!Common.LoadedLocalSlots.TryGetValue(slot.Name, out var loadedModel) || loadedModel == null) return false;
-			return SamePath(slot.ResolveLocalPath(), loadedModel.SubItems[1].Text) && NativeMethods.IsModelSlotLoaded(slot.Name);
+			return SamePath(slot.ResolveLocalPath(), NativeMethods.LoadedLocalModelPath(slot.Name));
 		}
 		internal static List<string> GetLoadedLocalSlotNames(){
-			return (from loaded in Common.LoadedLocalSlots let loadedModel = loaded.Value where loadedModel != null && loadedModel.SubItems.Count >= 2 select loaded.Key).ToList();
+			return Common.LoadedLocalSlots.Keys.Where(NativeMethods.IsModelSlotLoaded).ToList();
 		}
 		internal static List<string> GetLoadedLocalSlotNamesForPath(string modelPath){
-			var slots = new List<string>();
-			if(string.IsNullOrWhiteSpace(modelPath)) return slots;
-			slots.AddRange(from loaded in Common.LoadedLocalSlots let loadedModel = loaded.Value where loadedModel != null && loadedModel.SubItems.Count >= 2
-							where SamePath(loadedModel.SubItems[1].Text, modelPath) select loaded.Key);
-			return slots;
+			return string.IsNullOrWhiteSpace(modelPath) ? new List<string>()
+				: Common.LoadedLocalSlots.Keys.Where(slotName => SamePath(NativeMethods.LoadedLocalModelPath(slotName), modelPath)).ToList();
 		}
 		internal static bool CanServeApiSlot(ModelSlot slot){
 			return slot != null && slot.Source == ModelSlotSource.Api && !string.IsNullOrWhiteSpace(slot.ApiBaseUrl) && !string.IsNullOrWhiteSpace(slot.ApiModel);

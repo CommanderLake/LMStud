@@ -10,14 +10,18 @@
 #pragma comment(lib, "mtmd.lib")
 static bool gpuOomDetected = false;
 static std::string lastErrorMessage;
+static thread_local Stud::Internal::ScopedOperationError* operationError = nullptr;
 namespace Stud::Internal{
-	std::string& LastErrorMessage(){ return lastErrorMessage; }
-	bool& GpuOomDetected(){ return gpuOomDetected; }
+	ScopedOperationError::ScopedOperationError() : previous(operationError){ operationError = this; }
+	ScopedOperationError::~ScopedOperationError(){ operationError = previous; }
+	std::string& LastErrorMessage(){ return operationError ? operationError->message : lastErrorMessage; }
+	bool& GpuOomDetected(){ return operationError ? operationError->gpuOom : gpuOomDetected; }
 	void AppendLastErrorLogMessage(std::string_view message){
 		while(!message.empty() && (message.back() == '\r' || message.back() == '\n')) message.remove_suffix(1);
 		if(message.empty()) return;
-		if(!lastErrorMessage.empty()) lastErrorMessage += "\r\n";
-		lastErrorMessage.append(message.data(), message.size());
+		auto& error = LastErrorMessage();
+		if(!error.empty()) error += "\r\n";
+		error.append(message.data(), message.size());
 	}
 	void BackendLogCallback(const ggml_log_level level, const char* text, void* userData){
 		(void)userData;

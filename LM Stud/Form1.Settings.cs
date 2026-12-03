@@ -239,10 +239,10 @@ namespace LMStud{
 							Settings.Default.OffloadOP = value;
 							reloadModelForAllSlots = true;
 						});
-			if(Common.NThreads != (int)numThreads.Value || Common.NThreadsBatch != (int)numThreadsBatch.Value){
+			var updateThreads = Common.NThreads != (int)numThreads.Value || Common.NThreadsBatch != (int)numThreadsBatch.Value;
+			if(updateThreads){
 				UpdateSetting(ref Common.NThreads, (int)numThreads.Value, value => {Settings.Default.Threads = value;});
 				UpdateSetting(ref Common.NThreadsBatch, (int)numThreadsBatch.Value, value => {Settings.Default.ThreadsBatch = value;});
-				NativeMethods.SetThreadCount((int)numThreads.Value, (int)numThreadsBatch.Value);
 			}
 			string GetModelString(int index){return index < 0 ? "" : Common.GetPathRelativeToModelsDir(_whisperModels[index]);}
 			UpdateSetting(ref Common.WhisperModel,
@@ -425,7 +425,6 @@ namespace LMStud{
 					var temp = slot.HasOverrides ? settings.Temp : Common.Temp;
 					var contextSize = ClampContextSize(slot.LoadedModel, ctxSize);
 					if(reloadCtx){
-						UpdateCommonContextLimitForSlot(slot.SlotName, slot.LoadedModel, contextSize);
 						reloads.Add(new ReloadRequest{
 							SlotName = slot.SlotName,
 							ReloadContext = true,
@@ -472,7 +471,6 @@ namespace LMStud{
 			void AfterReload(){
 				var activeSlot = ModelSlotManager.GetActiveChatSlot();
 				if(activeSlot?.Source != ModelSlotSource.Api && Common.LlModelLoaded){
-					ModelSlotManager.SyncMainFromLoadedLocal();
 					ApplyActiveSlotToModel();
 					PopulateSlotsList();
 				}
@@ -483,7 +481,7 @@ namespace LMStud{
 						SetSystemPromptsForSlots(promptSlots);
 					});
 			}
-			QueueReloads(reloads, AfterReload);
+			QueueReloads(reloads, AfterReload, updateThreads);
 		}
 		private void ButBrowse_Click(object sender, EventArgs e){
 			if(folderBrowserDialog1.ShowDialog(this) == DialogResult.OK) textModelsDir.Text = folderBrowserDialog1.SelectedPath;

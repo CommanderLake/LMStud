@@ -430,6 +430,7 @@ static StudError Generate(const char* slotName, const std::vector<PromptMessage>
 }
 static StudError GenerateWithToolsPrompt(const char* slotName, PromptMessage input, const int predictionCount, const bool callback){
 	auto model = GetModel(slotName);
+	std::lock_guard<std::recursive_mutex> lock(model->runtimeMutex);
 	common_chat_msg message;
 	std::vector<PromptMessage> messages{std::move(input)};
 	if(model->session.tools.empty()) return Generate(slotName, messages, predictionCount, callback, message);
@@ -549,8 +550,10 @@ static StudError GenerateForApiPrompt(const char* slotName, PromptMessage inputM
 		Stud::Internal::LastErrorMessage() = "responseJson is null.";
 		return StudError::Generic;
 	}
+	const auto model = GetModel(slotName);
+	std::lock_guard<std::recursive_mutex> lock(model->runtimeMutex);
 	ScopedApiTools apiTools(slotName);
-	ScopedApiSampler apiSampler(GetModel(slotName)->session);
+	ScopedApiSampler apiSampler(model->session);
 	const auto samplerError = apiSampler.Override(temperature, topP);
 	if(samplerError != StudError::Success) return samplerError;
 	const auto toolsError = RegisterApiToolSchemas(slotName, toolsJson);
@@ -646,6 +649,11 @@ StudError GenerateForAPIMessage(const char* slotName, const char* messageJson, c
 	return GenerateForApiPrompt(slotName, std::move(input), toolsJson, predictionCount, callback, responseJson, temperature, topP);
 }
 void StopGeneration(const char* slotName){
-	GetModel(slotName)->session.stop.store(true);
+	const auto key = Stud::Internal::NormalizeSlotName(slotName);
+	{
+		std::lock_guard<std::mutex> lock(Stud::modelsMutex);
+		const auto slot = Stud::models.find(key);
+		if(slot != Stud::models.end()) slot->second->session.stop.store(true);
+	}
 	StopCMDOutput();
 }

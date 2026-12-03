@@ -1,5 +1,6 @@
 using System;
-using System.Collections.Generic;
+using System.Collections.Concurrent;
+using System.Linq;
 using System.IO;
 using System.Windows.Forms;
 namespace LMStud{
@@ -54,11 +55,9 @@ namespace LMStud{
 		internal static string WhisperModel;
 		internal static float WhisperTemp;
 		internal static bool WhisperUseGPU;
-		internal static volatile bool LlModelLoaded;
-		internal static int CntCtxMax;
-		internal static int ModelCtxMax;
+		internal static bool LlModelLoaded => LoadedLocalSlots.Keys.Any(NativeMethods.IsModelSlotLoaded);
 		internal static ListViewItem LoadedModel;
-		internal static readonly Dictionary<string, ListViewItem> LoadedLocalSlots = new Dictionary<string, ListViewItem>(StringComparer.OrdinalIgnoreCase);
+		internal static readonly ConcurrentDictionary<string, ListViewItem> LoadedLocalSlots = new ConcurrentDictionary<string, ListViewItem>(StringComparer.OrdinalIgnoreCase);
 		internal static readonly string[] ReasoningEffortValues ={ null, "none", "low", "medium", "high", "xhigh" };
 		internal static readonly string[] ReasoningSummaryValues ={ null, "auto", "concise", "detailed" };
 		internal static string GetReasoningEffort(int index){return GetReasoningValue(ReasoningEffortValues, index);}

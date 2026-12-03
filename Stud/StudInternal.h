@@ -4,6 +4,14 @@
 namespace Stud::Internal{
 	std::string& LastErrorMessage();
 	bool& GpuOomDetected();
+	struct ScopedOperationError{
+		std::string message;
+		bool gpuOom = false;
+		ScopedOperationError();
+		~ScopedOperationError();
+	private:
+		ScopedOperationError* previous;
+	};
 	void AppendLastErrorLogMessage(std::string_view message);
 	void BackendLogCallback(ggml_log_level level, const char* text, void* userData);
 	class ScopedBackendErrorCapture{
@@ -18,7 +26,7 @@ namespace Stud::Internal{
 	std::string NormalizeSlotName(const char* slotName);
 	StudModel* FindModel(const std::string& slotName);
 	void FreeSpeculativeContext(StudSession& session);
-	StudError CreateSampler(const llama_vocab* vocab, const StudSession::Sampling& options, const std::vector<llama_token>& cachedTokens, llama_sampler*& sampler);
+	StudError CreateSampler(const llama_vocab* vocab, const SamplingOptions& options, const std::vector<llama_token>& cachedTokens, llama_sampler*& sampler);
 	void ClearSessionMemoryAndSpeculativeState(StudModel* model);
 	bool RemoveSessionMemoryAfter(const StudSession& session, llama_pos position);
 	bool RemoveDraftMemoryAfter(const StudSession& session, llama_pos position);
