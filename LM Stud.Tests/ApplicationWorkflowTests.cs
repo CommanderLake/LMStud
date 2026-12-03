@@ -498,12 +498,11 @@ namespace LM_Stud.Tests{
 			const string folder = "nested variant/";
 			const string first = folder + "model-00001-of-00002.gguf";
 			const string second = folder + "model-00002-of-00002.gguf";
-			var model = new byte[24];
-			Encoding.ASCII.GetBytes("GGUF").CopyTo(model, 0);
-			model[4] = 3;
+			var model = CreateSplitGgufFixture();
 			var replacement = model.Concat(new byte[]{ 1 }).ToArray();
 			var attempt = 0;
 			var secondPartRequests = 0;
+			var releaseCancelledRequest = 0;
 			_upstream.Handle = context => {
 				switch(Uri.UnescapeDataString(context.Request.Url.AbsolutePath)){
 					case "/api/models":
@@ -518,8 +517,12 @@ namespace LM_Stud.Tests{
 						break;
 					case "/" + repo + "/resolve/fixture-revision/" + second:
 						Interlocked.Increment(ref secondPartRequests);
-						if(attempt == 1) Write(context, model);
-						else context.Response.StatusCode = 404;
+						if(attempt == 5){
+							SpinWait.SpinUntil(() => Volatile.Read(ref releaseCancelledRequest) != 0, TimeoutMs);
+							context.Response.Abort();
+						} else if(attempt == 1) Write(context, model);
+						else if(attempt == 2) context.Response.StatusCode = 404;
+						else Write(context, replacement);
 						break;
 					default: throw new InvalidOperationException(context.Request.RawUrl);
 				}
@@ -543,10 +546,81 @@ namespace LM_Stud.Tests{
 						&& _form.listViewModels.Items.Count == 1
 						&& Path.GetFileName(_form.listViewModels.Items[0].SubItems[1].Text) == Path.GetFileName(first),
 					"one downloaded model in the local library");
+			OnForm(() => {
+				var entry = _form.listViewModels.Items[0];
+				var info = (Gguf)entry.Tag;
+				Assert.AreEqual(firstPath, Gguf.FirstShard(secondPath));
+				Assert.AreEqual(4096, info.ContextLength);
+				Assert.AreEqual(13, info.OffloadLayers);
+				Assert.AreEqual("{{ messages }}", info.ChatTemplate);
+				Control<TabControl>("tabControlMain").SelectTab("tabPageModels");
+				entry.Selected = true;
+				var rows = Control<ListView>("listViewMeta").Items.Cast<ListViewItem>();
+				StringAssert.Contains(rows.Single(row => row.Text == "tokenizer.ggml.tokens").SubItems[1].Text, "... (total 33 items)");
+				Control<TabControl>("tabControlMain").SelectTab("tabPageHuggingFace");
+			});
 			OnForm(() => Control<Button>("butDownload").PerformClick());
 			WaitFor(() => Volatile.Read(ref secondPartRequests) == 2 && _downloadNotice == MessageBoxIcon.Error, "the failed replacement to finish");
-			CollectionAssert.AreEqual(model, File.ReadAllBytes(firstPath));
-			CollectionAssert.AreEqual(model, File.ReadAllBytes(secondPath));
+			AssertOriginalShards();
+			_downloadNotice = MessageBoxIcon.None;
+			using(File.Open(secondPath, FileMode.Open, FileAccess.Read, FileShare.Read)){
+				OnForm(() => Control<Button>("butDownload").PerformClick());
+				WaitFor(() => Volatile.Read(ref secondPartRequests) == 3 && _downloadNotice == MessageBoxIcon.Error, "the locked shard install to roll back");
+				AssertOriginalShards();
+			}
+			var result = NativeMethods.DownloadHuggingFaceModel(_models, _upstream.Url, repo, "fixture-revision", first,
+				fraction => fraction >= 1.0 ? 1 : 0, out var detail, out _);
+			NativeMethods.ReadUtf8AndFreeOptional(detail);
+			Assert.AreEqual(NativeMethods.HugDownloadResult.Cancelled, result);
+			Assert.AreEqual(4, Volatile.Read(ref secondPartRequests));
+			AssertOriginalShards();
+			_downloadNotice = MessageBoxIcon.None;
+			OnForm(() => Control<Button>("butDownload").PerformClick());
+			try{
+				WaitFor(() => Volatile.Read(ref secondPartRequests) == 5 && Control<ProgressBar>("progressBar1").Value == 500, "progress at the second shard");
+				OnForm(() => Control<Button>("butDownload").PerformClick());
+				WaitFor(() => Control<Button>("butDownload").Enabled && Control<Button>("butDownload").Text == Resources.Download, "cancellation of the in-progress download");
+				Assert.AreEqual(MessageBoxIcon.None, _downloadNotice);
+				AssertOriginalShards();
+			} finally{ Volatile.Write(ref releaseCancelledRequest, 1); }
+			void AssertOriginalShards(){
+				CollectionAssert.AreEqual(model, File.ReadAllBytes(firstPath));
+				CollectionAssert.AreEqual(model, File.ReadAllBytes(secondPath));
+				Assert.IsFalse(Directory.EnumerateDirectories(destination, ".lmstud-download-*", SearchOption.AllDirectories).Any());
+			}
+		}
+
+		private static byte[] CreateSplitGgufFixture(){
+			using(var stream = new MemoryStream())
+			using(var writer = new BinaryWriter(stream)){
+				void WriteString(string value){
+					var bytes = Encoding.UTF8.GetBytes(value);
+					writer.Write((ulong)bytes.Length);
+					writer.Write(bytes);
+				}
+				writer.Write(Encoding.ASCII.GetBytes("GGUF"));
+				writer.Write(3u);
+				writer.Write(0ul);
+				writer.Write(5ul);
+				WriteString("general.architecture");
+				writer.Write(8u);
+				WriteString("llama");
+				WriteString("tokenizer.ggml.tokens");
+				writer.Write(9u);
+				writer.Write(8u);
+				writer.Write(33ul);
+				for(var i = 0; i < 33; i++) WriteString("token");
+				WriteString("llama.block_count");
+				writer.Write(4u);
+				writer.Write(12u);
+				WriteString("llama.context_length");
+				writer.Write(4u);
+				writer.Write(4096u);
+				WriteString("tokenizer.chat_template");
+				writer.Write(8u);
+				WriteString("{{ messages }}");
+				return stream.ToArray();
+			}
 		}
 		[TestMethod]
 		public void TheRunningFormServesChatThroughItsConfiguredSlot(){

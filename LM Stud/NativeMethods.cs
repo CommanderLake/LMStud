@@ -8,7 +8,7 @@ namespace LMStud{
 													[MarshalAs(UnmanagedType.LPUTF8Str)] string name,
 													[MarshalAs(UnmanagedType.LPUTF8Str)] string argsJson);
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		public delegate int ProgressCallback(long totalBytes, long downloadedBytes);
+		internal delegate int HugDownloadProgress(double fraction);
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 		public delegate void RetokenizationCallback([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName, int active);
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -62,6 +62,7 @@ namespace LMStud{
 			DraftUnavailable = -20
 		}
 		private const string DllName = "Stud.dll";
+		internal enum HugDownloadResult{Success, Cancelled, InvalidPath, InvalidGguf, TransferFailed, InstallFailed}
 		public static string GetLastError(){
 			var ptr = GetLastErrorMessage();
 			if(ptr == IntPtr.Zero) return string.Empty;
@@ -116,8 +117,15 @@ namespace LMStud{
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern void FreeAllModelSlots();
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-		[return: MarshalAs(UnmanagedType.I1)]
-		internal static extern bool IsStandaloneMtpHead([MarshalAs(UnmanagedType.LPUTF8Str)] string filename);
+		internal static extern IntPtr InspectGguf([MarshalAs(UnmanagedType.LPUTF8Str)] string path, out int contextLength, out int offloadLayers);
+		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+		internal static extern IntPtr GetFirstGgufShard([MarshalAs(UnmanagedType.LPUTF8Str)] string path);
+		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+		internal static extern IntPtr GetMissingGgufShard([MarshalAs(UnmanagedType.LPUTF8Str)] string path);
+		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+		internal static extern IntPtr GetGgufShardPaths([MarshalAs(UnmanagedType.LPUTF8Str)] string path, int maxShards);
+		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+		internal static extern IntPtr FindGgufVisionProjector([MarshalAs(UnmanagedType.LPUTF8Str)] string modelPath);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern StudError LoadModel([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName,
 													[MarshalAs(UnmanagedType.LPUTF8Str)] string filename,
@@ -346,9 +354,12 @@ namespace LMStud{
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
 		internal static extern IntPtr PerformHttpGet([MarshalAs(UnmanagedType.LPUTF8Str)] string url);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
-		internal static extern int DownloadFile([MarshalAs(UnmanagedType.LPUTF8Str)] string url, [MarshalAs(UnmanagedType.LPUTF8Str)] string targetPath);
+		internal static extern IntPtr BuildHuggingFaceDownloadUrl([MarshalAs(UnmanagedType.LPUTF8Str)] string baseUrl,
+			[MarshalAs(UnmanagedType.LPUTF8Str)] string repo, [MarshalAs(UnmanagedType.LPUTF8Str)] string revision, [MarshalAs(UnmanagedType.LPUTF8Str)] string file);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
-		internal static extern int DownloadFileWithProgress([MarshalAs(UnmanagedType.LPUTF8Str)] string url, [MarshalAs(UnmanagedType.LPUTF8Str)] string targetPath, ProgressCallback progressCallback);
+		internal static extern HugDownloadResult DownloadHuggingFaceModel([MarshalAs(UnmanagedType.LPUTF8Str)] string modelsDirectory,
+			[MarshalAs(UnmanagedType.LPUTF8Str)] string baseUrl, [MarshalAs(UnmanagedType.LPUTF8Str)] string repo, [MarshalAs(UnmanagedType.LPUTF8Str)] string revision,
+			[MarshalAs(UnmanagedType.LPUTF8Str)] string file, HugDownloadProgress progress, out IntPtr detail, out int transferError);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
 		internal static extern void FreeMemory(IntPtr ptr);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]

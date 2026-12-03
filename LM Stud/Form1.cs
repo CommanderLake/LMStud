@@ -75,7 +75,7 @@ namespace LMStud{
 			ThreadPool.QueueUserWorkItem(o => {
 				try{
 					PopulateLock.Wait(-1);
-					var modelPath = GGUFSplit.FirstPath(Common.ModelsDir + Settings.Default.LastModel);
+					var modelPath = Gguf.FirstShard(Common.ModelsDir + Settings.Default.LastModel);
 					try{
 						Invoke(new MethodInvoker(() => {
 							if(IsDisposed) return;

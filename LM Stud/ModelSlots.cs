@@ -83,7 +83,7 @@ namespace LMStud{
 		}
 		internal string ResolveLocalPath(){
 			if(string.IsNullOrWhiteSpace(LocalPath)) return "";
-			return GGUFSplit.FirstPath(Path.IsPathRooted(LocalPath) ? LocalPath : Path.Combine(Common.ModelsDir ?? "", LocalPath));
+			return Gguf.FirstShard(Path.IsPathRooted(LocalPath) ? LocalPath : Path.Combine(Common.ModelsDir ?? "", LocalPath));
 		}
 	}
 	internal sealed class ModelSlotLockLease : IDisposable{
@@ -362,7 +362,7 @@ namespace LMStud{
 			if(slot.Source == ModelSlotSource.Api) return CanServeApiSlot(slot) ? Resources.Ready : Resources.Incomplete;
 			var path = slot.ResolveLocalPath();
 			if(string.IsNullOrWhiteSpace(path)) return Resources.Empty;
-			if(GGUFSplit.FindMissingPart(path) != null) return Resources.Missing;
+			if(Gguf.MissingShard(path) != null) return Resources.Missing;
 			if(CanServeLocalSlot(slot)) return Resources.Loaded;
 			return Resources.Cold;
 		}

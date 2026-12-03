@@ -411,7 +411,7 @@ namespace LMStud{
 				return true;
 			}
 			var path = slot.ResolveLocalPath();
-			var missingPart = GGUFSplit.FindMissingPart(path);
+			var missingPart = Gguf.MissingShard(path);
 			if(missingPart != null){
 				ShowError(Resources.Load_Slot, Resources.Model_File_Not_Found + missingPart, false);
 				return true;

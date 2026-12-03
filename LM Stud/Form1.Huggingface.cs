@@ -32,15 +32,11 @@ namespace LMStud{
 		private void CopyURLToolStripMenuItem_Click(object sender, EventArgs e){
 			if(!CanCopyUrl()) return;
 			var fileName = listViewHugFiles.SelectedItems[0].SubItems[0].Text;
-			try{ Clipboard.SetText(BuildHugDownloadUrl(_uploader, _modelName, fileName)); } catch(ExternalException){}
+			var url = NativeMethods.ReadUtf8AndFreeOptional(NativeMethods.BuildHuggingFaceDownloadUrl(_huggingFaceUrl, $"{_uploader}/{_modelName}", null, fileName));
+			if(url != null)
+				try{ Clipboard.SetText(url); } catch(ExternalException){}
 		}
 		private bool CanCopyUrl(){return listViewHugFiles.SelectedItems.Count > 0 && !string.IsNullOrEmpty(_uploader) && !string.IsNullOrEmpty(_modelName);}
-		private string BuildHugDownloadUrl(string uploader, string modelName, string fileName, string revision = null){
-			var pathParts = fileName.Replace('\\', '/').Split('/');
-			for(var i = 0; i < pathParts.Length; i++) pathParts[i] = Uri.EscapeDataString(pathParts[i]);
-			var branch = Uri.EscapeDataString(string.IsNullOrEmpty(revision) ? "main" : revision);
-			return $"{_huggingFaceUrl}/{Uri.EscapeDataString(uploader)}/{Uri.EscapeDataString(modelName)}/resolve/{branch}/{string.Join("/", pathParts)}";
-		}
 		private void TextSearchTerm_KeyDown(object sender, KeyEventArgs e){
 			if(e.KeyCode != Keys.Enter) return;
 			HugSearch(textSearchTerm.Text);
@@ -56,7 +52,8 @@ namespace LMStud{
 				MessageBox.Show(Resources.Please_select_an_item_from_both_lists_, Resources.LM_Stud, MessageBoxButtons.OK, MessageBoxIcon.Warning);
 				return;
 			}
-			HugDownloadFiles(_uploader, _modelName, _hugRevision, (string[])listViewHugFiles.SelectedItems[0].Tag);
+			var file = listViewHugFiles.SelectedItems[0];
+			HugDownloadModel($"{_uploader}/{_modelName}", _hugRevision, file.Text, (int)file.Tag);
 		}
 		private void HugSearch(string term){
 			if(string.IsNullOrWhiteSpace(term)) return;
@@ -156,35 +153,48 @@ namespace LMStud{
 				sizes[name] = file.GetLong("size");
 			}
 			foreach(var file in sizes.Keys){
-				var split = GGUFSplit.Parse(file);
-				if(split != null && (split.Number != 1 || !split.Paths().All(sizes.ContainsKey))) continue;
-				var parts = split?.Paths().ToArray() ?? new[]{ file };
+				var parts = Gguf.ShardPaths(file, sizes.Count);
+				if(parts == null || !parts.All(sizes.ContainsKey)) continue;
 				var partSizes = parts.Select(part => sizes[part]).ToArray();
 				var size = partSizes.All(part => part.HasValue) ? $"{partSizes.Sum(part => part.Value/1048576.0):F2} MB" : "";
-				yield return new ListViewItem(new[]{ file, size }){ Tag = parts };
+				yield return new ListViewItem(new[]{ file, size }){ Tag = parts.Length };
 			}
 		}
-		private void HugDownloadFiles(string uploader, string modelName, string revision, string[] files){
-			var targetDir = Path.Combine(Common.ModelsDir, uploader, modelName);
+		private void HugDownloadModel(string repo, string revision, string file, int partCount){
+			var modelsDirectory = Common.ModelsDir;
 			_cancelDownload = false;
 			_downloading = true;
 			butDownload.Text = Resources.Cancel;
 			progressBar1.Value = 0;
 			progressBar1.Maximum = 1000;
 			var lastProgress = -1;
-			bool ReportProgress(double fraction){
-				if(_cancelDownload || IsDisposed || Disposing) return false;
+			int ReportProgress(double fraction){
+				if(_cancelDownload || IsDisposed || Disposing) return 1;
 				var progress = (int)(fraction*1000);
 				if(progress != lastProgress){
-					try{ Invoke(new MethodInvoker(() => {progressBar1.Value = progress;})); } catch(ObjectDisposedException){ return false; } catch(InvalidOperationException){ return false; }
+					try{ Invoke(new MethodInvoker(() => {progressBar1.Value = progress;})); } catch(ObjectDisposedException){ return 1; } catch(InvalidOperationException){ return 1; }
 					lastProgress = progress;
 				}
-				return !_cancelDownload;
+				return _cancelDownload ? 1 : 0;
 			}
 			ThreadPool.QueueUserWorkItem(_ => {
 				string targetPath = null;
 				string error = null;
-				try{ targetPath = HuggingFaceDownload.Download(targetDir, files, file => BuildHugDownloadUrl(uploader, modelName, file, revision), ReportProgress); } catch(Exception ex){
+				bool cancelled = false;
+				try{
+					var result = NativeMethods.DownloadHuggingFaceModel(modelsDirectory, _huggingFaceUrl, repo, revision, file, ReportProgress, out var text, out var transferError);
+					var detail = NativeMethods.ReadUtf8AndFreeOptional(text);
+					switch(result){
+						case NativeMethods.HugDownloadResult.Success: targetPath = detail; break;
+						case NativeMethods.HugDownloadResult.Cancelled: cancelled = true; break;
+						case NativeMethods.HugDownloadResult.InvalidPath: error = string.Format(Resources.Download_Invalid_Path, detail); break;
+						case NativeMethods.HugDownloadResult.InvalidGguf: error = string.Format(Resources.Download_Invalid_GGUF, detail); break;
+						case NativeMethods.HugDownloadResult.TransferFailed:
+							error = detail + "\r\n" + string.Format(Resources.Download_failed_with_error_code___0_, transferError);
+							break;
+						default: error = detail; break;
+					}
+				} catch(Exception ex){
 					error = ex.Message;
 				}
 				try{
@@ -194,11 +204,11 @@ namespace LMStud{
 						butDownload.Enabled = true;
 						_downloading = false;
 						if(targetPath != null){
-							var message = files.Length == 1 ? string.Format(Resources.Downloaded__0__to___1_, files[0], targetPath)
-								: string.Format(Resources.Downloaded_GGUF_Parts, files.Length, Path.GetDirectoryName(targetPath));
+							var message = partCount == 1 ? string.Format(Resources.Downloaded__0__to___1_, file, targetPath)
+								: string.Format(Resources.Downloaded_GGUF_Parts, partCount, Path.GetDirectoryName(targetPath));
 							_showDownloadNotification(message, MessageBoxIcon.Information);
 							PopulateModels();
-						} else if(!_cancelDownload){ _showDownloadNotification(string.Format(Resources.Download_failed___0_, error), MessageBoxIcon.Error); }
+						} else if(!cancelled){ _showDownloadNotification(string.Format(Resources.Download_failed___0_, error), MessageBoxIcon.Error); }
 					}));
 				} catch(ObjectDisposedException){} catch(InvalidOperationException){}
 			});

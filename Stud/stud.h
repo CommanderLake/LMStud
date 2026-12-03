@@ -32,6 +32,12 @@ extern "C" {
 	EXPORT void FreeModelSlot(const char* slotName);
 	EXPORT void FreeAllModelSlots();
 	EXPORT bool IsStandaloneMtpHead(const char* filename);
+	EXPORT char* InspectGguf(const char* path, int* contextLength, int* offloadLayers);
+	EXPORT char* GetFirstGgufShard(const char* path);
+	EXPORT char* GetMissingGgufShard(const char* path);
+	EXPORT char* GetGgufShardPaths(const char* path, int maxShards);
+	EXPORT bool HasGgufHeader(const char* path);
+	EXPORT char* FindGgufVisionProjector(const char* modelPath);
 	EXPORT StudError LoadModel(const char* slotName, const char* filename, const char* jinjaTemplate, int nGPULayers, bool mMap, bool mLock, ggml_numa_strategy numaStrategy);
 	EXPORT StudError LoadVisionProjector(const char* slotName, const char* filename, bool useGPU, int nThreads, unsigned int flashAttn);
 	EXPORT bool HasVisionProjector(const char* slotName);

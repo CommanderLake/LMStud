@@ -15,14 +15,14 @@ namespace LMStud{
 		internal volatile SemaphoreSlim PopulateLock = new SemaphoreSlim(1, 1);
 		private bool ModelActionsBusy => _modelOperations > 0 || Volatile.Read(ref _retokenizeCount) > 0;
 		private void CheckLoadAuto_CheckedChanged(object sender, EventArgs e){
-			if(checkLoadAuto.Checked && GGUFSplit.FindMissingPart(Common.ModelsDir + Settings.Default.LastModel) == null) Settings.Default.LoadAuto = true;
+			if(checkLoadAuto.Checked && Gguf.MissingShard(Common.ModelsDir + Settings.Default.LastModel) == null) Settings.Default.LoadAuto = true;
 			else Settings.Default.LoadAuto = false;
 			Settings.Default.Save();
 		}
 		private void ListViewModels_ItemSelectionChanged(object sender, ListViewItemSelectionChangedEventArgs e){
 			if(listViewModels.SelectedItems.Count == 1){
 				var model = listViewModels.SelectedItems[0];
-				PopulateMeta((List<GGUFMetadataManager.GGUFMetadataEntry>)model.Tag);
+				PopulateMeta((Gguf)model.Tag);
 				PopulateModelSettings(model);
 				UpdateModelSelectionControls();
 			} else{
@@ -63,27 +63,7 @@ namespace LMStud{
 				return;
 			}
 			var selected = listViewModels.SelectedItems[0];
-			var modelPath = selected.SubItems[1].Text;
-			var meta = selected.Tag as List<GGUFMetadataManager.GGUFMetadataEntry>;
-			if(meta == null){
-				if(!File.Exists(modelPath)){
-					ShowError(action, Resources.Model_File_Not_Found + modelPath, false);
-					return;
-				}
-				meta = GGUFMetadataManager.LoadGGUFMetadata(modelPath);
-			}
-			string template = null;
-			foreach(var entry in meta){
-				if(!string.Equals(entry.Key, "tokenizer.chat_template", StringComparison.Ordinal)) continue;
-				template = entry.Val.Value as string;
-				break;
-			}
-			if(string.IsNullOrWhiteSpace(template))
-				foreach(var entry in meta){
-					if(entry.Key == null || !entry.Key.EndsWith(".chat_template", StringComparison.Ordinal)) continue;
-					template = entry.Val.Value as string;
-					if(!string.IsNullOrWhiteSpace(template)) break;
-				}
+			var template = ((Gguf)selected.Tag).ChatTemplate;
 			if(string.IsNullOrWhiteSpace(template)){
 				MessageBox.Show(this, Resources.No_Jinja_chat_template_was_found_in_the_selected_model_, Resources.LM_Stud, MessageBoxButtons.OK, MessageBoxIcon.Information);
 				return;
@@ -106,11 +86,11 @@ namespace LMStud{
 			var modelsDirectory = Common.ModelsDir;
 			ThreadPool.QueueUserWorkItem(_ => {
 				try{
-					var files = Directory.EnumerateFiles(modelsDirectory, "*.gguf", SearchOption.AllDirectories).Where(file => !IsVisionProjectorFile(file) && GGUFSplit.IsCompleteModel(file));
+					var files = Directory.EnumerateFiles(modelsDirectory, "*.gguf", SearchOption.AllDirectories);
 					var items = new List<ListViewItem>();
 					foreach(var file in files){
-						var meta = GGUFMetadataManager.LoadGGUFMetadataPreview(file, out var checkMtpHead);
-						if(GGUFMetadataManager.IsExternalDraftModel(meta) || checkMtpHead && NativeMethods.IsStandaloneMtpHead(file)) continue;
+						var meta = Gguf.Inspect(file);
+						if(meta == null) continue;
 						var name = Path.GetFileNameWithoutExtension(file);
 						var lvi = new ListViewItem(name){ Name = name };
 						lvi.SubItems.Add(file);
@@ -288,8 +268,8 @@ namespace LMStud{
 		private static bool SameModelPath(string a, string b){
 			if(string.IsNullOrWhiteSpace(a) || string.IsNullOrWhiteSpace(b)) return false;
 			try{
-				a = GGUFSplit.FirstPath(Path.GetFullPath(Path.IsPathRooted(a) ? a : Path.Combine(Common.ModelsDir ?? "", a)).TrimEnd('\\', '/'));
-				b = GGUFSplit.FirstPath(Path.GetFullPath(Path.IsPathRooted(b) ? b : Path.Combine(Common.ModelsDir ?? "", b)).TrimEnd('\\', '/'));
+				a = Gguf.FirstShard(Path.GetFullPath(Path.IsPathRooted(a) ? a : Path.Combine(Common.ModelsDir ?? "", a)).TrimEnd('\\', '/'));
+				b = Gguf.FirstShard(Path.GetFullPath(Path.IsPathRooted(b) ? b : Path.Combine(Common.ModelsDir ?? "", b)).TrimEnd('\\', '/'));
 			} catch{}
 			return string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 		}
@@ -321,15 +301,6 @@ namespace LMStud{
 			var result = NativeMethods.LoadModel(slotName, filename, jinjaTemplate, nGPULayers, mMap, mLock, numaStrategy);
 			if(result != NativeMethods.StudError.Success) ShowError(Resources.Error_loading_model, result);
 			return result;
-		}
-		private static bool IsVisionProjectorFile(string path){
-			return !string.IsNullOrWhiteSpace(path) && Path.GetFileNameWithoutExtension(path).IndexOf("mmproj", StringComparison.OrdinalIgnoreCase) >= 0;
-		}
-		private static string FindVisionProjector(string modelPath){
-			var directory = Path.GetDirectoryName(modelPath);
-			if(string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory)) return null;
-			var candidates = Directory.GetFiles(directory, "*.gguf", SearchOption.TopDirectoryOnly).Where(IsVisionProjectorFile).OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToList();
-			return candidates.Count == 1 ? candidates[0] : null;
 		}
 		private void ClearFailedLocalSlot(string slotName){
 			Common.LoadedLocalSlots.Remove(slotName);
@@ -384,7 +355,7 @@ namespace LMStud{
 		internal void LoadModel(ListViewItem modelLvi, bool autoLoad){LoadModel(ModelSlotManager.MainSlotName, modelLvi, autoLoad);}
 		private void LoadModel(string slotName, ListViewItem modelLvi, bool autoLoad){
 			var modelPath = modelLvi.SubItems[1].Text;
-			var missingPart = GGUFSplit.FindMissingPart(modelPath);
+			var missingPart = Gguf.MissingShard(modelPath);
 			if(missingPart != null){
 				ShowError(Resources.Load_Model, Resources.Model_File_Not_Found + missingPart, false);
 				checkLoadAuto.Checked = false;
@@ -392,7 +363,6 @@ namespace LMStud{
 			}
 			BeginModelOperation();
 			var fileName = Path.GetFileName(modelPath);
-			var meta = (List<GGUFMetadataManager.GGUFMetadataEntry>)modelLvi.Tag;
 			var activeChatSlot = ModelSlotManager.GetActiveChatSlot();
 			var loadingActiveChatSlot = activeChatSlot != null && string.Equals(activeChatSlot.Name, slotName, StringComparison.OrdinalIgnoreCase);
 			var activeChatSlotLoaded = activeChatSlot?.Source == ModelSlotSource.Local && ModelSlotManager.CanServeLocalSlot(activeChatSlot);
@@ -431,7 +401,7 @@ namespace LMStud{
 						if(!NativeMethods.IsModelSlotLoaded(slotName)) ClearFailedLocalSlot(slotName);
 						return;
 					}
-					var visionProjector = FindVisionProjector(modelPath);
+					var visionProjector = Gguf.FindVisionProjector(modelPath);
 					if(!string.IsNullOrWhiteSpace(visionProjector)){
 						result = NativeMethods.LoadVisionProjector(slotName, visionProjector, gpuLayers != 0, Common.NThreads, (uint)flashAttn);
 						if(result != NativeMethods.StudError.Success){
@@ -542,25 +512,11 @@ namespace LMStud{
 			butLoadMain.Enabled = available && listViewModels.SelectedItems.Count == 1;
 			butUnloadMain.Enabled = available && Common.LoadedLocalSlots.ContainsKey(ModelSlotManager.MainSlotName) && NativeMethods.IsModelSlotLoaded(ModelSlotManager.MainSlotName);
 		}
-		private static string ConvertValueToString(GGUFMetadataManager.GGUFMetaValue metaVal){
-			switch(metaVal.Type){
-				case GGUFMetadataManager.GGUFType.ARRAY:
-					if(!(metaVal.Value is List<object> list)) return "[]";
-					const int limit = GGUFMetadataManager.ArrayPreviewLimit;
-					var truncated = list.Count > limit ? list.GetRange(0, limit) : list;
-					var joined = string.Join(", ", truncated);
-					var total = Math.Max(metaVal.ArrayCount, (ulong)list.Count);
-					return total > limit ? $"[ {joined}, ... (total {total} items) ]" : $"[ {joined} ]";
-				default: return metaVal.Value?.ToString() ?? "";
-			}
-		}
-		private void PopulateMeta(List<GGUFMetadataManager.GGUFMetadataEntry> meta){
+		private void PopulateMeta(Gguf meta){
 			listViewMeta.Items.Clear();
-			foreach(var entry in meta){
-				var key = entry.Key ?? "";
-				var valueStr = ConvertValueToString(entry.Val);
-				var lvi = new ListViewItem(key);
-				lvi.SubItems.Add(valueStr);
+			foreach(var entry in meta.Metadata){
+				var lvi = new ListViewItem(entry.Name);
+				lvi.SubItems.Add(entry.Value.AsString());
 				listViewMeta.Items.Add(lvi);
 			}
 		}

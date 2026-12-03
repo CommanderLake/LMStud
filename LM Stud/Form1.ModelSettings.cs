@@ -94,12 +94,10 @@ namespace LMStud{
 			return slots;
 		}
 		private static int GetModelContextMax(ListViewItem modelLvi){
-			var meta = modelLvi?.Tag as List<GGUFMetadataManager.GGUFMetadataEntry>;
-			return meta == null ? 0 : GGUFMetadataManager.GetGGUFCtxMax(meta);
+			return (modelLvi?.Tag as Gguf)?.ContextLength ?? 0;
 		}
 		private static int GetModelOffloadLayerCount(ListViewItem modelLvi){
-			var meta = modelLvi?.Tag as List<GGUFMetadataManager.GGUFMetadataEntry>;
-			return meta == null ? 0 : GGUFMetadataManager.GetGGUFOffloadLayerCount(meta);
+			return (modelLvi?.Tag as Gguf)?.OffloadLayers ?? 0;
 		}
 		private static int ClampContextSize(ListViewItem modelLvi, int requestedCtxSize){
 			var modelCtxMax = GetModelContextMax(modelLvi);
