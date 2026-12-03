@@ -386,9 +386,6 @@ namespace LMStud{
 			var slot = ModelSlotManager.GetActiveChatSlot();
 			if(slot == null) return;
 			Common.ActiveModelSlotName = slot.Name;
-			if(slot.Source == ModelSlotSource.Local){
-				Common.LoadedModel = GetLoadedModelForSlot(slot);
-			}
 			if(registerTools) Tools.RegisterTools(slot.Name);
 			else Tools.InvalidateToolsJsonCache();
 			RunOnUiThread(SetModelStatus);

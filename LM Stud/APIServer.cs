@@ -170,6 +170,8 @@ namespace LMStud{
 				if(session.Retired) throw new ApiError(409, "session_reset", "The API session has expired or been reset.");
 				using(var lease = EnterSlot(slot.Name, stopping)){
 					if(lease == null) throw new ApiError(409, "generation_busy", "The model slot is busy.");
+					if(!remote && !ModelSlotManager.CanServeLocalSlot(slot))
+						throw new ApiError(409, "slot_not_ready", "The requested model slot changed while the request was waiting.", "model");
 					var prior = parent ?? (explicitSession == null ? null : session.Latest);
 					if(prior?.Backend != backend) prior = null;
 					// Legacy requests may send either one new message or a complete messages array.
@@ -183,10 +185,9 @@ namespace LMStud{
 					var tools = request.Tools.Exists ? request.Tools.ToJson() : explicitSession != null && parent == null ? prior?.ToolsJson : null;
 					if(!remote) ValidateLocalOptions(request, tools);
 					var instructions = request.Instructions ?? (remote ? slot.GetInstructionsOrDefault() : Program.MainForm?.GetDefaultSystemPromptForSlot(slot.Name) ?? Common.SystemPrompt);
-					var newChatState = IntPtr.Zero;
+					LocalApiSnapshot newSnapshot = null;
 					try{
 						APIClient.ChatCompletionResult result;
-						byte[] newState = null;
 						var stream = request.Stream ? (Action<string>)reply.TextDelta : null;
 						if(remote){
 							var client = new APIClient(slot.ApiBaseUrl,
@@ -224,32 +225,18 @@ namespace LMStud{
 							foreach(var message in messages.Take(messages.Count - 1)) replay.Add(message);
 							var reuse = append && ReferenceEquals(prior, session.Latest) && request.Input.Count == 1 && prior.Instructions == instructions;
 							var prompt = messages[messages.Count - 1];
-							if(!Generation.GenerateForApiServer(slot.Name,
-																prompt,
-																replay.Count == 0 ? null : replay.ToJson(),
-																request.ToolChoice?.AsString() == "none" ? null : tools,
-																out result,
-																out newState,
-																out newChatState,
-																out _,
-																request.MaxTokens,
-																instructions,
-																stream,
-																reuse ? session.State : null,
-																reuse ? session.NativeChatState : IntPtr.Zero,
-																store,
-																request.Temperature,
-																request.TopP,
-																stopping))
-								throw new ApiError(500, "generation_failed", NativeMethods.GetLastError() ?? "The local model could not generate a response.");
+							if(!Generation.GenerateLocalApi(slot.Name, prompt, replay.Count == 0 ? null : replay.ToJson(),
+								request.ToolChoice?.AsString() == "none" ? null : tools, out result, out newSnapshot, out _, out var error,
+								request.MaxTokens, instructions, stream, reuse ? session.Snapshot : null, store, request.Temperature, request.TopP, stopping))
+								throw new ApiError(500, "generation_failed", error ?? "The local model could not generate a response.");
 						}
 						stopping.ThrowIfCancellationRequested();
 						var payload = reply.BuildResult(result);
 						if(store){
 							APIClient.AppendOutputItems(history, result);
 							var turn = new SessionManager.Turn(session, reply.Id, model, backend, instructions, tools, history.ToArray(), payload);
-							if(!Sessions.Save(session, turn, newState, newChatState, !chat)) throw new ApiError(409, "session_reset", "The session was reset before the reply could be saved.");
-							newChatState = IntPtr.Zero;
+							if(!Sessions.Save(session, turn, newSnapshot, !chat)) throw new ApiError(409, "session_reset", "The session was reset before the reply could be saved.");
+							newSnapshot = null;
 						}
 						reply.Finish(result, payload);
 					} catch(ApiError ex) when(reply.Started){ reply.Fail(ex.Code, ex.Message); } catch(APIClient.RequestException ex){
@@ -257,7 +244,7 @@ namespace LMStud{
 					} catch(WebException ex) when(remote && ex.Status == WebExceptionStatus.Timeout){ reply.Fail(504, "upstream_timeout", ex.Message); } catch(Exception ex) when
 						(remote && !(ex is OperationCanceledException) && !(ex is HttpListenerException) && !(ex is ApiError)){ reply.Fail(502, "upstream_error", ex.Message); } catch(Exception ex)
 						when(reply.Started && !(ex is OperationCanceledException) && !(ex is HttpListenerException)){ reply.Fail("generation_failed", ex.Message); } finally{
-						if(newChatState != IntPtr.Zero) NativeMethods.FreeChatState(newChatState);
+						newSnapshot?.Dispose();
 					}
 				}
 			}

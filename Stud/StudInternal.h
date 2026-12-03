@@ -26,6 +26,7 @@ namespace Stud::Internal{
 	std::string NormalizeSlotName(const char* slotName);
 	StudModel* FindModel(const std::string& slotName);
 	void FreeSpeculativeContext(StudSession& session);
+	size_t RestoreBackendState(StudSession& session, const uint8_t* bytes, size_t size);
 	StudError CreateSampler(const llama_vocab* vocab, const SamplingOptions& options, const std::vector<llama_token>& cachedTokens, llama_sampler*& sampler);
 	void ClearSessionMemoryAndSpeculativeState(StudModel* model);
 	bool RemoveSessionMemoryAfter(const StudSession& session, llama_pos position);
@@ -40,5 +41,6 @@ namespace Stud::Internal{
 	StudError BuildChatTemplateParams(const char* slotName, common_chat_params& chatData, const std::vector<common_chat_msg>& messages, bool addGenerationPrompt, bool includeTools);
 	StudError LoadChatSyntax(StudSession& session, common_chat_params& chatData);
 	bool RestoreCachedTokenPrefix(StudModel* model, size_t prefix);
+	StudError RetokenizeChat(const char* slotName, bool rebuildMemory);
 	StudError DecodeSinglePromptMessage(const char* slotName, const PromptMessage& input, bool addAssistantPrompt, bool appendToChat = true);
 }

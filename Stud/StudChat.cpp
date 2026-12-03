@@ -12,6 +12,7 @@
 #include <mtmd-helper.h>
 #include <new>
 using PromptMessage = Stud::PromptMessage;
+using Stud::Internal::RetokenizeChat;
 static void ConstrainInklingToolGrammar(const llama_vocab* vocab, const common_chat_templates_inputs& inputs, common_chat_params& chatData){
 	constexpr auto marker = "<|content_invoke_tool_json|>";
 	const auto& tokens = chatData.preserved_tokens;
@@ -229,7 +230,7 @@ static StudError DecodePromptTokenSuffix(const char* slotName, const std::vector
 	}
 	if(promptTokens.size() > lane.cachedTokens.size()) lane.cachedTokens.reserve(promptTokens.size());
 	size_t position = prefix;
-	while(position < promptTokens.size() && !session.stop.load()){
+	while(position < promptTokens.size() && !session.StopRequested()){
 		const int evaluationCount = std::min<int>(session.batchSize, static_cast<int>(promptTokens.size() - position));
 		const int contextSize = llama_n_ctx(session.ctx);
 		const int usedContext = static_cast<int>(lane.cachedTokens.size());
@@ -254,6 +255,7 @@ static StudError DecodePromptTokenSuffix(const char* slotName, const std::vector
 		lane.cachedTokens.insert(lane.cachedTokens.end(), promptTokens.begin() + position, promptTokens.begin() + position + evaluationCount);
 		position += evaluationCount;
 	}
+	if(session.localApi && session.StopRequested()) return StudError::Cancelled;
 	return StudError::Success;
 }
 static common_chat_msg MirrorDialecticMessage(common_chat_msg message){
@@ -283,7 +285,7 @@ static void RestoreSamplerFromCachedTokens(const Stud::StudSession& session){
 	llama_sampler_reset(session.lane.sampler);
 	for(const llama_token token : session.lane.cachedTokens) if(token != LLAMA_TOKEN_NULL) llama_sampler_accept(session.lane.sampler, token);
 }
-static StudError ReplaceChatMessages(const char* slotName, std::vector<common_chat_msg>&& messages, std::vector<Stud::MessageMedia>&& media = {}){
+static StudError ReplaceChatMessages(const char* slotName, std::vector<common_chat_msg>&& messages, std::vector<Stud::MessageMedia>&& media){
 	for(auto& message : messages) Stud::Internal::EnsureToolCallIds(message);
 	const auto& session = GetModel(slotName)->session;
 	auto& lane = Stud::Internal::ActiveLane(slotName);
@@ -300,6 +302,7 @@ static StudError ReplaceChatMessages(const char* slotName, std::vector<common_ch
 	auto updatedMedia = lane.messageMedia;
 	auto result = RetokenizeChat(slotName, false);
 	if(result == StudError::Success) return result;
+	if(result == StudError::Cancelled && session.localApi) return result;
 	lane.messages = std::move(updatedMessages);
 	lane.messageMedia = std::move(updatedMedia);
 	result = RetokenizeChat(slotName, true);
@@ -440,7 +443,7 @@ namespace Stud::Internal{
 		return decodeError;
 	}
 }
-StudError RetokenizeChat(const char* slotName, bool rebuildMemory){
+StudError Stud::Internal::RetokenizeChat(const char* slotName, bool rebuildMemory){
 	const auto model = GetModel(slotName);
 	auto& lane = Stud::Internal::ActiveLane(slotName);
 	lane.endsWithEOG = false;
@@ -679,30 +682,6 @@ StudError AddMessage(const char* slotName, const Stud::MessageRole role, const c
 	lane.messageMedia.emplace_back();
 	return RetokenizeChat(slotName, false);
 }
-StudError AddMessageJson(const char* slotName, const Stud::MessageRole role, const char* think, const char* contentJson){
-	PromptMessage input;
-	const auto parseError = Stud::Internal::ParseContentJson(role, think, contentJson, input);
-	if(parseError != StudError::Success) return parseError;
-	auto& lane = Stud::Internal::ActiveLane(slotName);
-	lane.messages.push_back(std::move(input.message));
-	lane.messageMedia.push_back(std::move(input.media));
-	return RetokenizeChat(slotName, false);
-}
-StudError SyncChatMessages(const char* slotName, const int* roles, const char** thinks, const char** messages, const int count){
-	std::vector<common_chat_msg> chatMessages;
-	if(count > 0){
-		chatMessages.reserve(static_cast<size_t>(count));
-		for(int i = 0; i < count; ++i){
-			const auto role = static_cast<Stud::MessageRole>(roles ? roles[i] : 0);
-			common_chat_msg message;
-			message.role = Stud::Internal::RoleString(role);
-			message.content = messages && messages[i] ? std::string(messages[i]) : std::string();
-			if(role == Stud::MessageRole::Assistant) message.reasoning_content = thinks && thinks[i] ? std::string(thinks[i]) : std::string();
-			chatMessages.push_back(std::move(message));
-		}
-	}
-	return ReplaceChatMessages(slotName, std::move(chatMessages));
-}
 StudError SyncChatMessagesJson(const char* slotName, const char* messagesJson){
 	std::vector<common_chat_msg> messages;
 	std::vector<Stud::MessageMedia> media;
@@ -743,16 +722,6 @@ char* GetChatMessagesJson(const char* slotName){
 		error = ex.what();
 		return nullptr;
 	}
-}
-char* GetContextAsText(const char* slotName){
-	const auto& session = GetModel(slotName)->session;
-	if(!session.ctx) return nullptr;
-	std::string text;
-	text.reserve(session.lane.cachedTokens.size() * 4);
-	for(const llama_token token : session.lane.cachedTokens) if(token != LLAMA_TOKEN_NULL) text += common_token_to_piece(session.ctx, token, true);
-	auto* output = static_cast<char*>(std::malloc(text.size() + 1));
-	if(output) std::memcpy(output, text.c_str(), text.size() + 1);
-	return output;
 }
 extern "C" EXPORT void* CaptureChatState(const char* slotName){
 	const auto& session = GetModel(slotName)->session;

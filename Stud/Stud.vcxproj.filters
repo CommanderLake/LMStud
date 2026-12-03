@@ -71,9 +71,6 @@
     <ClCompile Include="StudGguf.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="MarkdownRTFConverter.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="speech.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

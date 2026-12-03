@@ -1,7 +1,6 @@
 #define CURL_STATICLIB
 #include "hug.h"
 #include "StudGguf.h"
-#include "stud.h"
 #include <curl\curl.h>
 #include <algorithm>
 #include <climits>
@@ -164,21 +163,6 @@ static int TransferFile(const char* url, const wchar_t* path, TransferProgress p
 	if(result == CURLE_OK && progress && progress(total > 0 ? total : 0, received)) result = CURLE_ABORTED_BY_CALLBACK;
 	return result;
 }
-static int DownloadCore(const char* url, const char* targetPath, NativeProgressCallback progress){
-	if(!url || !targetPath) return -1;
-	const auto destination = Utf8ToWide(targetPath);
-	const auto separator = destination.find_last_of(L"\\/");
-	const auto directory = separator == std::wstring::npos ? L"." : destination.substr(0, separator + 1);
-	wchar_t temporaryPath[MAX_PATH];
-	if(destination.empty() || !GetTempFileNameW(directory.c_str(), L"lms", 0, temporaryPath)) return -2;
-	int result;
-	try{ result = TransferFile(url, temporaryPath, progress); } catch(...){ result = CURLE_WRITE_ERROR; }
-	if(result == CURLE_OK && !MoveFileExW(temporaryPath, destination.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) result = CURLE_WRITE_ERROR;
-	if(result != CURLE_OK) DeleteFileW(temporaryPath);
-	return result;
-}
-int DownloadFile(const char* url, const char* targetPath){ return DownloadCore(url, targetPath, nullptr); }
-int DownloadFileWithProgress(const char* url, const char* targetPath, NativeProgressCallback progressCallback){ return DownloadCore(url, targetPath, progressCallback); }
 void CurlGlobalInit(){ curl_global_init(CURL_GLOBAL_ALL); }
 void CurlGlobalCleanup(){ curl_global_cleanup(); }
 
@@ -347,7 +331,7 @@ HugDownloadResult DownloadHuggingFaceModel(const char* modelsDirectory, const ch
 				if(transferError) *transferError = result;
 				return report(HugDownloadResult::TransferFailed, files[i].c_str());
 			}
-			if(CompareStringOrdinal(fileName.extension().c_str(), -1, L".gguf", -1, TRUE) == CSTR_EQUAL && !HasGgufHeader(part.staged.u8string().c_str()))
+			if(CompareStringOrdinal(fileName.extension().c_str(), -1, L".gguf", -1, TRUE) == CSTR_EQUAL && !Stud::HasGgufHeader(part.staged.u8string()))
 				return report(HugDownloadResult::InvalidGguf, files[i].c_str());
 		}
 		std::unique_ptr<char, decltype(&std::free)> installedPath(_strdup(download.parts.front().destination.u8string().c_str()), std::free);

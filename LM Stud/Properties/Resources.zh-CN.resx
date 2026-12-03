@@ -443,9 +443,6 @@
 <data name="Generation" xml:space="preserve">
 	<value>生成</value>
 </data>
-<data name="GetStateData" xml:space="preserve">
-	<value>GetStateData</value>
-</data>
 <data name="History_is_not_configured_" xml:space="preserve">
 	<value>未配置历史记录。</value>
 </data>
@@ -529,9 +526,6 @@
 	<value>SetState
 
 state 为 null</value>
-</data>
-<data name="SetStateData" xml:space="preserve">
-	<value>SetStateData</value>
 </data>
 <data name="Slot_name_is_required_" xml:space="preserve">
 	<value>必须填写槽位名称。</value>

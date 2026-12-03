@@ -24,16 +24,16 @@ namespace LMStud{
 		internal bool DeleteResponse(string id){
 			lock(_sync){ return _responses.Remove(id); }
 		}
-		internal bool Save(Session session, Turn turn, byte[] state, IntPtr chatState, bool response){
+		internal bool Save(Session session, Turn turn, LocalApiSnapshot snapshot, bool response){
 			lock(_sync){
 				if(session.Retired) return false;
-				session.SetNativeState(state, chatState);
-				session.Latest = turn;
-				session.LastUsed = DateTime.UtcNow;
 				if(response){
 					_responses.Add(turn.Id, turn);
 					if(_responses.Count > 256) _responses.Remove(_responses.Values.OrderBy(item => item.Created).First().Id);
 				}
+				session.SetSnapshot(snapshot);
+				session.Latest = turn;
+				session.LastUsed = DateTime.UtcNow;
 				return true;
 			}
 		}
@@ -56,7 +56,7 @@ namespace LMStud{
 		private static void Retire(Session session){
 			session.Retired = true;
 			ThreadPool.QueueUserWorkItem(_ => {
-				lock(session.SyncRoot){ session.SetNativeState(null, IntPtr.Zero); }
+				lock(session.SyncRoot){ session.SetSnapshot(null); }
 			});
 		}
 		internal sealed class Session{
@@ -64,14 +64,13 @@ namespace LMStud{
 			internal readonly object SyncRoot = new object();
 			internal DateTime LastUsed = DateTime.UtcNow;
 			internal Turn Latest;
-			internal IntPtr NativeChatState;
+			internal LocalApiSnapshot Snapshot{get; private set;}
 			internal volatile bool Retired;
-			internal byte[] State;
 			internal Session(string id){Id = id;}
-			internal void SetNativeState(byte[] state, IntPtr chatState){
-				if(NativeChatState != IntPtr.Zero && NativeChatState != chatState) NativeMethods.FreeChatState(NativeChatState);
-				State = state;
-				NativeChatState = chatState;
+			internal void SetSnapshot(LocalApiSnapshot snapshot){
+				if(ReferenceEquals(Snapshot, snapshot)) return;
+				Snapshot?.Dispose();
+				Snapshot = snapshot;
 			}
 		}
 		internal sealed class Turn{

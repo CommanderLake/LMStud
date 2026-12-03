@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -18,8 +17,6 @@ namespace LMStud{
 		private static int _apiServerGenCount;
 		private static readonly object APICancelSync = new object();
 		private static CancellationTokenSource _apiGenCts;
-		private static readonly object ApiTokenCallbacksSync = new object();
-		private static readonly Dictionary<string, ApiTokenStream> ApiTokenStreams = new Dictionary<string, ApiTokenStream>(StringComparer.OrdinalIgnoreCase);
 		private static readonly Stopwatch SwRate = new Stopwatch();
 		private static readonly Stopwatch SwTot = new Stopwatch();
 		private static ChatMessage _cntAssMsg;
@@ -328,122 +325,54 @@ namespace LMStud{
 				_apiGenCts = null;
 			}
 		}
-		private static byte[] GetState(string slotName){
-			var size = NativeMethods.GetStateSize(slotName);
-			if(size <= 0) return null;
-			var data = new byte[size];
-			unsafe{
-				fixed(byte* p = data){ return NativeMethods.GetStateData(slotName, (IntPtr)p, size) == NativeMethods.StudError.Success ? data : null; }
-			}
-		}
-		private static bool TrySetState(string slotName, byte[] state){
-			if(state == null || state.Length == 0) return false;
-			unsafe{
-				fixed(byte* p = state){ return NativeMethods.SetStateData(slotName, (IntPtr)p, state.Length) == NativeMethods.StudError.Success; }
-			}
-		}
-		internal static bool GenerateForApiServer(string slotName,
-												JsonNode prompt,
-												string historyJson,
-												string toolsJson,
-												out APIClient.ChatCompletionResult result,
-												out byte[] newState,
-												out IntPtr newChatState,
-												out int tokenCount,
-												int? maxTokens = null,
-												string instructions = null,
-												Action<string> streamCallback = null,
-												byte[] state = null,
-												IntPtr chatState = default,
-												bool captureState = false,
-												float? temperature = null,
-												float? topP = null,
-												CancellationToken cancellationToken = default){
+		internal static bool GenerateLocalApi(string slotName, JsonNode prompt, string historyJson, string toolsJson,
+			out APIClient.ChatCompletionResult result, out LocalApiSnapshot newSnapshot, out int tokenCount, out string error,
+			int? maxTokens = null, string instructions = null, Action<string> streamCallback = null, LocalApiSnapshot prior = null,
+			bool captureSnapshot = false, float? temperature = null, float? topP = null, CancellationToken cancellationToken = default){
 			result = null;
-			newState = null;
-			newChatState = IntPtr.Zero;
+			newSnapshot = null;
 			tokenCount = 0;
-			if(!prompt.IsObject) return false;
-			if(string.IsNullOrWhiteSpace(slotName) || !NativeMethods.IsModelSlotLoaded(slotName)) return false;
+			error = null;
+			if(!prompt.IsObject || string.IsNullOrWhiteSpace(slotName)) return false;
 			Interlocked.Increment(ref _apiServerGenCount);
-			byte[] originalState = null;
-			var chatSnapshot = IntPtr.Zero;
 			Exception streamError = null;
+			LocalApiSnapshot captured = null;
 			try{
-				originalState = GetState(slotName);
-				chatSnapshot = NativeMethods.CaptureChatState(slotName);
-				if(originalState == null || chatSnapshot == IntPtr.Zero) return false;
-				if(chatState != IntPtr.Zero && TrySetState(slotName, state)){ NativeMethods.RestoreChatState(slotName, chatState); } else{
-					if(NativeMethods.ResetChat(slotName) != NativeMethods.StudError.Success) return false;
-					if(instructions != null && NativeMethods.SetSystemPrompt(slotName, instructions, "") != NativeMethods.StudError.Success) return false;
-					if(!string.IsNullOrWhiteSpace(historyJson) && NativeMethods.SyncChatMessagesJson(slotName, historyJson) != NativeMethods.StudError.Success) return false;
-				}
+				cancellationToken.ThrowIfCancellationRequested();
+				NativeMethods.LocalApiText text = null;
 				if(streamCallback != null)
-					SetApiTokenCallback(slotName,
-										delta => {
-											if(streamError != null) return;
-											try{ streamCallback(delta); } catch(Exception ex){
-												streamError = ex;
-												NativeMethods.StopGeneration(slotName);
-											}
-										});
-				using(cancellationToken.Register(() => NativeMethods.StopGeneration(slotName))){
-					cancellationToken.ThrowIfCancellationRequested();
-					var generated = NativeMethods.GenerateForAPIMessage(slotName,
-																		Json.Array(prompt).ToJson(),
-																		toolsJson,
-																		maxTokens ?? Common.NGen,
-																		streamCallback != null,
-																		temperature ?? -1,
-																		topP ?? -1,
-																		out var responsePtr);
-					try{
-						cancellationToken.ThrowIfCancellationRequested();
-						if(streamError != null) throw streamError;
-						if(generated != NativeMethods.StudError.Success || responsePtr == IntPtr.Zero) return false;
-						result = APIResponseParser.ParseResponseBody(ReadNativeUtf8(responsePtr));
-					} finally{
-						if(responsePtr != IntPtr.Zero) NativeMethods.FreeMemory(responsePtr);
-					}
+					text = (delta, _) => {
+						try{
+							if(cancellationToken.IsCancellationRequested) return 1;
+							streamCallback(delta);
+							return 0;
+						} catch(Exception ex){
+							streamError = ex;
+							return 1;
+						}
+					};
+				NativeMethods.LocalApiCancel cancel = null;
+				if(cancellationToken.CanBeCanceled) cancel = _ => cancellationToken.IsCancellationRequested ? 1 : 0;
+				var generated = NativeMethods.GenerateLocalApi(slotName, Json.Array(prompt).ToJson(), historyJson, instructions, toolsJson,
+					maxTokens ?? Common.NGen, temperature ?? -1, topP ?? -1, prior ?? LocalApiSnapshot.Empty, captureSnapshot, out captured,
+					text, cancel, IntPtr.Zero, out var response, out tokenCount, out var detail);
+				var json = NativeMethods.ReadUtf8AndFreeOptional(response);
+				error = NativeMethods.ReadUtf8AndFreeOptional(detail);
+				cancellationToken.ThrowIfCancellationRequested();
+				if(streamError != null) throw streamError;
+				if(generated != NativeMethods.StudError.Success || json == null) return false;
+				result = APIResponseParser.ParseResponseBody(json);
+				if(captured != null && !captured.IsInvalid){
+					newSnapshot = captured;
+					captured = null;
 				}
-				if(captureState && !result.Incomplete){
-					newState = GetState(slotName);
-					if(newState != null) newChatState = NativeMethods.CaptureChatState(slotName);
-				}
-				tokenCount = NativeMethods.LlamaMemSize(slotName);
 				return true;
 			} finally{
-				if(chatSnapshot != IntPtr.Zero)
-					try{
-						if(TrySetState(slotName, originalState)) NativeMethods.RestoreChatState(slotName, chatSnapshot);
-					} finally{ NativeMethods.FreeChatState(chatSnapshot); }
-				SetApiTokenCallback(slotName, null);
+				captured?.Dispose();
 				Interlocked.Decrement(ref _apiServerGenCount);
 				if(MainForm != null)
 					try{ MainForm.BeginInvoke((MethodInvoker)(() => STT.RetryStart())); } catch(InvalidOperationException){}
 			}
-		}
-		private static void SetApiTokenCallback(string slotName, Action<string> callback){
-			if(string.IsNullOrWhiteSpace(slotName)) return;
-			lock(ApiTokenCallbacksSync){
-				if(callback == null) ApiTokenStreams.Remove(slotName.Trim());
-				else ApiTokenStreams[slotName.Trim()] = new ApiTokenStream(callback);
-			}
-		}
-		private static ApiTokenStream GetApiTokenStream(string slotName){
-			if(string.IsNullOrWhiteSpace(slotName)) return null;
-			lock(ApiTokenCallbacksSync){
-				ApiTokenStreams.TryGetValue(slotName.Trim(), out var stream);
-				return stream;
-			}
-		}
-		private static string ReadNativeUtf8(IntPtr ptr){
-			if(ptr == IntPtr.Zero) return null;
-			var length = 0;
-			while(Marshal.ReadByte(ptr, length) != 0) length++;
-			var buffer = new byte[length];
-			Marshal.Copy(ptr, buffer, 0, length);
-			return Encoding.UTF8.GetString(buffer);
 		}
 		private static int FindSentenceEnd(StringBuilder sb){
 			for(var i = 0; i < sb.Length - 1; i++)
@@ -452,11 +381,6 @@ namespace LMStud{
 			return -1;
 		}
 		private static void TokenCallback(string slotName, string think, string message, int tokenCount, int tokensTotal, double ftTime, int tool){
-			var apiTokenStream = tool == 0 ? GetApiTokenStream(slotName) : null;
-			if(apiTokenStream != null){
-				try{ apiTokenStream.Emit(message); } catch{}
-				return;
-			}
 			var elapsed = SwRate.Elapsed.TotalSeconds;
 			if(elapsed >= 1.0) SwRate.Restart();
 			if(tool > 0){// 1 == tool output, 2 = CMD output stream, 3 = tool call details
@@ -518,21 +442,6 @@ namespace LMStud{
 					} catch(ObjectDisposedException){}
 				}));
 			} catch(ObjectDisposedException){}
-		}
-		private sealed class ApiTokenStream{
-			private readonly Action<string> _callback;
-			private readonly object _sync = new object();
-			private string _lastMessage = "";
-			internal ApiTokenStream(Action<string> callback){_callback = callback;}
-			internal void Emit(string message){
-				if(string.IsNullOrEmpty(message)) return;
-				string delta;
-				lock(_sync){
-					delta = message.StartsWith(_lastMessage, StringComparison.Ordinal) ? message.Substring(_lastMessage.Length) : message;
-					_lastMessage = message;
-				}
-				if(!string.IsNullOrEmpty(delta)) _callback(delta);
-			}
 		}
 	}
 }

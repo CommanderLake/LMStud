@@ -137,7 +137,6 @@ namespace LMStud{
 				NativeMethods.CloseCommandPrompt();
 				NativeMethods.FreeAllModelSlots();
 				Common.LoadedLocalSlots.Clear();
-				Common.LoadedModel = null;
 				NativeMethods.CurlGlobalCleanup();
 				_mcpWorkers.Dispose();
 			} finally{

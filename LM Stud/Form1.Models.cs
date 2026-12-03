@@ -282,7 +282,6 @@ namespace LMStud{
 			var activeLoadedModel = GetLoadedModelForSlot(activeSlot);
 			var activeLocalLoaded = activeLoadedModel != null;
 			var activeApiReady = ModelSlotManager.CanServeApiSlot(activeSlot);
-			if(activeLocalLoaded) Common.LoadedModel = activeLoadedModel;
 			butGen.Enabled = (activeApiReady || activeLocalLoaded) && !Generation.Generating;
 			butReset.Enabled = !Generation.Generating;
 			UpdateMainModelButtons();
@@ -291,7 +290,7 @@ namespace LMStud{
 			else if(activeLocalLoaded && activeSlot != null)
 				toolStripStatusLabel1.Text =
 					Resources.Using_slot_ + activeSlot.Name + Resources.colon + activeLoadedModel.Text + (NativeMethods.HasVisionProjector(activeSlot.Name) ? " [vision]" : "");
-			else if(Common.LlModelLoaded && Common.LoadedModel != null) toolStripStatusLabel1.Text = Resources.Using_Model_ + Common.LoadedModel.Text;
+			else if(loadedSlot != null) toolStripStatusLabel1.Text = Resources.Using_Model_ + loadedSlot.DisplayModel();
 			else toolStripStatusLabel1.Text = Resources.No_model_loaded;
 			if(activeApiReady && loadedSlot != null) toolStripStatusLabel1.Text += Resources.___Loaded__ + loadedSlot.Name;
 		}
@@ -302,11 +301,8 @@ namespace LMStud{
 		}
 		private void ClearFailedLocalSlot(string slotName){
 			Common.LoadedLocalSlots.TryRemove(slotName, out _);
-			if(Common.LlModelLoaded && string.Equals(Common.ActiveModelSlotName, slotName, StringComparison.OrdinalIgnoreCase)){
-				var fallback = Common.LoadedLocalSlots.FirstOrDefault(kv => kv.Value != null && kv.Value.SubItems.Count > 1);
-				if(!string.IsNullOrWhiteSpace(fallback.Key)) ModelSlotManager.LoadLocalIntoSlot(fallback.Key, fallback.Value.SubItems[1].Text, true);
-			}
-			Common.LoadedModel = Common.LoadedLocalSlots.TryGetValue(Common.ActiveModelSlotName ?? "", out var activeLoaded) ? activeLoaded : Common.LoadedLocalSlots.Values.FirstOrDefault();
+			if(string.Equals(Common.ActiveModelSlotName, slotName, StringComparison.OrdinalIgnoreCase) && ModelSlotManager.GetLoadedLocalSlot() is ModelSlot fallback)
+				ModelSlotManager.SetActiveChatSlot(fallback.Name);
 		}
 		private static NativeMethods.LocalContextOptions LocalContextOptions(int contextSize, CheckState flashAttn, bool offloadKqv, bool offloadOp, ModelSettings model){
 			return new NativeMethods.LocalContextOptions{
@@ -393,7 +389,7 @@ namespace LMStud{
 					Tools.RegisterTools(slotName);
 					Common.LoadedLocalSlots[slotName] = modelLvi;
 					SetSystemPromptForSlot(slotName, false);
-					ModelSlotManager.LoadLocalIntoSlot(slotName, modelPath, makeSlotChat);
+					ModelSlotManager.RecordLoadedLocalSlot(slotName, modelPath, makeSlotChat);
 					ApplyActiveSlotToModel();
 					try{
 						BeginInvoke(new MethodInvoker(() => {
@@ -420,7 +416,6 @@ namespace LMStud{
 				if(!_shutdownPending) NativeMethods.FreeModelSlot(slotName);
 			} finally{
 				if(!string.IsNullOrWhiteSpace(slotName)) Common.LoadedLocalSlots.TryRemove(slotName, out _);
-				Common.LoadedModel = Common.LoadedLocalSlots.TryGetValue(Common.ActiveModelSlotName ?? "", out var activeLoaded) ? activeLoaded : Common.LoadedLocalSlots.Values.FirstOrDefault();
 				slotLock?.Dispose();
 				try{
 					BeginInvoke(new MethodInvoker(() => {

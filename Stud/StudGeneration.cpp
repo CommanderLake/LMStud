@@ -1,6 +1,7 @@
 #include "StudInternal.h"
 #include "JSONCommon.h"
 #include "MCP.h"
+#include "tools.h"
 #include <algorithm>
 #include <cctype>
 #include <chrono>
@@ -9,12 +10,12 @@
 #include <cstdlib>
 #include <cstring>
 #include <sampling.h>
+#include <stdexcept>
 #include <thread>
 #include <utility>
-extern "C" void CloseCommandPrompt();
-extern "C" void StopCMDOutput();
 using Clock = std::chrono::high_resolution_clock;
 using PromptMessage = Stud::PromptMessage;
+using Stud::Internal::RetokenizeChat;
 static char* CopyCString(const std::string& text){
 	const auto size = text.size();
 	auto* buffer = static_cast<char*>(std::malloc(size + 1));
@@ -44,7 +45,9 @@ static bool TryExecuteManagedTool(const char* callerSlotName, const common_chat_
 	return true;
 }
 static StudError RegisterApiToolSchemas(const char* slotName, const char* toolsJson){
-	ClearTools(slotName);
+	auto& session = GetModel(slotName)->session;
+	session.tools.clear();
+	session.toolHandlers.clear();
 	const char* json = SkipJsonWhitespace(toolsJson);
 	if(!json || !*json) return StudError::Success;
 	std::string toolsRoot(json);
@@ -87,7 +90,7 @@ public:
 		if(_restored) return;
 		_model->session.tools = std::move(_toolsSnapshot);
 		_model->session.toolHandlers = std::move(_handlersSnapshot);
-		_model->session.syntax = _syntaxSnapshot;
+		_model->session.syntax = std::move(_syntaxSnapshot);
 		_restored = true;
 	}
 private:
@@ -140,6 +143,12 @@ struct PendingToken{
 	llama_token token;
 	int memorySize;
 };
+void Stud::LocalApiCallbacks::Emit(const std::string& cumulative){
+	if(!text || cumulative.empty() || streamStopped.load()) return;
+	const auto prefix = cumulative.compare(0, streamedText.size(), streamedText) == 0 ? streamedText.size() : 0;
+	streamedText = cumulative;
+	if(prefix < cumulative.size() && text(cumulative.c_str() + prefix, userData)) streamStopped.store(true);
+}
 class AsyncTokenPostProcessor{
 public:
 	AsyncTokenPostProcessor(const char* slotName, const Stud::TokenCallbackFn callback, const bool streamCallback, const common_chat_parser_params& chatSyntax, const Clock::time_point& preparationStart, common_chat_input& response, common_chat_msg& parsedMessage, double& firstTokenTime) :
@@ -177,9 +186,10 @@ public:
 	}
 private:
 	void EmitStreamingCallback(const int memorySize){
-		if(!_callback || !_streamCallback || _pendingCallbackTokens <= 0) return;
+		if((!_callback && !_model->session.localApi) || !_streamCallback || _pendingCallbackTokens <= 0) return;
 		_parsedMessage = ParseGeneratedMessage(_response, _chatSyntax, true);
-		_callback(_slotName, _parsedMessage.reasoning_content.c_str(), _parsedMessage.content.c_str(), _pendingCallbackTokens, memorySize, _firstTokenTime, 0);
+		if(auto* api = _model->session.localApi) api->Emit(_parsedMessage.content);
+		else _callback(_slotName, _parsedMessage.reasoning_content.c_str(), _parsedMessage.content.c_str(), _pendingCallbackTokens, memorySize, _firstTokenTime, 0);
 		_pendingCallbackTokens = 0;
 		_lastCallbackTime = std::chrono::steady_clock::now();
 	}
@@ -319,8 +329,8 @@ static StudError Generate(const char* slotName, const std::vector<PromptMessage>
 	auto model = GetModel(slotName);
 	auto& session = model->session;
 	auto& lane = session.lane;
-	session.stop.store(false);
-	const Stud::TokenCallbackFn tokenCallback = Stud::tokenCb;
+	if(!session.localApi) session.stop.store(false);
+	const Stud::TokenCallbackFn tokenCallback = session.localApi ? nullptr : Stud::tokenCb;
 	const size_t chatStart = lane.messages.size();
 	Stud::Internal::EnsureMessageMediaAligned(lane);
 	const auto promptError = DecodePromptMessages(slotName, messages, outputMessage);
@@ -346,7 +356,7 @@ static StudError Generate(const char* slotName, const std::vector<PromptMessage>
 	int generatedCount = 0;
 	llama_token nextSample = LLAMA_TOKEN_NULL;
 	bool endOfGeneration = false;
-	while((predictionCount < 0 || generatedCount < predictionCount) && !endOfGeneration && (!session.stop.load() || nextSample != LLAMA_TOKEN_NULL)){
+	while((predictionCount < 0 || generatedCount < predictionCount) && !endOfGeneration && (!session.StopRequested() || nextSample != LLAMA_TOKEN_NULL)){
 		const StudError pendingError = postProcessor.Error();
 		if(pendingError != StudError::Success) return failWith(pendingError);
 		const int positionStart = static_cast<int>(lane.cachedTokens.size());
@@ -357,7 +367,7 @@ static StudError Generate(const char* slotName, const std::vector<PromptMessage>
 		draft.clear();
 		decodeTokens.clear();
 		decodeTokens.push_back(sampledToken);
-		if(maxDraft > 0 && !sampledEndOfGeneration && !session.stop.load()){
+		if(maxDraft > 0 && !sampledEndOfGeneration && !session.StopRequested()){
 			const int contextRoom = static_cast<int>(llama_n_ctx(session.ctx)) - positionStart - 1;
 			const int batchRoom = static_cast<int>(llama_n_batch(session.ctx)) - 1;
 			const int predictionRoom = predictionCount < 0 ? maxDraft : predictionCount - generatedCount - 1;
@@ -408,6 +418,7 @@ static StudError Generate(const char* slotName, const std::vector<PromptMessage>
 		}
 	}
 	postProcessor.Close();
+	if(session.localApi && session.StopRequested()) return StudError::Cancelled;
 	if(postProcessor.Error() != StudError::Success) return RollbackGenerate(slotName, chatStart, messages.size(), cacheStart, outputMessage, postProcessor.Error());
 	try{
 		message = ParseGeneratedMessage(response, session.syntax, false, !session.tools.empty(), toolParseError);
@@ -544,25 +555,15 @@ public:
 		return StudError::Success;
 	}
 };
-static StudError GenerateForApiPrompt(const char* slotName, PromptMessage inputMessage, const char* toolsJson, const int predictionCount, const bool callback, char** responseJson, const float temperature = -1.0f, const float topP = -1.0f){
-	if(responseJson) *responseJson = nullptr;
-	if(!responseJson){
-		Stud::Internal::LastErrorMessage() = "responseJson is null.";
-		return StudError::Generic;
-	}
-	const auto model = GetModel(slotName);
-	std::lock_guard<std::recursive_mutex> lock(model->runtimeMutex);
-	ScopedApiTools apiTools(slotName);
-	ScopedApiSampler apiSampler(model->session);
+static StudError GenerateApiReply(const char* slotName, Stud::StudSession& session, PromptMessage inputMessage, int predictionCount,
+	bool callback, float temperature, float topP, ApiUsage& usage, char** responseJson){
+	ScopedApiSampler apiSampler(session);
 	const auto samplerError = apiSampler.Override(temperature, topP);
 	if(samplerError != StudError::Success) return samplerError;
-	const auto toolsError = RegisterApiToolSchemas(slotName, toolsJson);
-	if(toolsError != StudError::Success) return toolsError;
 	const auto retokenizeError = RetokenizeChat(slotName, false);
 	if(retokenizeError != StudError::Success) return retokenizeError;
 	const std::vector<PromptMessage> messages{std::move(inputMessage)};
 	common_chat_msg outputMessage;
-	ApiUsage usage;
 	const auto generateError = Generate(slotName, messages, predictionCount, callback, outputMessage, false, nullptr, &usage);
 	if(generateError != StudError::Success) return generateError;
 	*responseJson = CopyCString(BuildApiResponseJson(outputMessage, usage));
@@ -572,6 +573,196 @@ static StudError GenerateForApiPrompt(const char* slotName, PromptMessage inputM
 	}
 	return StudError::Success;
 }
+StudError GenerateForAPI(const char* slotName, const Stud::MessageRole role, const char* prompt, const char* toolsJson, const int predictionCount, const bool callback, char** responseJson){
+	if(!responseJson){
+		Stud::Internal::LastErrorMessage() = "responseJson is null.";
+		return StudError::Generic;
+	}
+	*responseJson = nullptr;
+	const auto model = GetModel(slotName);
+	std::lock_guard<std::recursive_mutex> lock(model->runtimeMutex);
+	ScopedApiTools apiTools(slotName);
+	const auto toolsError = RegisterApiToolSchemas(slotName, toolsJson);
+	if(toolsError != StudError::Success) return toolsError;
+	PromptMessage input;
+	input.message.role = Stud::Internal::RoleString(role);
+	input.message.content = prompt ? prompt : "";
+	ApiUsage usage;
+	return GenerateApiReply(slotName, model->session, std::move(input), predictionCount, callback, -1.0f, -1.0f, usage, responseJson);
+}
+
+namespace Stud{
+	struct LocalApiSnapshot{
+		uint64_t contextEpoch = 0;
+		std::vector<uint8_t> backend;
+		std::vector<common_chat_msg> messages;
+		std::vector<MessageMedia> media;
+		std::vector<llama_token> tokens;
+		std::string instructions;
+		bool endsWithEOG = true;
+	};
+}
+
+static std::vector<uint8_t> CaptureBackendState(llama_context* ctx){
+	std::vector<uint8_t> state(llama_state_get_size(ctx));
+	if(state.empty()) throw std::runtime_error("The model context has no serializable state.");
+	const auto written = llama_state_get_data(ctx, state.data(), state.size());
+	if(written == 0 || written > state.size()) throw std::runtime_error("Could not save the model context state.");
+	state.resize(written);
+	return state;
+}
+
+class ScopedLocalApiChat{
+	const char* slotName;
+	Stud::StudModel& model;
+	std::vector<uint8_t> backend;
+	Stud::StudLane lane;
+	std::string systemPrompt;
+	std::string toolsPrompt;
+	std::vector<common_chat_tool> tools;
+	std::unordered_map<std::string, Stud::ToolHandlerFn> handlers;
+	Stud::StudChatSyntax syntax;
+	bool restored = false;
+	void SwapChat(){
+		auto& session = model.session;
+		std::swap(lane, session.lane);
+		systemPrompt.swap(session.systemPrompt);
+		toolsPrompt.swap(session.toolsPrompt);
+		tools.swap(session.tools);
+		handlers.swap(session.toolHandlers);
+		std::swap(syntax, session.syntax);
+	}
+public:
+	ScopedLocalApiChat(const char* slot, Stud::StudModel& owner) : slotName(slot), model(owner), backend(CaptureBackendState(owner.session.ctx)){ SwapChat(); }
+	~ScopedLocalApiChat(){
+		if(!restored) Restore();
+		if(lane.sampler) llama_sampler_free(lane.sampler);
+	}
+	const std::string& DesktopSystemPrompt() const{ return systemPrompt; }
+	bool Restore(){
+		restored = true;
+		auto& session = model.session;
+		session.localApi = nullptr;
+		session.stop.store(false);
+		SwapChat();
+		try{
+			if(Stud::Internal::RestoreBackendState(session, backend.data(), backend.size()) == backend.size()) return true;
+		} catch(...){}
+		try{ if(RetokenizeChat(slotName, true) == StudError::Success) return true; } catch(...){}
+		// Keep the transcript but clear any partially restored cache before another desktop turn.
+		Stud::Internal::FreeSpeculativeContext(session);
+		if(session.memory) llama_memory_clear(session.memory, true);
+		session.lane.cachedTokens.clear();
+		session.lane.endsWithEOG = false;
+		if(session.lane.sampler) llama_sampler_reset(session.lane.sampler);
+		return false;
+	}
+};
+
+static StudError ParseApiMessage(const char* json, PromptMessage& input){
+	std::vector<common_chat_msg> messages;
+	std::vector<Stud::MessageMedia> media;
+	const auto result = Stud::ParseChatMessagesJson(json, messages, media, Stud::Internal::LastErrorMessage());
+	if(result != StudError::Success) return result;
+	if(messages.size() != 1) return StudError::ChatParseError;
+	input = {std::move(messages.front()), std::move(media.front())};
+	return StudError::Success;
+}
+
+static StudError PrepareLocalApiChat(const char* slotName, Stud::StudModel& model, const Stud::LocalApiSnapshot* prior, const char* historyJson){
+	auto& session = model.session;
+	if(prior && prior->contextEpoch == model.contextEpoch && prior->instructions == session.systemPrompt
+		&& Stud::Internal::RestoreBackendState(session, prior->backend.data(), prior->backend.size()) == prior->backend.size()){
+		session.lane.messages = prior->messages;
+		session.lane.messageMedia = prior->media;
+		session.lane.cachedTokens = prior->tokens;
+		session.lane.endsWithEOG = prior->endsWithEOG;
+		return Stud::Internal::CreateSampler(session.vocab, session.sampling, session.lane.cachedTokens, session.lane.sampler);
+	}
+	const auto sampler = Stud::Internal::CreateSampler(session.vocab, session.sampling, session.lane.cachedTokens, session.lane.sampler);
+	if(sampler != StudError::Success) return sampler;
+	const auto reset = ResetChat(slotName);
+	if(reset != StudError::Success || !historyJson || !*SkipJsonWhitespace(historyJson)) return reset;
+	return SyncChatMessagesJson(slotName, historyJson);
+}
+
+StudError GenerateLocalApi(const char* slotName, const char* messageJson, const char* historyJson, const char* instructions, const char* toolsJson,
+	int nPredict, float temperature, float topP, const Stud::LocalApiSnapshot* prior, bool captureSnapshot, Stud::LocalApiSnapshot** snapshot,
+	Stud::LocalApiTextCallback text, Stud::LocalApiCancelCallback cancel, void* userData, char** responseJson, int* tokenCount, char** detail){
+	if(snapshot) *snapshot = nullptr;
+	if(responseJson) *responseJson = nullptr;
+	if(tokenCount) *tokenCount = 0;
+	if(detail) *detail = nullptr;
+	Stud::Internal::ScopedOperationError error;
+	const auto report = [&](StudError result){
+		if(detail && result != StudError::Success && !error.message.empty()) *detail = CopyCString(error.message);
+		return result;
+	};
+	try{
+		if(!responseJson || !messageJson) return StudError::Generic;
+		PromptMessage input;
+		const auto parsed = ParseApiMessage(messageJson, input);
+		if(parsed != StudError::Success) return report(parsed);
+		const auto model = GetModel(slotName);
+		std::lock_guard<std::recursive_mutex> lock(model->runtimeMutex);
+		auto& session = model->session;
+		if(!session.ctx || !session.lane.sampler) return StudError::ModelNotLoaded;
+		if(cancel && cancel(userData)) return StudError::Cancelled;
+		Stud::LocalApiCallbacks callbacks{text, cancel, userData};
+		ScopedLocalApiChat desktop(slotName, *model);
+		std::unique_ptr<Stud::LocalApiSnapshot> next;
+		std::unique_ptr<char, decltype(&std::free)> response(nullptr, std::free);
+		int tokens = 0;
+		auto result = StudError::Success;
+		try{
+			session.localApi = &callbacks;
+			session.stop.store(false);
+			session.systemPrompt = instructions ? instructions : desktop.DesktopSystemPrompt();
+			result = RegisterApiToolSchemas(slotName, toolsJson);
+			if(result == StudError::Success) result = PrepareLocalApiChat(slotName, *model, prior, historyJson);
+			if(result == StudError::Success && !session.StopRequested()){
+				ApiUsage usage;
+				char* json = nullptr;
+				result = GenerateApiReply(slotName, session, std::move(input), nPredict, text != nullptr, temperature, topP, usage, &json);
+				response.reset(json);
+				tokens = static_cast<int>(session.lane.cachedTokens.size());
+				if(captureSnapshot && snapshot && result == StudError::Success && !usage.lengthLimited && !session.StopRequested()){
+					try{
+						auto saved = std::make_unique<Stud::LocalApiSnapshot>();
+						saved->backend = CaptureBackendState(session.ctx);
+						saved->instructions = session.systemPrompt;
+						saved->contextEpoch = model->contextEpoch;
+						saved->messages = std::move(session.lane.messages);
+						saved->media = std::move(session.lane.messageMedia);
+						saved->tokens = std::move(session.lane.cachedTokens);
+						saved->endsWithEOG = session.lane.endsWithEOG;
+						next = std::move(saved);
+					} catch(const std::exception&){ /* A later request can replay the transcript. */ }
+				}
+			}
+			if(session.StopRequested()) result = StudError::Cancelled;
+		} catch(const std::exception& exception){
+			error.message = exception.what();
+			result = StudError::Generic;
+		}
+		auto requestError = std::move(error.message);
+		if(!desktop.Restore()){
+			error.message = "Could not restore the desktop model state after the API request.";
+			return report(StudError::LlamaDecodeError);
+		}
+		error.message = std::move(requestError);
+		if(result != StudError::Success) return report(result);
+		*responseJson = response.release();
+		if(snapshot) *snapshot = next.release();
+		if(tokenCount) *tokenCount = tokens;
+		return StudError::Success;
+	} catch(const std::exception& exception){
+		error.message = exception.what();
+		return report(StudError::Generic);
+	}
+}
+
+void FreeLocalApiSnapshot(Stud::LocalApiSnapshot* snapshot){ delete snapshot; }
 void AddTool(const char* slotName, const char* name, const char* description, const char* parameters, const Stud::ToolHandlerFn handler){
 	if(!name) return;
 	const auto model = GetModel(slotName);
@@ -591,11 +782,6 @@ void ClearTools(const char* slotName){
 	CloseCommandPrompt();
 	model->session.tools.clear();
 	model->session.toolHandlers.clear();
-}
-bool HasTool(const char* slotName, const char* name){
-	const auto model = GetModel(slotName);
-	for(const auto& tool : model->session.tools) if(tool.name._Equal(name)) return true;
-	return false;
 }
 extern "C" EXPORT char* ExecuteTool(const char* slotName, const char* name, const char* argumentsJson){
 	if(!name || name[0] == '\0') return CopyCString("{\"error\":\"missing tool name\"}");
@@ -625,28 +811,6 @@ StudError GenerateWithToolsJson(const char* slotName, const Stud::MessageRole ro
 	const auto parseError = Stud::Internal::ParseContentJson(role, "", contentJson, input);
 	if(parseError != StudError::Success) return parseError;
 	return GenerateWithToolsPrompt(slotName, std::move(input), predictionCount, callback);
-}
-StudError GenerateForAPI(const char* slotName, const Stud::MessageRole role, const char* prompt, const char* toolsJson, const int predictionCount, const bool callback, char** responseJson){
-	PromptMessage input;
-	input.message.role = Stud::Internal::RoleString(role);
-	input.message.content = prompt ? std::string(prompt) : std::string();
-	return GenerateForApiPrompt(slotName, std::move(input), toolsJson, predictionCount, callback, responseJson);
-}
-StudError GenerateForAPIJson(const char* slotName, const Stud::MessageRole role, const char* contentJson, const char* toolsJson, const int predictionCount, const bool callback, char** responseJson){
-	PromptMessage input;
-	const auto parseError = Stud::Internal::ParseContentJson(role, "", contentJson, input);
-	if(parseError != StudError::Success) return parseError;
-	return GenerateForApiPrompt(slotName, std::move(input), toolsJson, predictionCount, callback, responseJson);
-}
-StudError GenerateForAPIMessage(const char* slotName, const char* messageJson, const char* toolsJson, const int predictionCount, const bool callback, const float temperature, const float topP, char** responseJson){
-	if(responseJson) *responseJson = nullptr;
-	std::vector<common_chat_msg> messages;
-	std::vector<Stud::MessageMedia> media;
-	const auto parseError = Stud::ParseChatMessagesJson(messageJson, messages, media, Stud::Internal::LastErrorMessage());
-	if(parseError != StudError::Success) return parseError;
-	if(messages.size() != 1) return StudError::ChatParseError;
-	PromptMessage input{std::move(messages.front()), std::move(media.front())};
-	return GenerateForApiPrompt(slotName, std::move(input), toolsJson, predictionCount, callback, responseJson, temperature, topP);
 }
 void StopGeneration(const char* slotName){
 	const auto key = Stud::Internal::NormalizeSlotName(slotName);

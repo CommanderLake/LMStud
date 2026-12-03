@@ -163,7 +163,6 @@
     <ClCompile Include="FileTools.cpp" />
     <ClCompile Include="hug.cpp" />
     <ClCompile Include="JSONCommon.cpp" />
-    <ClCompile Include="MarkdownRTFConverter.cpp" />
     <ClCompile Include="MCP.cpp" />
     <ClCompile Include="speech.cpp" />
     <ClCompile Include="StudChat.cpp" />

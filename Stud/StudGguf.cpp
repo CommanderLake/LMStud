@@ -303,9 +303,6 @@ GgufKind Stud::InspectGgufKind(std::string_view path){
 		return ClassifyModel(path, reader, metadata, metadata.Architecture());
 	} catch(...){ return GgufKind::Invalid; }
 }
-bool IsStandaloneMtpHead(const char* filename){
-	return filename && Stud::InspectGgufKind(filename) == GgufKind::MtpHead;
-}
 char* InspectGguf(const char* path, int* contextLength, int* offloadLayers){
 	if(contextLength) *contextLength = 0;
 	if(offloadLayers) *offloadLayers = 0;
@@ -361,20 +358,19 @@ std::vector<std::string> Stud::GgufShardPaths(std::string_view path, int maxShar
 	for(int i = 1; i <= shard.count; ++i) paths.push_back(ShardPath(path, i));
 	return paths;
 }
-bool HasGgufHeader(const char* path){
-	try{ return path && GgufReader(path).ReadMagic(); } catch(...){ return false; }
+bool Stud::HasGgufHeader(std::string_view path){
+	try{ return !path.empty() && GgufReader(path).ReadMagic(); } catch(...){ return false; }
 }
-char* FindGgufVisionProjector(const char* modelPath){
+std::string Stud::FindGgufVisionProjector(std::string_view modelPath){
 	try{
-		if(!modelPath) return nullptr;
 		const auto directory = std::filesystem::u8path(modelPath).parent_path();
-		if(directory.empty()) return nullptr;
+		if(directory.empty()) return {};
 		std::string projector;
 		for(const auto& entry : std::filesystem::directory_iterator(directory)){
 			if(LowerAscii(entry.path().extension().u8string()) != ".gguf" || !IsVisionProjector(entry.path()) || !entry.is_regular_file()) continue;
-			if(!projector.empty()) return nullptr;
+			if(!projector.empty()) return {};
 			projector = entry.path().u8string();
 		}
-		return projector.empty() ? nullptr : _strdup(projector.c_str());
-	} catch(...){ return nullptr; }
+		return projector;
+	} catch(...){ return {}; }
 }

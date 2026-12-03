@@ -705,14 +705,6 @@ namespace LMStud.Properties {
             }
         }
         
-        /// <summary>
-        ///   Looks up a localized string similar to GetStateData.
-        /// </summary>
-        internal static string GetStateData {
-            get {
-                return ResourceManager.GetString("GetStateData", resourceCulture);
-            }
-        }
         
         /// <summary>
         ///   Looks up a localized string similar to History is not configured..
@@ -1207,14 +1199,6 @@ namespace LMStud.Properties {
             }
         }
         
-        /// <summary>
-        ///   Looks up a localized string similar to SetStateData.
-        /// </summary>
-        internal static string SetStateData {
-            get {
-                return ResourceManager.GetString("SetStateData", resourceCulture);
-            }
-        }
         
         /// <summary>
         ///   Looks up a localized string similar to Slot is not an MCP server..

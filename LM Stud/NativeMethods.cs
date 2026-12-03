@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Runtime.InteropServices;
 using System.Text;
+using Microsoft.Win32.SafeHandles;
 namespace LMStud{
 	internal static class NativeMethods{
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -59,7 +60,8 @@ namespace LMStud{
 			CantLoadVisionProjector = -17,
 			VisionProjectorNotLoaded = -18,
 			CantDecodeImage = -19,
-			DraftUnavailable = -20
+			DraftUnavailable = -20,
+			Cancelled = -21
 		}
 		private const string DllName = "Stud.dll";
 		internal enum HugDownloadResult{Success, Cancelled, InvalidPath, InvalidGguf, TransferFailed, InstallFailed}
@@ -174,12 +176,6 @@ namespace LMStud{
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern int LlamaMemSize([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-		internal static extern int GetStateSize([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName);
-		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-		internal static extern StudError GetStateData([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName, IntPtr dst, int size);
-		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-		internal static extern StudError SetStateData([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName, IntPtr src, int size);
-		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern StudError DialecticRelaySwap([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName,
 															[MarshalAs(UnmanagedType.LPUTF8Str)] string fromSlotName,
 															[MarshalAs(UnmanagedType.LPUTF8Str)] string toSlotName);
@@ -207,11 +203,6 @@ namespace LMStud{
 													[MarshalAs(UnmanagedType.LPUTF8Str)] string think,
 													[MarshalAs(UnmanagedType.LPUTF8Str)] string message);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-		internal static extern StudError AddMessageJson([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName,
-														MessageRole role,
-														[MarshalAs(UnmanagedType.LPUTF8Str)] string think,
-														[MarshalAs(UnmanagedType.LPUTF8Str)] string contentJson);
-		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern StudError SyncChatMessagesJson([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName, [MarshalAs(UnmanagedType.LPUTF8Str)] string messagesJson);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern IntPtr GetChatMessagesJson([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName);
@@ -227,15 +218,18 @@ namespace LMStud{
 																[MarshalAs(UnmanagedType.LPUTF8Str)] string contentJson,
 																int nPredict,
 																bool callback);
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+		internal delegate int LocalApiText([MarshalAs(UnmanagedType.LPUTF8Str)] string delta, IntPtr userData);
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+		internal delegate int LocalApiCancel(IntPtr userData);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-		internal static extern StudError GenerateForAPIMessage([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName,
-																[MarshalAs(UnmanagedType.LPUTF8Str)] string messageJson,
-																[MarshalAs(UnmanagedType.LPUTF8Str)] string toolsJson,
-																int nPredict,
-																bool callback,
-																float temperature,
-																float topP,
-																out IntPtr responseJson);
+		internal static extern StudError GenerateLocalApi([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName,
+			[MarshalAs(UnmanagedType.LPUTF8Str)] string messageJson, [MarshalAs(UnmanagedType.LPUTF8Str)] string historyJson,
+			[MarshalAs(UnmanagedType.LPUTF8Str)] string instructions, [MarshalAs(UnmanagedType.LPUTF8Str)] string toolsJson,
+			int maxTokens, float temperature, float topP, LocalApiSnapshot prior, [MarshalAs(UnmanagedType.I1)] bool captureSnapshot, out LocalApiSnapshot snapshot,
+			LocalApiText text, LocalApiCancel cancel, IntPtr userData, out IntPtr responseJson, out int tokenCount, out IntPtr detail);
+		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+		internal static extern void FreeLocalApiSnapshot(IntPtr snapshot);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern void MCPStart();
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
@@ -311,8 +305,6 @@ namespace LMStud{
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern void ClearWebCache();
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-		internal static extern unsafe void ConvertMarkdownToRtf([MarshalAs(UnmanagedType.LPUTF8Str)] string markdown, ref byte* rtfOut, ref int rtfLen);
-		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern void SetWhisperCallback(WhisperCallback cb);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern void SetSpeechEndCallback(SpeechEndCallback cb);
@@ -358,13 +350,15 @@ namespace LMStud{
 		internal static extern void CurlGlobalInit();
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern void CurlGlobalCleanup();
-		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-		internal static extern IntPtr CaptureChatState([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName);
-		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-		internal static extern void RestoreChatState([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName, IntPtr state);
-		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-		internal static extern void FreeChatState(IntPtr state);
 		[DllImport("user32.dll")]
 		internal static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wp, IntPtr lp);
+	}
+	internal sealed class LocalApiSnapshot : SafeHandleZeroOrMinusOneIsInvalid{
+		internal static readonly LocalApiSnapshot Empty = new LocalApiSnapshot();
+		internal LocalApiSnapshot() : base(true){}
+		protected override bool ReleaseHandle(){
+			NativeMethods.FreeLocalApiSnapshot(handle);
+			return true;
+		}
 	}
 }

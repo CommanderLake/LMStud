@@ -12,6 +12,7 @@
 static constexpr int DraftTokensMax = 62;
 static constexpr int RepeatPenaltyWindow = 128;
 static constexpr int VisionImageMaxTokens = 1024;
+static std::atomic<uint64_t> nextContextEpoch{1};
 static std::string NormalizeModelPathKey(const char* filename){
 	if(!filename || filename[0] == '\0') return std::string();
 	const std::filesystem::path path = std::filesystem::u8path(filename);
@@ -250,6 +251,11 @@ namespace Stud::Internal{
 			session.mtpCtx = nullptr;
 		}
 	}
+	size_t RestoreBackendState(StudSession& session, const uint8_t* bytes, size_t size){
+		// Snapshots contain target state. A draft context may still refer to a different token prefix.
+		FreeSpeculativeContext(session);
+		return llama_state_set_data(session.ctx, bytes, size);
+	}
 	bool RemoveSessionMemoryAfter(const StudSession& session, const llama_pos position){
 		bool success = true;
 		if(session.memory) success = llama_memory_seq_rm(session.memory, 0, position, -1) && success;
@@ -262,6 +268,7 @@ namespace Stud::Internal{
 		return !memory || llama_memory_seq_rm(memory, 0, position, -1);
 	}
 	StudError DecodeTokenBatch(StudSession& session, const llama_token* tokens, const int tokenCount, const llama_pos startPosition, const bool verifyDraft){
+		if(session.localApi && session.StopRequested()) return StudError::Cancelled;
 		if(tokenCount <= 0) return StudError::Success;
 		auto& batch = session.targetBatch;
 		if(!batch.batch) batch = common_batch(session.ctx);
@@ -348,6 +355,7 @@ StudError CreateContextWithDraftModel(const char* slotName, const int nCtx, cons
 		model->session.ctx = nullptr;
 		model->session.memory = nullptr;
 	}
+	model->contextEpoch = 0;
 	PublishSlotStatus(*model);
 	model->session.syntax = {};
 	auto contextParams = llama_context_default_params();
@@ -404,6 +412,7 @@ StudError CreateContextWithDraftModel(const char* slotName, const int nCtx, cons
 		if(errorMessage.empty()) errorMessage = initFailedMessage;
 		return Stud::Internal::GpuOomDetected() ? StudError::GpuOutOfMemory : StudError::CantCreateContext;
 	}
+	model->contextEpoch = nextContextEpoch.fetch_add(1, std::memory_order_relaxed);
 	model->session.memory = llama_get_memory(model->session.ctx);
 	model->session.batchSize = std::min(std::max(1, nBatch), static_cast<int>(llama_n_batch(model->session.ctx)));
 	model->session.ctxParams = contextParams;
@@ -426,7 +435,7 @@ StudError CreateContextWithDraftModel(const char* slotName, const int nCtx, cons
 	} else TryCreateMtpContext(model, contextParams, model->session.mtpDraftTokens);
 	errorMessage.clear();
 	model->session.stop.store(false);
-	const auto result = model->session.lane.sampler ? RetokenizeChat(slotName, true) : StudError::Success;
+	const auto result = model->session.lane.sampler ? Stud::Internal::RetokenizeChat(slotName, true) : StudError::Success;
 	if(result == StudError::Success){
 		model->contextOptions = {nCtx, nBatch, static_cast<int>(flashAttn), offloadKQV, offloadOP, nThreads, nThreadsBatch, kType, vType, mtpDraftTokens, swaFull, draftTokens};
 		model->draftPath = draftPath ? draftPath : "";
@@ -465,6 +474,7 @@ void DestroySession(const char* slotName){
 	}
 	model->session.mtpDraftTokens = 0;
 	model->session.hasCtxParams = false;
+	model->contextEpoch = 0;
 	model->contextOptions = {};
 	model->draftPath.clear();
 	PublishSlotStatus(*model);
@@ -582,6 +592,7 @@ StudError LoadVisionProjector(const char* slotName, const char* filename, const 
 		errorMessage = "Load the text model before loading its multimodal projector.";
 		return StudError::ModelNotLoaded;
 	}
+	if(model->session.ctx) model->contextEpoch = nextContextEpoch.fetch_add(1, std::memory_order_relaxed);
 	if(model->session.visionCtx){
 		mtmd_free(model->session.visionCtx);
 		model->session.visionCtx = nullptr;
@@ -668,8 +679,8 @@ StudError LoadLocalSlot(const char* slotName, const char* filename, const char* 
 			static_cast<ggml_numa_strategy>(modelOptions->numaStrategy));
 		if(result != StudError::Success) return result;
 		replaced = true;
-		std::unique_ptr<char, decltype(&std::free)> projector(FindGgufVisionProjector(model->modelPath.c_str()), std::free);
-		if(projector) result = LoadVisionProjector(slotName, projector.get(), modelOptions->gpuLayers != 0, contextOptions->threads, contextOptions->flashAttn);
+		const auto projector = Stud::FindGgufVisionProjector(model->modelPath);
+		if(!projector.empty()) result = LoadVisionProjector(slotName, projector.c_str(), modelOptions->gpuLayers != 0, contextOptions->threads, contextOptions->flashAttn);
 		if(result == StudError::Success){
 			report.SetStage(Stud::LocalSlotStage::Context);
 			result = ConfigureContext(slotName, *contextOptions, draftPath);
@@ -753,14 +764,6 @@ void SetLocalSlotThreads(const char* slotName, const int threadCount, const int 
 	if(model->session.ctx) llama_set_n_threads(model->session.ctx, threadCount, batchThreadCount);
 	if(const auto draftCtx = model->session.DraftContext()) llama_set_n_threads(draftCtx, threadCount, batchThreadCount);
 }
-void SetThreadCount(const int threadCount, const int batchThreadCount){
-	std::vector<std::string> slotNames;
-	{
-		std::lock_guard<std::mutex> lock(Stud::modelsMutex);
-		for(const auto& slot : Stud::models) slotNames.push_back(slot.first);
-	}
-	for(const auto& slotName : slotNames) SetLocalSlotThreads(slotName.c_str(), threadCount, batchThreadCount);
-}
 int LlamaMemSize(const char* slotName){ return static_cast<int>(GetModel(slotName)->session.lane.cachedTokens.size()); }
 int GetStateSize(const char* slotName){
 	const auto model = GetModel(slotName);
@@ -790,11 +793,10 @@ StudError SetStateData(const char* slotName, const unsigned char* source, const 
 		return StudError::Generic;
 	}
 	const auto expected = static_cast<size_t>(size);
-	const auto read = llama_state_set_data(model->session.ctx, source, expected);
+	const auto read = Stud::Internal::RestoreBackendState(model->session, source, expected);
 	if(read != expected){
 		errorMessage = "llama_state_set_data read " + std::to_string(read) + " bytes, expected " + std::to_string(expected);
 		return StudError::Generic;
 	}
-	Stud::Internal::FreeSpeculativeContext(model->session);
 	return StudError::Success;
 }

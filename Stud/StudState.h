@@ -26,6 +26,14 @@ namespace Stud{
 		std::string thinkingStart;
 		std::vector<std::string> thinkingEnds;
 	};
+	struct LocalApiCallbacks{
+		LocalApiTextCallback text;
+		LocalApiCancelCallback cancel;
+		void* userData;
+		std::atomic_bool streamStopped{false};
+		std::string streamedText;
+		void Emit(const std::string& cumulative);
+	};
 	struct StudSession{
 		SamplingOptions sampling;
 		llama_context* ctx = nullptr;
@@ -44,6 +52,10 @@ namespace Stud{
 		std::unordered_map<std::string, ToolHandlerFn> toolHandlers;
 		StudChatSyntax syntax;
 		std::atomic_bool stop{false};
+		LocalApiCallbacks* localApi = nullptr;
+		bool StopRequested() const{
+			return stop.load() || (localApi && (localApi->streamStopped.load() || (localApi->cancel && localApi->cancel(localApi->userData))));
+		}
 		int batchSize = 1;
 		int mtpDraftTokens = 0;
 		int externalDraftTokens = 0;
@@ -94,6 +106,7 @@ namespace Stud{
 		std::string modelPath;
 		LocalContextOptions contextOptions{};
 		std::string draftPath;
+		uint64_t contextEpoch = 0;
 		bool updating = false;
 		int loadedContextLength = 0;
 		bool visionReady = false;

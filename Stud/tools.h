@@ -21,9 +21,9 @@ extern "C" {
 	EXPORT void SetCommandPromptTimeout(int timeoutMs);
 	EXPORT void RegisterTools(const char* slotName, bool dateTime, bool googleSearch, bool webpageFetch, bool fileList, bool fileCreate, bool fileRead, bool fileWrite, bool commandPrompt);
 	EXPORT void CloseCommandPrompt();
-	EXPORT void StopCMDOutput();
 	EXPORT const char* GetToolsJson(const char* slotName, int* length);
 }
+void StopCMDOutput();
 std::string GoogleSearch(const char* slotName, const char* query);
 std::string GetWebpage(const char* slotName, const char* argsJson);
 std::string GetWebTag(const char* slotName, const char* argsJson);

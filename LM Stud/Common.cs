@@ -56,7 +56,6 @@ namespace LMStud{
 		internal static float WhisperTemp;
 		internal static bool WhisperUseGPU;
 		internal static bool LlModelLoaded => LoadedLocalSlots.Keys.Any(NativeMethods.IsModelSlotLoaded);
-		internal static ListViewItem LoadedModel;
 		internal static readonly ConcurrentDictionary<string, ListViewItem> LoadedLocalSlots = new ConcurrentDictionary<string, ListViewItem>(StringComparer.OrdinalIgnoreCase);
 		internal static readonly string[] ReasoningEffortValues ={ null, "none", "low", "medium", "high", "xhigh" };
 		internal static readonly string[] ReasoningSummaryValues ={ null, "auto", "concise", "detailed" };

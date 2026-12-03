@@ -372,4 +372,4 @@ extern "C" EXPORT void CloseCommandPrompt(){
 	InternalCloseCommandPrompt(true);
 }
 extern "C" EXPORT void SetCommandPromptTimeout(const int timeoutMs){ g_cmdTimeoutMs.store(timeoutMs > 0 ? static_cast<DWORD>(timeoutMs) : INFINITE); }
-extern "C" EXPORT void StopCMDOutput(){ stop.store(true); }
+void StopCMDOutput(){ stop.store(true); }

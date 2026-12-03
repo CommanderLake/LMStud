@@ -320,12 +320,6 @@ Tool arguments: </value>
   <data name="API_Server" xml:space="preserve">
     <value>API Server</value>
   </data>
-  <data name="GetStateData" xml:space="preserve">
-    <value>GetStateData</value>
-  </data>
-  <data name="SetStateData" xml:space="preserve">
-    <value>SetStateData</value>
-  </data>
   <data name="Dialectic_enable" xml:space="preserve">
     <value>Dialectic enable</value>
   </data>

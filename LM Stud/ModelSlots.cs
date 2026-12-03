@@ -250,7 +250,7 @@ namespace LMStud{
 			Save();
 			return true;
 		}
-		internal static void LoadLocalIntoSlot(string slotName, string modelPath, bool makeChat){
+		internal static void RecordLoadedLocalSlot(string slotName, string modelPath, bool makeChat){
 			if(string.IsNullOrWhiteSpace(modelPath)) return;
 			var requestedSlotName = string.IsNullOrWhiteSpace(slotName) ? MainSlotName : slotName.Trim();
 			var activeChatSlot = GetActiveChatSlot();
@@ -274,37 +274,28 @@ namespace LMStud{
 			Save();
 		}
 		internal static ModelSlot ResolveServerSlot(string requestedModel){
-			if(string.IsNullOrWhiteSpace(requestedModel)) return ResolveDefaultServerSlot();
-			lock(Sync){
-				var normalized = NormalizeServerModelName(requestedModel);
-				var exact = SlotsInternal.FirstOrDefault(slot => IsServerRoutableSlot(slot) && string.Equals(slot.Name, normalized, StringComparison.OrdinalIgnoreCase));
-				if(exact != null) return exact.Clone();
-				var modelMatch = SlotsInternal.FirstOrDefault(slot => IsServerRoutableSlot(slot)
-																	&& (string.Equals(slot.DisplayModel(), requestedModel, StringComparison.OrdinalIgnoreCase)
-																		|| string.Equals(slot.ApiModel, requestedModel, StringComparison.OrdinalIgnoreCase)));
-				return modelMatch?.Clone();
-			}
+			var candidates = GetServerSlots();
+			if(string.IsNullOrWhiteSpace(requestedModel))
+				return candidates.OrderByDescending(slot => slot.HasUse(ModelSlotUse.Server)).ThenByDescending(CanServeServerSlot).ThenByDescending(IsSlotAvailable)
+					.ThenBy(slot => slot.HasUse(ModelSlotUse.Chat)).FirstOrDefault();
+			var normalized = NormalizeServerModelName(requestedModel);
+			return candidates.FirstOrDefault(slot => string.Equals(slot.Name, normalized, StringComparison.OrdinalIgnoreCase))
+				?? candidates.FirstOrDefault(slot => string.Equals(slot.DisplayModel(), requestedModel, StringComparison.OrdinalIgnoreCase)
+					|| string.Equals(slot.ApiModel, requestedModel, StringComparison.OrdinalIgnoreCase));
 		}
-		private static ModelSlot ResolveDefaultServerSlot(){
+		private static List<ModelSlot> GetServerSlots(){
 			List<ModelSlot> candidates;
 			lock(Sync){ candidates = SlotsInternal.Where(IsServerRoutableSlot).Select(slot => slot.Clone()).ToList(); }
 			if(candidates.Count == 0){
 				var fallback = GetFallbackSlot();
 				if(fallback != null) candidates.Add(fallback);
 			}
-			return candidates.OrderByDescending(slot => slot.HasUse(ModelSlotUse.Server)).ThenByDescending(CanServeServerSlot).ThenByDescending(IsSlotAvailable)
-				.ThenBy(slot => slot.HasUse(ModelSlotUse.Chat)).FirstOrDefault();
+			return candidates;
 		}
 		internal static string GetServerModelId(ModelSlot slot){return slot == null ? "lmstud/main" : "lmstud/" + slot.Name;}
 		internal static JsonNode BuildServerModels(){
 			var array = Json.ArrayBuilder();
-			List<ModelSlot> slots;
-			lock(Sync){ slots = SlotsInternal.Where(IsServerRoutableSlot).Select(slot => slot.Clone()).ToList(); }
-			if(slots.Count == 0){
-				var fallback = GetFallbackSlot();
-				if(fallback != null) slots.Add(fallback);
-			}
-			foreach(var slot in slots)
+			foreach(var slot in GetServerSlots())
 				array.Add(Json.Object(Json.P("id", GetServerModelId(slot)),
 									Json.P("object", "model"),
 									Json.P("created", 0),
@@ -469,17 +460,9 @@ namespace LMStud{
 		}
 		private static string ExecuteLocalModelTool(ModelSlot slot, string prompt, string instructions, int maxTokens, Action<string> streamCallback){
 			var message = Json.Object(Json.P("role", "user"), Json.P("content", prompt));
-			if(!Generation.GenerateForApiServer(slot.Name,
-												message,
-												null,
-												null,
-												out var response,
-												out _,
-												out _,
-												out var tokenCount,
-												maxTokens,
-												GetLocalToolInstructions(slot, instructions),
-												streamCallback)) return ErrorJson(Resources.Local_model_tool_slot_could_not_generate_a_response__ + slot.Name);
+			if(!Generation.GenerateLocalApi(slot.Name, message, null, null, out var response, out _, out var tokenCount, out var error,
+				maxTokens, GetLocalToolInstructions(slot, instructions), streamCallback))
+				return ErrorJson(Form1.CombineErrorDetails(Resources.Local_model_tool_slot_could_not_generate_a_response__ + slot.Name, error));
 			return Json.Object(Json.P("slot", slot.Name),
 								Json.P("source", "local"),
 								Json.P("model", slot.DisplayModel()),
@@ -693,10 +676,10 @@ namespace LMStud{
 			return string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 		}
 		private static ModelSlot GetFallbackSlot(){
-			if(Common.LlModelLoaded && Common.LoadedModel != null) return new ModelSlot{ Name = MainSlotName, Source = ModelSlotSource.Local, LocalPath = Common.LoadedModel.SubItems[1].Text };
-			foreach(var loaded in Common.LoadedLocalSlots)
-				if(loaded.Value != null && NativeMethods.IsModelSlotLoaded(loaded.Key))
-					return new ModelSlot{ Name = loaded.Key, Source = ModelSlotSource.Local, LocalPath = loaded.Value.SubItems[1].Text };
+			foreach(var name in Common.LoadedLocalSlots.Keys){
+				var path = NativeMethods.LoadedLocalModelPath(name);
+				if(!string.IsNullOrEmpty(path)) return new ModelSlot{ Name = name, Source = ModelSlotSource.Local, LocalPath = path };
+			}
 			return null;
 		}
 		private static SemaphoreSlim GetSlotLock(string slotName){
