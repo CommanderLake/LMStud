@@ -1,11 +1,9 @@
 #pragma once
-#include <nlohmann/json.hpp>
+#include <nlohmann\json.hpp>
 #include <string>
-
 namespace Stud::Api{
 	using Json = nlohmann::ordered_json;
 	struct EmptyResponse{};
-
 	std::string Lower(std::string text);
 	std::string Trim(const std::string& text);
 	bool Blank(const std::string& text);

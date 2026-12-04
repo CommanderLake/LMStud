@@ -16,8 +16,7 @@ using Stud::Internal::RetokenizeChat;
 static void ConstrainInklingToolGrammar(const llama_vocab* vocab, const common_chat_templates_inputs& inputs, common_chat_params& chatData){
 	constexpr auto marker = "<|content_invoke_tool_json|>";
 	const auto& tokens = chatData.preserved_tokens;
-	if(inputs.tools.empty() || inputs.tool_choice != COMMON_CHAT_TOOL_CHOICE_AUTO || chatData.grammar.empty() || chatData.format != COMMON_CHAT_FORMAT_PEG_NATIVE
-		|| chatData.thinking_start_tag != "<|content_thinking|>" || std::find(tokens.begin(), tokens.end(), marker) == tokens.end()) return;
+	if(inputs.tools.empty() || inputs.tool_choice != COMMON_CHAT_TOOL_CHOICE_AUTO || chatData.grammar.empty() || chatData.format != COMMON_CHAT_FORMAT_PEG_NATIVE || chatData.thinking_start_tag != "<|content_thinking|>" || std::find(tokens.begin(), tokens.end(), marker) == tokens.end()) return;
 	const auto tools = common_chat_tools_to_json_oaicompat(inputs.tools);
 	const auto parser = build_chat_peg_parser(common_peg_tokens(vocab), [&](common_chat_peg_builder& p){
 		auto calls = p.choice();
@@ -26,8 +25,7 @@ static void ConstrainInklingToolGrammar(const llama_vocab* vocab, const common_c
 			const auto name = p.literal(function.at("name").dump());
 			const auto schema = common_chat_tool_parameters(function);
 			const auto arguments = p.schema(p.json(), "tool-" + std::to_string(i) + "-schema", schema);
-			calls |= p.literal("{") << p.json_member("name", name) << p.literal(",")
-				<< p.json_member("args", arguments) << p.literal("}") + p.token("<|end_message|>");
+			calls |= p.literal("{") << p.json_member("name", name) << p.literal(",") << p.json_member("args", arguments) << p.literal("}") + p.token("<|end_message|>");
 		}
 		const auto start = p.token(marker);
 		const auto next = p.token("<|message_model|>") + p.until(start) + start + calls;
@@ -444,15 +442,15 @@ namespace Stud::Internal{
 }
 StudError Stud::Internal::RetokenizeChat(const char* slotName, bool rebuildMemory){
 	const auto model = GetModel(slotName);
-	auto& lane = Stud::Internal::ActiveLane(slotName);
+	auto& lane = ActiveLane(slotName);
 	lane.endsWithEOG = false;
-	Stud::Internal::EnsureMessageMediaAligned(lane);
+	EnsureMessageMediaAligned(lane);
 	if(!model->session.ctx || !lane.sampler || !model->session.vocab) return StudError::ModelNotLoaded;
 	ScopedRetokenizationCallback retokenizing(slotName);
 	const bool toolsEnabled = !model->session.tools.empty();
 	const auto hasUser = std::any_of(lane.messages.begin(), lane.messages.end(), [](const common_chat_msg& message){ return message.role == "user"; });
 	if(!hasUser){
-		Stud::Internal::ClearSessionMemoryAndSpeculativeState(model);
+		ClearSessionMemoryAndSpeculativeState(model);
 		lane.cachedTokens.clear();
 		if(lane.sampler) llama_sampler_reset(lane.sampler);
 		model->session.syntax = {};
@@ -465,9 +463,9 @@ StudError Stud::Internal::RetokenizeChat(const char* slotName, bool rebuildMemor
 		return visionError;
 	}
 	common_chat_params chatData;
-	const auto applyError = Stud::Internal::BuildChatTemplateParams(slotName, chatData, lane.messages, false, toolsEnabled);
+	const auto applyError = BuildChatTemplateParams(slotName, chatData, lane.messages, false, toolsEnabled);
 	if(applyError != StudError::Success) return applyError;
-	const auto syntaxError = Stud::Internal::LoadChatSyntax(model->session, chatData);
+	const auto syntaxError = LoadChatSyntax(model->session, chatData);
 	if(syntaxError != StudError::Success) return syntaxError;
 	std::vector<llama_token> promptTokens;
 	if(!TokenizePrompt(slotName, chatData.prompt.str(), promptTokens)) return StudError::CantTokenizePrompt;
@@ -488,7 +486,7 @@ StudError Stud::Internal::RetokenizeChat(const char* slotName, bool rebuildMemor
 	}
 	if(newSize > static_cast<size_t>(llama_n_ctx(model->session.ctx))){
 		if(rebuildMemory){
-			Stud::Internal::ClearSessionMemoryAndSpeculativeState(model);
+			ClearSessionMemoryAndSpeculativeState(model);
 			lane.cachedTokens.clear();
 			if(lane.sampler) llama_sampler_reset(lane.sampler);
 		}
@@ -497,11 +495,11 @@ StudError Stud::Internal::RetokenizeChat(const char* slotName, bool rebuildMemor
 	if(rebuildMemory){
 		prefix = 0;
 		suffix = 0;
-		Stud::Internal::ClearSessionMemoryAndSpeculativeState(model);
-	} else if(!canShift && prefix == 0){ Stud::Internal::ClearSessionMemoryAndSpeculativeState(model); }
+		ClearSessionMemoryAndSpeculativeState(model);
+	} else if(!canShift && prefix == 0){ ClearSessionMemoryAndSpeculativeState(model); }
 	if(!canShift && newSize < oldSize && matchedPrefix < newSize){
 		prefix = 0;
-		Stud::Internal::ClearSessionMemoryAndSpeculativeState(model);
+		ClearSessionMemoryAndSpeculativeState(model);
 	}
 	if(canShift && suffix > 0){
 		const auto suffixStart = static_cast<llama_pos>(oldSize - suffix);
@@ -512,13 +510,13 @@ StudError Stud::Internal::RetokenizeChat(const char* slotName, bool rebuildMemor
 		}
 	} else{
 		suffix = 0;
-		if(!rebuildMemory && prefix < oldSize && !Stud::Internal::RemoveSessionMemoryAfter(model->session, static_cast<llama_pos>(prefix))){
-			Stud::Internal::ClearSessionMemoryAndSpeculativeState(model);
+		if(!rebuildMemory && prefix < oldSize && !RemoveSessionMemoryAfter(model->session, static_cast<llama_pos>(prefix))){
+			ClearSessionMemoryAndSpeculativeState(model);
 			lane.cachedTokens.clear();
 			if(lane.sampler) llama_sampler_reset(lane.sampler);
 			return StudError::LlamaDecodeError;
 		}
-		if(model->session.speculative && prefix > 0 && prefix < oldSize) Stud::Internal::FreeSpeculativeContext(model->session);
+		if(model->session.speculative && prefix > 0 && prefix < oldSize) FreeSpeculativeContext(model->session);
 	}
 	llama_sampler_reset(lane.sampler);
 	for(size_t i = 0; i < prefix; ++i) llama_sampler_accept(lane.sampler, promptTokens[i]);
@@ -528,9 +526,9 @@ StudError Stud::Internal::RetokenizeChat(const char* slotName, bool rebuildMemor
 	if(batchSize > 0){
 		for(size_t i = prefix; i < decodeEnd; i += evaluationBatchSize){
 			const int tokenCount = std::min(evaluationBatchSize, static_cast<int>(decodeEnd - i));
-			const auto decodeError = Stud::Internal::DecodeTokenBatch(model->session, &promptTokens[i], tokenCount, static_cast<llama_pos>(i));
+			const auto decodeError = DecodeTokenBatch(model->session, &promptTokens[i], tokenCount, static_cast<llama_pos>(i));
 			if(decodeError != StudError::Success){
-				Stud::Internal::ClearSessionMemoryAndSpeculativeState(model);
+				ClearSessionMemoryAndSpeculativeState(model);
 				lane.cachedTokens.clear();
 				if(lane.sampler) llama_sampler_reset(lane.sampler);
 				return decodeError;

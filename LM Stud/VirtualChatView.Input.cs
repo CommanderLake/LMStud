@@ -5,22 +5,22 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 namespace LMStud{
 	internal sealed partial class VirtualChatView{
-		private ChatMessage _selected;
-		private ChatMessage _pressedMessage;
-		private ChatMessage _rightClickedMessage;
-		private ChatMessage _contextMessage;
-		private ChatMessageAction _pressedAction;
-		private ContextMenuStrip _messageMenu;
-		private ToolTip _toolTip;
-		private string _hoverText;
-		private Point _mouseDown;
 		private int _anchor;
 		private int _caret;
-		private int _wheelRemainder;
+		private ChatMessage _contextMessage;
+		private string _hoverText;
+		private ContextMenuStrip _messageMenu;
+		private Point _mouseDown;
 		private float _preferredCaretX = float.NaN;
+		private ChatMessageAction _pressedAction;
+		private ChatMessage _pressedMessage;
+		private ChatMessage _rightClickedMessage;
+		private ChatMessage _selected;
+		private bool _selectedWord;
 		private bool _selecting;
 		private bool _selectionMoved;
-		private bool _selectedWord;
+		private ToolTip _toolTip;
+		private int _wheelRemainder;
 		private int SelectionStart => Math.Min(_anchor, _caret);
 		private int SelectionLength => Math.Abs(_caret - _anchor);
 		private void InitializeInput(){
@@ -28,16 +28,17 @@ namespace LMStud{
 			_messageMenu = new ContextMenuStrip();
 			var copy = new ToolStripMenuItem(Resources.GetString("Copy"), null, (sender, args) => CopySelection());
 			var selectAll = new ToolStripMenuItem(Resources.GetString("SelectAll"), null, (sender, args) => SelectAll(_contextMessage));
-			_messageMenu.Items.AddRange(new ToolStripItem[]{copy, selectAll, new ToolStripSeparator()});
-			var actions = new[]{ChatMessageAction.Reasoning, ChatMessageAction.Regenerate, ChatMessageAction.Edit, ChatMessageAction.Delete,
-				ChatMessageAction.Apply, ChatMessageAction.Cancel};
-			foreach(var action in actions)
-				_messageMenu.Items.Add(new ToolStripMenuItem(ActionText(action), null, (sender, args) => InvokeAction(_contextMessage, action)){ Tag = action });
+			_messageMenu.Items.AddRange(new ToolStripItem[]{ copy, selectAll, new ToolStripSeparator() });
+			var actions = new[]{ ChatMessageAction.Reasoning, ChatMessageAction.Regenerate, ChatMessageAction.Edit, ChatMessageAction.Delete, ChatMessageAction.Apply, ChatMessageAction.Cancel };
+			foreach(var action in actions) _messageMenu.Items.Add(new ToolStripMenuItem(ActionText(action), null, (sender, args) => InvokeAction(_contextMessage, action)){ Tag = action });
 			_messageMenu.Opening += (sender, args) => {
 				var message = _rightClickedMessage ?? (IsInViewport(_selected) ? _selected : MessageAt(0));
 				_rightClickedMessage = null;
 				_contextMessage = message;
-				if(message == null){ args.Cancel = true; return; }
+				if(message == null){
+					args.Cancel = true;
+					return;
+				}
 				copy.Enabled = message == _selected && SelectionLength > 0;
 				selectAll.Enabled = message != EditingMessage;
 				foreach(ToolStripItem item in _messageMenu.Items){
@@ -59,7 +60,7 @@ namespace LMStud{
 			if(action == ChatMessageAction.Reasoning){
 				if(_selected == message) SelectMessage(null);
 				message.ShowReasoning = !message.ShowReasoning;
-			} else MessageAction?.Invoke(message, action);
+			} else{ MessageAction?.Invoke(message, action); }
 		}
 		private void EditorOnKeyDown(object sender, KeyEventArgs e){
 			if(e.KeyCode == Keys.Escape && e.Modifiers == Keys.None) InvokeAction(EditingMessage, ChatMessageAction.Cancel);
@@ -69,23 +70,23 @@ namespace LMStud{
 		}
 		private ChatMessageAction ActionAt(ChatMessage message, Point point){
 			if(message == null) return ChatMessageAction.None;
-			var top = MessageTop(message) - _scrollOffset;
+			var top = MessageTop(message) - ScrollOffset;
 			if(point.Y < top || point.Y >= top + HeaderHeight) return ChatMessageAction.None;
 			foreach(var action in ActionsFor(message))
-				if(ActionBounds(message, action, (int)top).Contains(point)) return action;
+				if(ActionBounds(message, action, (int)top).Contains(point))
+					return action;
 			return ActionBounds(message, ChatMessageAction.Reasoning, (int)top).Contains(point) ? ChatMessageAction.Reasoning : ChatMessageAction.None;
 		}
 		private bool IsInViewport(ChatMessage message){
 			if(message == null || message.ViewIndex < 0) return false;
-			var top = MessageTop(message) - _scrollOffset;
+			var top = MessageTop(message) - ScrollOffset;
 			return top < PageHeight && top + message.ViewHeight > 0;
 		}
 		private bool IsOverBody(ChatMessage message, Point point){
-			return message != null && message != EditingMessage && point.X >= RowInset && point.X < _viewWidth - RowInset &&
-				point.Y >= MessageTop(message) - _scrollOffset + HeaderHeight;
+			return message != null && message != EditingMessage && point.X >= RowInset && point.X < _viewWidth - RowInset && point.Y >= MessageTop(message) - ScrollOffset + HeaderHeight;
 		}
 		private Point ToTextPoint(ChatMessage message, Point point){
-			var y = _scrollOffset + point.Y - MessageTop(message) - HeaderHeight - BodyPadding;
+			var y = ScrollOffset + point.Y - MessageTop(message) - HeaderHeight - BodyPadding;
 			return new Point(point.X - RowInset - BodyPadding + message.HorizontalOffset, (int)Math.Max(int.MinValue, Math.Min(int.MaxValue, y)));
 		}
 		private void SelectMessage(ChatMessage message){
@@ -129,15 +130,17 @@ namespace LMStud{
 				_selectionMoved = false;
 				_selectedWord = false;
 				Capture = true;
-			} else SelectMessage(null);
+			} else{ SelectMessage(null); }
 			Invalidate();
 		}
 		protected override void OnMouseMove(MouseEventArgs e){
 			base.OnMouseMove(e);
-			if(_pressedAction != ChatMessageAction.None){ Invalidate(); return; }
+			if(_pressedAction != ChatMessageAction.None){
+				Invalidate();
+				return;
+			}
 			if(_selecting && _selected != null){
-				if(Math.Abs(e.X - _mouseDown.X) >= SystemInformation.DragSize.Width/2 || Math.Abs(e.Y - _mouseDown.Y) >= SystemInformation.DragSize.Height/2)
-					_selectionMoved = true;
+				if(Math.Abs(e.X - _mouseDown.X) >= SystemInformation.DragSize.Width/2 || Math.Abs(e.Y - _mouseDown.Y) >= SystemInformation.DragSize.Height/2) _selectionMoved = true;
 				if(!_selectedWord || _selectionMoved) _caret = GetLayout(_selected).Renderer.HitTestText(ToTextPoint(_selected, e.Location));
 				Cursor = Cursors.IBeam;
 				Invalidate();
@@ -146,10 +149,9 @@ namespace LMStud{
 			var message = MessageAt(e.Y);
 			var action = ActionAt(message, e.Location);
 			var body = IsOverBody(message, e.Location);
-			if(body && _layouts.TryGetValue(message, out var layout))
-				Cursor = layout.Renderer.HitTestLink(ToTextPoint(message, e.Location)) == null ? Cursors.IBeam : Cursors.Hand;
+			if(body && _layouts.TryGetValue(message, out var layout)) Cursor = layout.Renderer.HitTestLink(ToTextPoint(message, e.Location)) == null ? Cursors.IBeam : Cursors.Hand;
 			else Cursor = CanInvoke(message, action) ? Cursors.Hand : Cursors.Default;
-			var tip = action == ChatMessageAction.None ? (body ? null : message?.Detail ?? message?.Speaker) : ActionText(action);
+			var tip = action == ChatMessageAction.None ? body ? null : message?.Detail ?? message?.Speaker : ActionText(action);
 			if(_hoverText == tip) return;
 			_hoverText = tip;
 			_toolTip.SetToolTip(this, tip);
@@ -206,7 +208,7 @@ namespace LMStud{
 				_wheelRemainder += e.Delta;
 				var detents = _wheelRemainder/120;
 				_wheelRemainder %= 120;
-				if(detents != 0) ScrollTo(_scrollOffset - detents*(lines < 0 ? PageHeight : (long)lines*TextFont.Height), true);
+				if(detents != 0) ScrollTo(ScrollOffset - detents*(lines < 0 ? PageHeight : (long)lines*TextFont.Height), true);
 			}
 			if(e is HandledMouseEventArgs handled) handled.Handled = true;
 		}
@@ -221,15 +223,20 @@ namespace LMStud{
 		protected override bool IsInputKey(Keys keyData){return IsNavigationKey(keyData & Keys.KeyCode) || base.IsInputKey(keyData);}
 		private static bool IsNavigationKey(Keys key){
 			switch(key){
-				case Keys.Left: case Keys.Right: case Keys.Up: case Keys.Down:
-				case Keys.Home: case Keys.End: case Keys.PageUp: case Keys.PageDown: return true;
+				case Keys.Left:
+				case Keys.Right:
+				case Keys.Up:
+				case Keys.Down:
+				case Keys.Home:
+				case Keys.End:
+				case Keys.PageUp:
+				case Keys.PageDown: return true;
 				default: return false;
 			}
 		}
 		protected override void OnKeyDown(KeyEventArgs e){
-			if(e.Control && e.KeyCode == Keys.C) CopySelection();
-			else if(e.Control && e.KeyCode == Keys.A) SelectAll(_selected ?? MessageAt(0));
-			else if(e.KeyCode == Keys.Escape && SelectionLength > 0){
+			if(e.Control && e.KeyCode == Keys.C){ CopySelection(); } else if(e.Control && e.KeyCode == Keys.A){ SelectAll(_selected ?? MessageAt(0)); } else if
+				(e.KeyCode == Keys.Escape && SelectionLength > 0){
 				_anchor = _caret;
 				Invalidate();
 			} else if(IsNavigationKey(e.KeyCode)){
@@ -242,22 +249,32 @@ namespace LMStud{
 		}
 		private void ScrollWithKey(Keys key){
 			switch(key){
-				case Keys.Up: ScrollTo(_scrollOffset - TextFont.Height, true); break;
-				case Keys.Down: ScrollTo(_scrollOffset + TextFont.Height, true); break;
-				case Keys.PageUp: ScrollTo(_scrollOffset - PageHeight, true); break;
-				case Keys.PageDown: ScrollTo(_scrollOffset + PageHeight, true); break;
-				case Keys.Home: ScrollTo(0, true); break;
-				case Keys.End: ScrollTo(MaximumOffset, true); break;
+				case Keys.Up:
+					ScrollTo(ScrollOffset - TextFont.Height, true);
+					break;
+				case Keys.Down:
+					ScrollTo(ScrollOffset + TextFont.Height, true);
+					break;
+				case Keys.PageUp:
+					ScrollTo(ScrollOffset - PageHeight, true);
+					break;
+				case Keys.PageDown:
+					ScrollTo(ScrollOffset + PageHeight, true);
+					break;
+				case Keys.Home:
+					ScrollTo(0, true);
+					break;
+				case Keys.End:
+					ScrollTo(MaximumOffset, true);
+					break;
 			}
 		}
 		private bool MoveSelection(Keys key, bool extend, bool control){
 			var renderer = GetLayout(_selected).Renderer;
 			var position = _caret;
-			if(!extend && SelectionLength > 0 && (key == Keys.Left || key == Keys.Right))
-				position = key == Keys.Left ? SelectionStart : SelectionStart + SelectionLength;
+			if(!extend && SelectionLength > 0 && (key == Keys.Left || key == Keys.Right)) position = key == Keys.Left ? SelectionStart : SelectionStart + SelectionLength;
 			else position = renderer.MoveCaret(position, key, control, Math.Max(TextFont.Height, PageHeight - TextFont.Height), ref _preferredCaretX);
-			if(!extend && position == _caret && SelectionLength == 0 && !control &&
-				(key == Keys.Up || key == Keys.Down || key == Keys.PageUp || key == Keys.PageDown)){
+			if(!extend && position == _caret && SelectionLength == 0 && !control && (key == Keys.Up || key == Keys.Down || key == Keys.PageUp || key == Keys.PageDown)){
 				SelectMessage(null);
 				return false;
 			}
@@ -273,8 +290,8 @@ namespace LMStud{
 			else if(left >= _selected.HorizontalOffset + (long)TextWidth) _selected.HorizontalOffset = Math.Min(horizontalRange, left - TextWidth + 1);
 			var top = MessageTop(_selected) + HeaderHeight + BodyPadding + (long)caret.Top;
 			var bottom = top + (long)Math.Ceiling(caret.Height);
-			if(top < _scrollOffset + BodyPadding) ScrollTo(top - BodyPadding, true);
-			else if(bottom > _scrollOffset + PageHeight - BodyPadding) ScrollTo(bottom - PageHeight + BodyPadding, true);
+			if(top < ScrollOffset + BodyPadding) ScrollTo(top - BodyPadding, true);
+			else if(bottom > ScrollOffset + PageHeight - BodyPadding) ScrollTo(bottom - PageHeight + BodyPadding, true);
 		}
 		private void SelectAll(ChatMessage message){
 			if(message == null || message.ViewIndex < 0 || message == EditingMessage) return;

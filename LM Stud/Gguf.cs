@@ -5,13 +5,13 @@ namespace LMStud{
 		private readonly JsonNode _inspection;
 		internal readonly int ContextLength;
 		internal readonly int OffloadLayers;
-		internal IEnumerable<JsonProperty> Metadata => _inspection["metadata"].Properties();
-		internal string ChatTemplate => _inspection.GetString("chatTemplate");
 		private Gguf(string json, int contextLength, int offloadLayers){
 			_inspection = new JsonNode(json);
 			ContextLength = contextLength;
 			OffloadLayers = offloadLayers;
 		}
+		internal IEnumerable<JsonProperty> Metadata => _inspection["metadata"].Properties();
+		internal string ChatTemplate => _inspection.GetString("chatTemplate");
 		internal static Gguf Inspect(string path){
 			var json = NativeMethods.ReadUtf8AndFreeOptional(NativeMethods.InspectGguf(path, out var contextLength, out var offloadLayers));
 			return json == null ? null : new Gguf(json, contextLength, offloadLayers);

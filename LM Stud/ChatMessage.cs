@@ -10,19 +10,18 @@ namespace LMStud{
 		internal readonly MessageRole Role;
 		private bool _markdown;
 		private bool _nativeBacked = true;
-		private string _speaker;
 		private bool _showReasoning;
-		internal event Action<ChatMessage, bool> Changed;
+		private string _speaker;
 		internal string ApiContent;
 		internal string ApiReplayKey;
 		internal string ApiToolCallId;
 		internal List<APIClient.ToolCall> ApiToolCalls;
 		internal string Detail;
-		internal int TTSPosition;
-		internal int ViewIndex = -1;
-		internal int MeasuredLayout = -1;
-		internal long ViewHeight;
 		internal int HorizontalOffset;
+		internal int MeasuredLayout = -1;
+		internal int TTSPosition;
+		internal long ViewHeight;
+		internal int ViewIndex = -1;
 		internal ChatMessage(MessageRole role, string think, string message, bool markdown){
 			Role = role;
 			_speaker = role.ToString();
@@ -69,6 +68,7 @@ namespace LMStud{
 				Changed?.Invoke(this, true);
 			}
 		}
+		internal event Action<ChatMessage, bool> Changed;
 		internal void UpdateText(string think, string message){SetText(think, message, true);}
 		internal void SetText(string think, string message, bool streaming = false){
 			var oldText = DisplayText;

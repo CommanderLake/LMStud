@@ -555,8 +555,7 @@ public:
 		return StudError::Success;
 	}
 };
-static StudError GenerateApiReply(const char* slotName, Stud::StudSession& session, PromptMessage inputMessage, int predictionCount,
-	bool callback, float temperature, float topP, ApiUsage& usage, char** responseJson){
+static StudError GenerateApiReply(const char* slotName, Stud::StudSession& session, PromptMessage inputMessage, int predictionCount, bool callback, float temperature, float topP, ApiUsage& usage, char** responseJson){
 	ScopedApiSampler apiSampler(session);
 	const auto samplerError = apiSampler.Override(temperature, topP);
 	if(samplerError != StudError::Success) return samplerError;
@@ -590,7 +589,6 @@ StudError GenerateForAPI(const char* slotName, const Stud::MessageRole role, con
 	ApiUsage usage;
 	return GenerateApiReply(slotName, model->session, std::move(input), predictionCount, callback, -1.0f, -1.0f, usage, responseJson);
 }
-
 namespace Stud{
 	struct LocalApiSnapshot{
 		uint64_t contextEpoch = 0;
@@ -602,7 +600,6 @@ namespace Stud{
 		bool endsWithEOG = true;
 	};
 }
-
 static std::vector<uint8_t> CaptureBackendState(llama_context* ctx){
 	std::vector<uint8_t> state(llama_state_get_size(ctx));
 	if(state.empty()) throw std::runtime_error("The model context has no serializable state.");
@@ -611,7 +608,6 @@ static std::vector<uint8_t> CaptureBackendState(llama_context* ctx){
 	state.resize(written);
 	return state;
 }
-
 class ScopedLocalApiChat{
 	const char* slotName;
 	Stud::StudModel& model;
@@ -645,9 +641,7 @@ public:
 		session.localApi = nullptr;
 		session.stop.store(false);
 		SwapChat();
-		try{
-			if(Stud::Internal::RestoreBackendState(session, backend.data(), backend.size()) == backend.size()) return true;
-		} catch(...){}
+		try{ if(Stud::Internal::RestoreBackendState(session, backend.data(), backend.size()) == backend.size()) return true; } catch(...){}
 		try{ if(RetokenizeChat(slotName, true) == StudError::Success) return true; } catch(...){}
 		Stud::Internal::FreeSpeculativeContext(session);
 		if(session.memory) llama_memory_clear(session.memory, true);
@@ -657,7 +651,6 @@ public:
 		return false;
 	}
 };
-
 static StudError ParseApiMessage(const char* json, PromptMessage& input){
 	std::vector<common_chat_msg> messages;
 	std::vector<Stud::MessageMedia> media;
@@ -667,11 +660,9 @@ static StudError ParseApiMessage(const char* json, PromptMessage& input){
 	input = {std::move(messages.front()), std::move(media.front())};
 	return StudError::Success;
 }
-
 static StudError PrepareLocalApiChat(const char* slotName, Stud::StudModel& model, const Stud::LocalApiSnapshot* prior, const char* historyJson){
 	auto& session = model.session;
-	if(prior && prior->contextEpoch == model.contextEpoch && prior->instructions == session.systemPrompt
-		&& Stud::Internal::RestoreBackendState(session, prior->backend.data(), prior->backend.size()) == prior->backend.size()){
+	if(prior && prior->contextEpoch == model.contextEpoch && prior->instructions == session.systemPrompt && Stud::Internal::RestoreBackendState(session, prior->backend.data(), prior->backend.size()) == prior->backend.size()){
 		session.lane.messages = prior->messages;
 		session.lane.messageMedia = prior->media;
 		session.lane.cachedTokens = prior->tokens;
@@ -684,10 +675,23 @@ static StudError PrepareLocalApiChat(const char* slotName, Stud::StudModel& mode
 	if(reset != StudError::Success || !historyJson || !*SkipJsonWhitespace(historyJson)) return reset;
 	return SyncChatMessagesJson(slotName, historyJson);
 }
-
-StudError GenerateLocalApi(const char* slotName, const char* messageJson, const char* historyJson, const char* instructions, const char* toolsJson,
-	int nPredict, float temperature, float topP, const Stud::LocalApiSnapshot* prior, bool captureSnapshot, Stud::LocalApiSnapshot** snapshot,
-	Stud::LocalApiTextCallback text, Stud::LocalApiCancelCallback cancel, void* userData, char** responseJson, int* tokenCount, char** detail){
+StudError GenerateLocalApi(const char* slotName,
+							const char* messageJson,
+							const char* historyJson,
+							const char* instructions,
+							const char* toolsJson,
+							int nPredict,
+							float temperature,
+							float topP,
+							const Stud::LocalApiSnapshot* prior,
+							bool captureSnapshot,
+							Stud::LocalApiSnapshot** snapshot,
+							Stud::LocalApiTextCallback text,
+							Stud::LocalApiCancelCallback cancel,
+							void* userData,
+							char** responseJson,
+							int* tokenCount,
+							char** detail){
 	if(snapshot) *snapshot = nullptr;
 	if(responseJson) *responseJson = nullptr;
 	if(tokenCount) *tokenCount = 0;
@@ -760,7 +764,6 @@ StudError GenerateLocalApi(const char* slotName, const char* messageJson, const 
 		return report(StudError::Generic);
 	}
 }
-
 void FreeLocalApiSnapshot(Stud::LocalApiSnapshot* snapshot){ delete snapshot; }
 void AddTool(const char* slotName, const char* name, const char* description, const char* parameters, const Stud::ToolHandlerFn handler){
 	if(!name) return;

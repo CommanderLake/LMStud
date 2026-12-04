@@ -280,8 +280,8 @@ namespace LMStud{
 					.ThenBy(slot => slot.HasUse(ModelSlotUse.Chat)).FirstOrDefault();
 			var normalized = NormalizeServerModelName(requestedModel);
 			return candidates.FirstOrDefault(slot => string.Equals(slot.Name, normalized, StringComparison.OrdinalIgnoreCase))
-				?? candidates.FirstOrDefault(slot => string.Equals(slot.DisplayModel(), requestedModel, StringComparison.OrdinalIgnoreCase)
-					|| string.Equals(slot.ApiModel, requestedModel, StringComparison.OrdinalIgnoreCase));
+					?? candidates.FirstOrDefault(slot => string.Equals(slot.DisplayModel(), requestedModel, StringComparison.OrdinalIgnoreCase)
+														|| string.Equals(slot.ApiModel, requestedModel, StringComparison.OrdinalIgnoreCase));
 		}
 		private static List<ModelSlot> GetServerSlots(){
 			List<ModelSlot> candidates;
@@ -308,9 +308,7 @@ namespace LMStud{
 			if(slot == null || slot.Source != ModelSlotSource.Local) return false;
 			return SamePath(slot.ResolveLocalPath(), NativeMethods.LoadedLocalModelPath(slot.Name));
 		}
-		internal static List<string> GetLoadedLocalSlotNames(){
-			return Common.LoadedLocalSlots.Keys.Where(NativeMethods.IsModelSlotLoaded).ToList();
-		}
+		internal static List<string> GetLoadedLocalSlotNames(){return Common.LoadedLocalSlots.Keys.Where(NativeMethods.IsModelSlotLoaded).ToList();}
 		internal static List<string> GetLoadedLocalSlotNamesForPath(string modelPath){
 			return string.IsNullOrWhiteSpace(modelPath) ? new List<string>()
 				: Common.LoadedLocalSlots.Keys.Where(slotName => SamePath(NativeMethods.LoadedLocalModelPath(slotName), modelPath)).ToList();
@@ -460,9 +458,17 @@ namespace LMStud{
 		}
 		private static string ExecuteLocalModelTool(ModelSlot slot, string prompt, string instructions, int maxTokens, Action<string> streamCallback){
 			var message = Json.Object(Json.P("role", "user"), Json.P("content", prompt));
-			if(!Generation.GenerateLocalApi(slot.Name, message, null, null, out var response, out _, out var tokenCount, out var error,
-				maxTokens, GetLocalToolInstructions(slot, instructions), streamCallback))
-				return ErrorJson(Form1.CombineErrorDetails(Resources.Local_model_tool_slot_could_not_generate_a_response__ + slot.Name, error));
+			if(!Generation.GenerateLocalApi(slot.Name,
+											message,
+											null,
+											null,
+											out var response,
+											out _,
+											out var tokenCount,
+											out var error,
+											maxTokens,
+											GetLocalToolInstructions(slot, instructions),
+											streamCallback)) return ErrorJson(Form1.CombineErrorDetails(Resources.Local_model_tool_slot_could_not_generate_a_response__ + slot.Name, error));
 			return Json.Object(Json.P("slot", slot.Name),
 								Json.P("source", "local"),
 								Json.P("model", slot.DisplayModel()),

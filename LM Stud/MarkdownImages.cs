@@ -314,9 +314,8 @@ namespace LMStud{
 			foreach(var image in images){
 				if(!TryGetVisionUrl(image.Source, responses, out var imageUrl)) continue;
 				AppendTextPart(parts, markdown.Substring(position, image.Start - position), responses);
-				parts.Add(responses
-					? Json.Object(Json.P("type", "input_image"), Json.P("image_url", imageUrl))
-					: Json.Object(Json.P("type", "image_url"), Json.P("image_url", Json.Object(Json.P("url", imageUrl)))));
+				parts.Add(responses ? Json.Object(Json.P("type", "input_image"), Json.P("image_url", imageUrl))
+							: Json.Object(Json.P("type", "image_url"), Json.P("image_url", Json.Object(Json.P("url", imageUrl)))));
 				position = image.Start + image.Length;
 				hasImages = true;
 			}

@@ -180,23 +180,31 @@ namespace LMStud{
 			ThreadPool.QueueUserWorkItem(_ => {
 				string targetPath = null;
 				string error = null;
-				bool cancelled = false;
+				var cancelled = false;
 				try{
 					var result = NativeMethods.DownloadHuggingFaceModel(modelsDirectory, _huggingFaceUrl, repo, revision, file, ReportProgress, out var text, out var transferError);
 					var detail = NativeMethods.ReadUtf8AndFreeOptional(text);
 					switch(result){
-						case NativeMethods.HugDownloadResult.Success: targetPath = detail; break;
-						case NativeMethods.HugDownloadResult.Cancelled: cancelled = true; break;
-						case NativeMethods.HugDownloadResult.InvalidPath: error = string.Format(Resources.Download_Invalid_Path, detail); break;
-						case NativeMethods.HugDownloadResult.InvalidGguf: error = string.Format(Resources.Download_Invalid_GGUF, detail); break;
+						case NativeMethods.HugDownloadResult.Success:
+							targetPath = detail;
+							break;
+						case NativeMethods.HugDownloadResult.Cancelled:
+							cancelled = true;
+							break;
+						case NativeMethods.HugDownloadResult.InvalidPath:
+							error = string.Format(Resources.Download_Invalid_Path, detail);
+							break;
+						case NativeMethods.HugDownloadResult.InvalidGguf:
+							error = string.Format(Resources.Download_Invalid_GGUF, detail);
+							break;
 						case NativeMethods.HugDownloadResult.TransferFailed:
 							error = detail + "\r\n" + string.Format(Resources.Download_failed_with_error_code___0_, transferError);
 							break;
-						default: error = detail; break;
+						default:
+							error = detail;
+							break;
 					}
-				} catch(Exception ex){
-					error = ex.Message;
-				}
+				} catch(Exception ex){ error = ex.Message; }
 				try{
 					BeginInvoke(new MethodInvoker(() => {
 						progressBar1.Value = 0;

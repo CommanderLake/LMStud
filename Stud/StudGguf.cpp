@@ -17,16 +17,12 @@
 #include <sstream>
 #include <stdexcept>
 #include <utility>
-
 namespace{
 	constexpr size_t ArrayPreviewLimit = 32;
 	constexpr uint64_t GgufHeaderSize = 24;
 	constexpr size_t ShardSuffixSize = 20;
 	using Stud::GgufKind;
-
-	bool EndsWith(std::string_view text, std::string_view suffix){
-		return text.size() >= suffix.size() && text.substr(text.size() - suffix.size()) == suffix;
-	}
+	bool EndsWith(std::string_view text, std::string_view suffix){ return text.size() >= suffix.size() && text.substr(text.size() - suffix.size()) == suffix; }
 	std::string LowerAscii(std::string value){
 		for(auto& c : value) if(c >= 'A' && c <= 'Z') c += 'a' - 'A';
 		return value;
@@ -55,12 +51,9 @@ namespace{
 	}
 	bool IsFile(std::string_view path){
 		std::error_code error;
-		return std::filesystem::is_regular_file(std::filesystem::u8path(path), error);
+		return is_regular_file(std::filesystem::u8path(path), error);
 	}
-	bool IsVisionProjector(const std::filesystem::path& path){
-		return LowerAscii(path.stem().u8string()).find("mmproj") != std::string::npos;
-	}
-
+	bool IsVisionProjector(const std::filesystem::path& path){ return LowerAscii(path.stem().u8string()).find("mmproj") != std::string::npos; }
 	class GgufReader{
 		std::unique_ptr<FILE, decltype(&std::fclose)> file;
 		std::array<char, 64 * 1024> buffer;
@@ -92,7 +85,7 @@ namespace{
 				size -= chunk;
 			}
 		}
-		template<class T> T Read(){
+		template <class T> T Read(){
 			T value;
 			Read(&value, sizeof(value));
 			return value;
@@ -109,13 +102,13 @@ namespace{
 			} else if(size != 0){
 				Refill();
 				if(size > buffered) throw std::runtime_error("Truncated GGUF file");
-				offset = static_cast<size_t>(size);
+				offset = size;
 			}
 		}
 		std::string ReadString(){
 			const auto size = Read<uint64_t>();
 			if(size > remaining || size > std::string().max_size()) throw std::runtime_error("Invalid GGUF string size");
-			std::string value(static_cast<size_t>(size), '\0');
+			std::string value((size), '\0');
 			Read(value.data(), value.size());
 			return value;
 		}
@@ -126,8 +119,7 @@ namespace{
 			return std::memcmp(magic, GGUF_MAGIC, sizeof(magic)) == 0;
 		}
 	};
-
-	template<class Float> std::string FormatFloat(Float value, int precision){
+	template <class Float> std::string FormatFloat(Float value, int precision){
 		std::ostringstream text;
 		text.imbue(std::locale::classic());
 		text << std::setprecision(precision) << value;
@@ -163,9 +155,7 @@ namespace{
 			text += ReadScalar(reader, static_cast<gguf_type>(type));
 		}
 		const auto unread = count - retained;
-		if(type == GGUF_TYPE_STRING){
-			for(uint64_t i = 0; i < unread; ++i) reader.Skip(reader.Read<uint64_t>());
-		} else{
+		if(type == GGUF_TYPE_STRING){ for(uint64_t i = 0; i < unread; ++i) reader.Skip(reader.Read<uint64_t>()); } else{
 			if(unread > std::numeric_limits<uint64_t>::max() / sizes[type]) throw std::runtime_error("Invalid GGUF array size");
 			reader.Skip(unread * sizes[type]);
 		}
@@ -191,8 +181,7 @@ namespace{
 		int Count(std::string_view key, bool mtp = false) const{
 			const auto entry = Find(key);
 			if(!entry) return 0;
-			if(mtp ? entry->type != GGUF_TYPE_UINT16 && entry->type != GGUF_TYPE_UINT32
-				   : entry->type != GGUF_TYPE_UINT32 && entry->type != GGUF_TYPE_INT32 && entry->type != GGUF_TYPE_UINT64 && entry->type != GGUF_TYPE_INT64) return 0;
+			if(mtp ? entry->type != GGUF_TYPE_UINT16 && entry->type != GGUF_TYPE_UINT32 : entry->type != GGUF_TYPE_UINT32 && entry->type != GGUF_TYPE_INT32 && entry->type != GGUF_TYPE_UINT64 && entry->type != GGUF_TYPE_INT64) return 0;
 			const auto count = entry->Integer();
 			return count > 0 && count < INT_MAX ? count : 0;
 		}
@@ -201,9 +190,7 @@ namespace{
 			return entry && entry->type == GGUF_TYPE_STRING ? entry->value : std::string();
 		}
 		int ContextLength() const{
-			for(const auto& entry : entries){
-				if(EndsWith(entry.key, ".context_length")) return entry.type == GGUF_TYPE_UINT32 || entry.type == GGUF_TYPE_INT32 ? entry.Integer() : -1;
-			}
+			for(const auto& entry : entries){ if(EndsWith(entry.key, ".context_length")) return entry.type == GGUF_TYPE_UINT32 || entry.type == GGUF_TYPE_INT32 ? entry.Integer() : -1; }
 			return -1;
 		}
 		int OffloadLayers(const std::string& architecture) const{
@@ -214,15 +201,13 @@ namespace{
 			const auto end = Count(architecture + ".loop.end");
 			const auto passes = Count(architecture + ".loop.count");
 			if(start == 0 || end <= start || end > blocks || passes == 0) return 0;
-			const auto slots = blocks + int64_t(passes - 1) * (end - start);
+			const auto slots = blocks + static_cast<int64_t>(passes - 1) * (end - start);
 			return slots < INT_MAX ? static_cast<int>(slots) + 1 : 0;
 		}
 		std::string_view ChatTemplate() const{
 			const auto entry = Find("tokenizer.chat_template");
 			if(entry && entry->type == GGUF_TYPE_STRING && entry->value.find_first_not_of(" \t\r\n") != std::string::npos) return entry->value;
-			for(const auto& candidate : entries){
-				if(candidate.type == GGUF_TYPE_STRING && EndsWith(candidate.key, ".chat_template") && candidate.value.find_first_not_of(" \t\r\n") != std::string::npos) return candidate.value;
-			}
+			for(const auto& candidate : entries){ if(candidate.type == GGUF_TYPE_STRING && EndsWith(candidate.key, ".chat_template") && candidate.value.find_first_not_of(" \t\r\n") != std::string::npos) return candidate.value; }
 			return {};
 		}
 	};
@@ -251,7 +236,7 @@ namespace{
 		for(uint64_t i = 0; i < tensors; ++i){
 			const auto name = reader.ReadString();
 			const auto dimensions = reader.Read<uint32_t>();
-			reader.Skip(uint64_t(dimensions) * 8 + 12);
+			reader.Skip(static_cast<uint64_t>(dimensions) * 8 + 12);
 			if(name.compare(0, 4, "blk.") != 0) continue;
 			const auto end = name.find('.', 4);
 			if(end == std::string::npos) continue;
@@ -282,10 +267,7 @@ namespace{
 		return hasHead ? GgufKind::MtpHead : GgufKind::Model;
 	}
 }
-
-std::string Stud::FirstGgufShard(std::string_view path){
-	return ParseShard(path).number > 1 ? ShardPath(path, 1) : std::string(path);
-}
+std::string Stud::FirstGgufShard(std::string_view path){ return ParseShard(path).number > 1 ? ShardPath(path, 1) : std::string(path); }
 std::string Stud::MissingGgufShard(std::string_view path){
 	const auto shard = ParseShard(path);
 	if(shard.count == 1) return IsFile(path) ? std::string() : std::string(path);
@@ -325,9 +307,7 @@ char* InspectGguf(const char* path, int* contextLength, int* offloadLayers){
 		return _strdup(json.c_str());
 	} catch(...){ return nullptr; }
 }
-char* GetFirstGgufShard(const char* path){
-	try{ return path && ParseShard(path).number > 1 ? _strdup(Stud::FirstGgufShard(path).c_str()) : nullptr; } catch(...){ return nullptr; }
-}
+char* GetFirstGgufShard(const char* path){ try{ return path && ParseShard(path).number > 1 ? _strdup(Stud::FirstGgufShard(path).c_str()) : nullptr; } catch(...){ return nullptr; } }
 char* GetMissingGgufShard(const char* path){
 	try{
 		if(!path) return nullptr;
@@ -358,9 +338,7 @@ std::vector<std::string> Stud::GgufShardPaths(std::string_view path, int maxShar
 	for(int i = 1; i <= shard.count; ++i) paths.push_back(ShardPath(path, i));
 	return paths;
 }
-bool Stud::HasGgufHeader(std::string_view path){
-	try{ return !path.empty() && GgufReader(path).ReadMagic(); } catch(...){ return false; }
-}
+bool Stud::HasGgufHeader(std::string_view path){ try{ return !path.empty() && GgufReader(path).ReadMagic(); } catch(...){ return false; } }
 std::string Stud::FindGgufVisionProjector(std::string_view modelPath){
 	try{
 		const auto directory = std::filesystem::u8path(modelPath).parent_path();

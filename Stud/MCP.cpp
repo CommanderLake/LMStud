@@ -326,8 +326,8 @@ namespace{
 			if(line.empty()) continue;
 			if(line.find(':') == std::string::npos) line = "Authorization: Bearer " + line;
 			const auto name = Lower(Trim(line.substr(0, line.find(':'))));
-			if(!VisibleAscii(line) || !HeaderToken(name) || name == "accept" || name == "content-type" || name == "content-length" || name == "host" || name == "transfer-encoding" || name.compare(0, 4, "mcp-") == 0) throw std::invalid_argument(
-				"The MCP authentication headers contain an invalid or reserved header.");
+			if(!VisibleAscii(line) || !HeaderToken(name) || name == "accept" || name == "content-type" || name == "content-length" || name == "host" || name == "transfer-encoding" || name.compare(0, 4, "mcp-") == 0)
+				throw std::invalid_argument("The MCP authentication headers contain an invalid or reserved header.");
 			headers.push_back(std::move(line));
 		}
 		return headers;
@@ -1001,10 +1001,8 @@ namespace{
 	std::string Description(const Server& server, const Tool& tool){ return "[MCP " + server.id + "] " + tool.description; }
 	template <typename F> void ForAvailableTools(F visit){
 		std::map<std::string, size_t> aliases;
-		for(const auto& pair : servers)
-			if(pair.second->catalog.ready && !pair.second->cancelled) for(const auto& tool : pair.second->catalog.tools) ++aliases[tool.alias];
-		for(const auto& pair : servers)
-			if(pair.second->catalog.ready && !pair.second->cancelled) for(const auto& tool : pair.second->catalog.tools) if(aliases[tool.alias] == 1) visit(*pair.second, tool);
+		for(const auto& pair : servers) if(pair.second->catalog.ready && !pair.second->cancelled) for(const auto& tool : pair.second->catalog.tools) ++aliases[tool.alias];
+		for(const auto& pair : servers) if(pair.second->catalog.ready && !pair.second->cancelled) for(const auto& tool : pair.second->catalog.tools) if(aliases[tool.alias] == 1) visit(*pair.second, tool);
 	}
 }
 char* MCPConnectStdio(const char* serverId, const char* commandLine, const char* directory, const int timeout){

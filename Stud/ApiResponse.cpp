@@ -3,7 +3,6 @@
 #include <charconv>
 #include <cstring>
 #include <stdexcept>
-
 namespace Stud::Api{
 	std::string Lower(std::string text){
 		for(auto& ch : text) if(ch >= 'A' && ch <= 'Z') ch += 'a' - 'A';
@@ -88,16 +87,12 @@ namespace Stud::Api{
 			}
 			calls.push_back({{"id", id}, {"name", name}, {"arguments", Text(*arguments)}});
 		}
-		void AddToolCalls(Json& calls, const Json& content, bool embedded){
-			for(const auto& call : Items(content))
-				if(!embedded || ToolPart(Lower(Text(call, "type")))) AddToolCall(calls, call);
-		}
+		void AddToolCalls(Json& calls, const Json& content, bool embedded){ for(const auto& call : Items(content)) if(!embedded || ToolPart(Lower(Text(call, "type")))) AddToolCall(calls, call); }
 		struct Completion{
 			std::string text, reasoning, refusal;
 			Json calls = Json::array();
 			Json output;
 			Json finish;
-
 			bool HasContent() const{ return !Blank(text) || !Blank(reasoning) || !calls.empty(); }
 			bool ReadResponses(const Json& root){
 				const auto& items = Field(root, "output");
@@ -108,17 +103,10 @@ namespace Stud::Api{
 						const auto& content = Field(item, "content");
 						AppendText(text, ContentText(content));
 						AppendText(reasoning, ContentReasoning(content));
-						for(const auto& part : Items(content))
-							if(Text(part, "type") == "refusal") refusal += Text(part, "refusal");
+						for(const auto& part : Items(content)) if(Text(part, "type") == "refusal") refusal += Text(part, "refusal");
 						AddToolCalls(calls, Field(item, "tool_calls"), false);
 						AddToolCalls(calls, content, true);
-					} else if(type == "output_text"){
-						AppendText(text, Text(Coalesce(Field(item, "text"), Field(item, "content"))));
-					} else if(type == "reasoning"){
-						AppendText(reasoning, ReasoningText(item));
-					} else if(type == "function_call" || type == "tool_call"){
-						AddToolCall(calls, item);
-					}
+					} else if(type == "output_text"){ AppendText(text, Text(Coalesce(Field(item, "text"), Field(item, "content")))); } else if(type == "reasoning"){ AppendText(reasoning, ReasoningText(item)); } else if(type == "function_call" || type == "tool_call"){ AddToolCall(calls, item); }
 				}
 				if(Blank(text) && calls.empty()) AppendText(text, ContentText(Field(root, "output_text")));
 				if(Blank(reasoning)){
@@ -198,11 +186,15 @@ namespace Stud::Api{
 		for(const auto read : {&Completion::ReadResponses, &Completion::ReadChat, &Completion::ReadBlocks, &Completion::ReadMessage, &Completion::ReadCandidates}){
 			Completion completion;
 			if(!(completion.*read)(root)) continue;
-			Json result = {{"content", completion.text}, {"reasoning", OptionalText(completion.reasoning)},
-				{"response_id", Field(root, "id")}, {"output_items", completion.output}, {"refusal", OptionalText(completion.refusal)},
-				{"finish_reason", Coalesce(completion.finish, Field(root, "finish_reason"))}};
-			if(status == "incomplete")
-				result["incomplete_reason"] = Coalesce(Field(Field(root, "incomplete_details"), "reason"), Json("max_output_tokens"));
+			Json result = {
+				{"content", completion.text},
+				{"reasoning", OptionalText(completion.reasoning)},
+				{"response_id", Field(root, "id")},
+				{"output_items", completion.output},
+				{"refusal", OptionalText(completion.refusal)},
+				{"finish_reason", Coalesce(completion.finish, Field(root, "finish_reason"))}
+			};
+			if(status == "incomplete") result["incomplete_reason"] = Coalesce(Field(Field(root, "incomplete_details"), "reason"), Json("max_output_tokens"));
 			if(!Incomplete(result) && !completion.calls.empty()) result["tool_calls"] = std::move(completion.calls);
 			ReadUsage(result, Field(root, "usage"));
 			return result;
@@ -214,15 +206,10 @@ namespace Stud::Api{
 		return _strdup(bytes.c_str());
 	}
 }
-
 char* ParseApiResponse(const char* json){
 	using namespace Stud::Api;
 	try{
 		if(!json || Blank(json)) throw EmptyResponse{};
 		return CopyReply({{"result", DecodeResponse(ParseBody(json))}});
-	} catch(const EmptyResponse&){
-		return CopyReply({{"kind", "empty_response"}});
-	} catch(const std::exception& ex){
-		return CopyReply({{"kind", "invalid"}, {"message", ex.what()}});
-	}
+	} catch(const EmptyResponse&){ return CopyReply({{"kind", "empty_response"}}); } catch(const std::exception& ex){ return CopyReply({{"kind", "invalid"}, {"message", ex.what()}}); }
 }

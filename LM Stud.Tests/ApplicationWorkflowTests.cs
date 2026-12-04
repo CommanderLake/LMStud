@@ -137,11 +137,14 @@ namespace LM_Stud.Tests{
 							Assert.AreEqual("fixture", chat["response_format"]["json_schema"].GetString("name"));
 							context.Response.ContentType = "text/event-stream";
 							context.Response.SendChunked = true;
-							WriteSse(context.Response, "{\"choices\":[{\"delta\":{\"content\":\"Hello \\u03bb\",\"reasoning_content\":\"Think\",\"tool_calls\":[{\"index\":0,\"id\":\"call_1\",\"function\":{\"name\":\"lookup\",\"arguments\":\"{\"}}]}}]}");
-							WriteSse(context.Response, "{\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"}\"}}]},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"input_tokens\":\"bad\",\"prompt_tokens\":7,\"completion_tokens\":4,\"total_tokens\":11}}");
+							WriteSse(context.Response,
+									"{\"choices\":[{\"delta\":{\"content\":\"Hello \\u03bb\",\"reasoning_content\":\"Think\",\"tool_calls\":[{\"index\":0,\"id\":\"call_1\",\"function\":{\"name\":\"lookup\",\"arguments\":\"{\"}}]}}]}");
+							WriteSse(context.Response,
+									"{\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"}\"}}]},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"input_tokens\":\"bad\",\"prompt_tokens\":7,\"completion_tokens\":4,\"total_tokens\":11}}");
 							WriteSse(context.Response, "[DONE]");
 							return;
-						default: Assert.Fail("Unexpected route " + context.Request.RawUrl);
+						default:
+							Assert.Fail("Unexpected route " + context.Request.RawUrl);
 							return;
 					}
 				};
@@ -179,8 +182,13 @@ namespace LM_Stud.Tests{
 		[TestMethod]
 		public void ARemoteModelSlotRunsAsAStreamingTool(){
 			var tool = new ModelSlot{
-				Name = "workflow-remote-tool", Use = ModelSlotUse.Tool, Source = ModelSlotSource.Api,
-				ApiBaseUrl = _upstream.Url + "/tool/responses/", ApiModel = "provider/gpt-6.2", ApiReasoningEffort = 1, ApiReasoningSummary = 2
+				Name = "workflow-remote-tool",
+				Use = ModelSlotUse.Tool,
+				Source = ModelSlotSource.Api,
+				ApiBaseUrl = _upstream.Url + "/tool/responses/",
+				ApiModel = "provider/gpt-6.2",
+				ApiReasoningEffort = 1,
+				ApiReasoningSummary = 2
 			};
 			_upstream.Handle = context => {
 				Assert.AreEqual("/tool/responses", context.Request.Url.AbsolutePath);
@@ -199,8 +207,7 @@ namespace LM_Stud.Tests{
 			OnForm(() => ModelSlotManager.AddOrUpdate(tool));
 			try{
 				var shown = new StringBuilder();
-				var call = new APIClient.ToolCall("call_1", ModelSlotManager.BuildToolName(tool.Name),
-					"{\"prompt\":\"Tool prompt\",\"instructions\":\"Tool instructions\",\"max_tokens\":19}");
+				var call = new APIClient.ToolCall("call_1", ModelSlotManager.BuildToolName(tool.Name), "{\"prompt\":\"Tool prompt\",\"instructions\":\"Tool instructions\",\"max_tokens\":19}");
 				Assert.IsTrue(ModelSlotManager.TryExecuteToolCall(call, Slot, text => shown.Append(text), out var response));
 				Assert.IsNull(_upstream.Error, _upstream.Error?.ToString());
 				var result = Json.Parse(response);
@@ -214,11 +221,17 @@ namespace LM_Stud.Tests{
 		public void NativeApiDecoderReadsProviderReplyFormats(){
 			const string arguments = "{\"city\":\"Sydney\"}";
 			var anthropic = APIClient.ParseResponseBody("{\"id\":\"anthropic\",\"content\":[{\"type\":\"thinking\",\"text\":\"Plan\"},{\"type\":\"text\",\"text\":\"Reply\"},"
-				+ "{\"type\":\"tool_use\",\"id\":\"call_1\",\"name\":\"lookup\",\"input\":" + arguments + "}]}");
+														+ "{\"type\":\"tool_use\",\"id\":\"call_1\",\"name\":\"lookup\",\"input\":"
+														+ arguments
+														+ "}]}");
 			var ollama = APIClient.ParseResponseBody("{\"id\":\"ollama\",\"message\":{\"content\":\"Reply\",\"tool_calls\":[{\"id\":\"call_1\","
-				+ "\"function\":{\"name\":\"lookup\",\"arguments\":" + arguments + "}}]}}");
+													+ "\"function\":{\"name\":\"lookup\",\"arguments\":"
+													+ arguments
+													+ "}}]}}");
 			var gemini = APIClient.ParseResponseBody("{\"id\":\"gemini\",\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"Reply\"}],\"tool_calls\":[{"
-				+ "\"id\":\"call_1\",\"function\":{\"name\":\"lookup\",\"arguments\":" + arguments + "}}]}}]}");
+													+ "\"id\":\"call_1\",\"function\":{\"name\":\"lookup\",\"arguments\":"
+													+ arguments
+													+ "}}]}}]}");
 			Assert.AreEqual("Plan", anthropic.Reasoning);
 			foreach(var reply in new[]{ anthropic, ollama, gemini }){
 				Assert.AreEqual("Reply", reply.Content);
@@ -303,8 +316,8 @@ namespace LM_Stud.Tests{
 				Assert.AreEqual(2, _form.panelChat.Controls.Count, "The transcript should only need its scrollbar and editor.");
 				PressChatKey(Keys.PageUp);
 			});
-			WaitFor(() => _form.panelChat.ScrollOffset > short.MaxValue && _form.panelChat.GetVisiblePlainText(tall)?.EndsWith("line 4599", StringComparison.Ordinal) == true
-				&& VisibleReply() == null, "the lower part of a single tall message");
+			WaitFor(() => _form.panelChat.ScrollOffset > short.MaxValue && _form.panelChat.GetVisiblePlainText(tall)?.EndsWith("line 4599", StringComparison.Ordinal) == true && VisibleReply() == null,
+					"the lower part of a single tall message");
 			OnForm(() => NativeMethods.SendMessage(_form.panelChat.Handle, 0x0115, (IntPtr)6, Control<VScrollBar>("chatScrollBar").Handle));
 			WaitFor(() => _form.panelChat.ScrollOffset == 0 && _form.panelChat.GetVisiblePlainText(first) == "First message", "the first message");
 			OnForm(() => tail.UpdateText("", "More streamed text"));
@@ -643,9 +656,7 @@ namespace LM_Stud.Tests{
 						if(attempt == 5){
 							SpinWait.SpinUntil(() => Volatile.Read(ref releaseCancelledRequest) != 0, TimeoutMs);
 							context.Response.Abort();
-						} else if(attempt == 1) Write(context, model);
-						else if(attempt == 2) context.Response.StatusCode = 404;
-						else Write(context, replacement);
+						} else if(attempt == 1){ Write(context, model); } else if(attempt == 2){ context.Response.StatusCode = 404; } else{ Write(context, replacement); }
 						break;
 					default: throw new InvalidOperationException(context.Request.RawUrl);
 				}
@@ -691,8 +702,7 @@ namespace LM_Stud.Tests{
 				WaitFor(() => Volatile.Read(ref secondPartRequests) == 3 && _downloadNotice == MessageBoxIcon.Error, "the locked shard install to roll back");
 				AssertOriginalShards();
 			}
-			var result = NativeMethods.DownloadHuggingFaceModel(_models, _upstream.Url, repo, "fixture-revision", first,
-				fraction => fraction >= 1.0 ? 1 : 0, out var detail, out _);
+			var result = NativeMethods.DownloadHuggingFaceModel(_models, _upstream.Url, repo, "fixture-revision", first, fraction => fraction >= 1.0 ? 1 : 0, out var detail, out _);
 			NativeMethods.ReadUtf8AndFreeOptional(detail);
 			Assert.AreEqual(NativeMethods.HugDownloadResult.Cancelled, result);
 			Assert.AreEqual(4, Volatile.Read(ref secondPartRequests));
@@ -712,37 +722,37 @@ namespace LM_Stud.Tests{
 				Assert.IsFalse(Directory.EnumerateDirectories(destination, ".lmstud-download-*", SearchOption.AllDirectories).Any());
 			}
 		}
-
 		private static byte[] CreateSplitGgufFixture(){
-			using(var stream = new MemoryStream())
-			using(var writer = new BinaryWriter(stream)){
-				void WriteString(string value){
-					var bytes = Encoding.UTF8.GetBytes(value);
-					writer.Write((ulong)bytes.Length);
-					writer.Write(bytes);
+			using(var stream = new MemoryStream()){
+				using(var writer = new BinaryWriter(stream)){
+					void WriteString(string value){
+						var bytes = Encoding.UTF8.GetBytes(value);
+						writer.Write((ulong)bytes.Length);
+						writer.Write(bytes);
+					}
+					writer.Write(Encoding.ASCII.GetBytes("GGUF"));
+					writer.Write(3u);
+					writer.Write(0ul);
+					writer.Write(5ul);
+					WriteString("general.architecture");
+					writer.Write(8u);
+					WriteString("llama");
+					WriteString("tokenizer.ggml.tokens");
+					writer.Write(9u);
+					writer.Write(8u);
+					writer.Write(33ul);
+					for(var i = 0; i < 33; i++) WriteString("token");
+					WriteString("llama.block_count");
+					writer.Write(4u);
+					writer.Write(12u);
+					WriteString("llama.context_length");
+					writer.Write(4u);
+					writer.Write(4096u);
+					WriteString("tokenizer.chat_template");
+					writer.Write(8u);
+					WriteString("{{ messages }}");
+					return stream.ToArray();
 				}
-				writer.Write(Encoding.ASCII.GetBytes("GGUF"));
-				writer.Write(3u);
-				writer.Write(0ul);
-				writer.Write(5ul);
-				WriteString("general.architecture");
-				writer.Write(8u);
-				WriteString("llama");
-				WriteString("tokenizer.ggml.tokens");
-				writer.Write(9u);
-				writer.Write(8u);
-				writer.Write(33ul);
-				for(var i = 0; i < 33; i++) WriteString("token");
-				WriteString("llama.block_count");
-				writer.Write(4u);
-				writer.Write(12u);
-				WriteString("llama.context_length");
-				writer.Write(4u);
-				writer.Write(4096u);
-				WriteString("tokenizer.chat_template");
-				writer.Write(8u);
-				WriteString("{{ messages }}");
-				return stream.ToArray();
 			}
 		}
 		[TestMethod]
@@ -1011,7 +1021,7 @@ namespace LM_Stud.Tests{
 			var view = _form.panelChat;
 			var size = Math.Max(18, 24*view.DeviceDpi/96);
 			var x = Control<VScrollBar>("chatScrollBar").Left - 2 - size*columnFromRight + size/2;
-			var point = (IntPtr)((size/2 << 16) | (x & 0xffff));
+			var point = (IntPtr)(((size/2) << 16) | (x & 0xffff));
 			NativeMethods.SendMessage(view.Handle, 0x0201, (IntPtr)1, point);
 			NativeMethods.SendMessage(view.Handle, 0x0202, IntPtr.Zero, point);
 		}

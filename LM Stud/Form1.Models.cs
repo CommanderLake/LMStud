@@ -306,9 +306,18 @@ namespace LMStud{
 		}
 		private static NativeMethods.LocalContextOptions LocalContextOptions(int contextSize, CheckState flashAttn, bool offloadKqv, bool offloadOp, ModelSettings model){
 			return new NativeMethods.LocalContextOptions{
-				ContextSize = contextSize, BatchSize = Common.BatchSize, FlashAttn = (int)flashAttn, OffloadKqv = offloadKqv ? 1 : 0, OffloadOp = offloadOp ? 1 : 0,
-				Threads = Common.NThreads, BatchThreads = Common.NThreadsBatch, KType = (int)Common.KType, VType = (int)Common.VType,
-				MtpTokens = Common.MtpDraftTokens, SwaFull = Common.SwaFull ? 1 : 0, DraftTokens = model?.DraftTokens ?? 0
+				ContextSize = contextSize,
+				BatchSize = Common.BatchSize,
+				FlashAttn = (int)flashAttn,
+				OffloadKqv = offloadKqv ? 1 : 0,
+				OffloadOp = offloadOp ? 1 : 0,
+				Threads = Common.NThreads,
+				BatchThreads = Common.NThreadsBatch,
+				KType = (int)Common.KType,
+				VType = (int)Common.VType,
+				MtpTokens = Common.MtpDraftTokens,
+				SwaFull = Common.SwaFull ? 1 : 0,
+				DraftTokens = model?.DraftTokens ?? 0
 			};
 		}
 		private static NativeMethods.SamplingOptions LocalSamplingOptions(float minP, float topP, int topK, float temperature){
@@ -321,8 +330,8 @@ namespace LMStud{
 				RunOnUiThread(() => MessageBox.Show(this, message, groupDraftModel.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning));
 				return true;
 			}
-			var action = stage == NativeMethods.LocalSlotStage.Context ? Resources.Error_creating_context
-				: stage == NativeMethods.LocalSlotStage.Sampler ? Resources.Error_creating_sampler : Resources.Error_loading_model;
+			var action = stage == NativeMethods.LocalSlotStage.Context ? Resources.Error_creating_context :
+				stage == NativeMethods.LocalSlotStage.Sampler ? Resources.Error_creating_sampler : Resources.Error_loading_model;
 			ShowError(action, result, message);
 			return false;
 		}
@@ -374,9 +383,7 @@ namespace LMStud{
 						}
 					}
 					Invoke(new MethodInvoker(() => {toolStripStatusLabel1.Text = Resources.Loading__ + fileName;}));
-					var model = new NativeMethods.LocalModelOptions{
-						GpuLayers = gpuLayers, NumaStrategy = (int)Common.NumaStrat, MemoryMap = Common.MMap ? 1 : 0, MemoryLock = Common.MLock ? 1 : 0
-					};
+					var model = new NativeMethods.LocalModelOptions{ GpuLayers = gpuLayers, NumaStrategy = (int)Common.NumaStrat, MemoryMap = Common.MMap ? 1 : 0, MemoryLock = Common.MLock ? 1 : 0 };
 					var context = LocalContextOptions(ClampContextSize(modelLvi, ctxSize), flashAttn, offloadKQV, offloadOP, overrides);
 					var sampling = LocalSamplingOptions(minP, topP, topK, temp);
 					var result = NativeMethods.LoadLocalSlot(slotName, modelPath, jinjaTmpl, overrides?.DraftModelPath, in model, in context, in sampling, out var stage, out var detail);

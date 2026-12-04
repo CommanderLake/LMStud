@@ -324,10 +324,22 @@ namespace LMStud{
 				_apiGenCts = null;
 			}
 		}
-		internal static bool GenerateLocalApi(string slotName, JsonNode prompt, string historyJson, string toolsJson,
-			out APIClient.ChatCompletionResult result, out LocalApiSnapshot newSnapshot, out int tokenCount, out string error,
-			int? maxTokens = null, string instructions = null, Action<string> streamCallback = null, LocalApiSnapshot prior = null,
-			bool captureSnapshot = false, float? temperature = null, float? topP = null, CancellationToken cancellationToken = default){
+		internal static bool GenerateLocalApi(string slotName,
+											JsonNode prompt,
+											string historyJson,
+											string toolsJson,
+											out APIClient.ChatCompletionResult result,
+											out LocalApiSnapshot newSnapshot,
+											out int tokenCount,
+											out string error,
+											int? maxTokens = null,
+											string instructions = null,
+											Action<string> streamCallback = null,
+											LocalApiSnapshot prior = null,
+											bool captureSnapshot = false,
+											float? temperature = null,
+											float? topP = null,
+											CancellationToken cancellationToken = default){
 			result = null;
 			newSnapshot = null;
 			tokenCount = 0;
@@ -352,9 +364,23 @@ namespace LMStud{
 					};
 				NativeMethods.LocalApiCancel cancel = null;
 				if(cancellationToken.CanBeCanceled) cancel = _ => cancellationToken.IsCancellationRequested ? 1 : 0;
-				var generated = NativeMethods.GenerateLocalApi(slotName, Json.Array(prompt).ToJson(), historyJson, instructions, toolsJson,
-					maxTokens ?? Common.NGen, temperature ?? -1, topP ?? -1, prior ?? LocalApiSnapshot.Empty, captureSnapshot, out captured,
-					text, cancel, IntPtr.Zero, out var response, out tokenCount, out var detail);
+				var generated = NativeMethods.GenerateLocalApi(slotName,
+																Json.Array(prompt).ToJson(),
+																historyJson,
+																instructions,
+																toolsJson,
+																maxTokens ?? Common.NGen,
+																temperature ?? -1,
+																topP ?? -1,
+																prior ?? LocalApiSnapshot.Empty,
+																captureSnapshot,
+																out captured,
+																text,
+																cancel,
+																IntPtr.Zero,
+																out var response,
+																out tokenCount,
+																out var detail);
 				var json = NativeMethods.ReadUtf8AndFreeOptional(response);
 				error = NativeMethods.ReadUtf8AndFreeOptional(detail);
 				cancellationToken.ThrowIfCancellationRequested();

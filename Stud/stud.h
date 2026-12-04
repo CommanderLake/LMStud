@@ -19,9 +19,17 @@ namespace Stud{
 	// Return a negative value to abort, or a positive value if a response event was forwarded.
 	using OutboundApiCallback = int(*)(OutboundApiEvent event, const char* data, size_t length, void* userData);
 	struct LocalApiSnapshot;
-	struct LocalModelOptions{ int gpuLayers, numaStrategy, memoryMap, memoryLock; };
-	struct LocalContextOptions{ int contextSize, batchSize, flashAttn, offloadKQV, offloadOP, threads, batchThreads, kType, vType, mtpTokens, swaFull, draftTokens; };
-	struct SamplingOptions{ float minP = 0.0f, topP = 1.0f; int topK = 0; float temperature = 1.0f, repeatPenalty = 1.0f; };
+	struct LocalModelOptions{
+		int gpuLayers, numaStrategy, memoryMap, memoryLock;
+	};
+	struct LocalContextOptions{
+		int contextSize, batchSize, flashAttn, offloadKQV, offloadOP, threads, batchThreads, kType, vType, mtpTokens, swaFull, draftTokens;
+	};
+	struct SamplingOptions{
+		float minP = 0.0f, topP = 1.0f;
+		int topK = 0;
+		float temperature = 1.0f, repeatPenalty = 1.0f;
+	};
 	enum class LocalSlotStage{ Model, Context, Sampler };
 }
 extern "C" {
@@ -44,11 +52,16 @@ extern "C" {
 	EXPORT bool IsModelSlotLoaded(const char* slotName);
 	EXPORT char* GetLoadedLocalModelPath(const char* slotName);
 	EXPORT int GetLocalSlotContextLength(const char* slotName);
-	EXPORT StudError LoadLocalSlot(const char* slotName, const char* filename, const char* jinjaTemplate, const char* draftPath,
-		const Stud::LocalModelOptions* modelOptions, const Stud::LocalContextOptions* contextOptions, const Stud::SamplingOptions* sampling,
-		Stud::LocalSlotStage* stage, char** detail);
-	EXPORT StudError UpdateLocalSlot(const char* slotName, const char* draftPath, const Stud::LocalContextOptions* contextOptions, const Stud::SamplingOptions* sampling,
-		Stud::LocalSlotStage* stage, char** detail);
+	EXPORT StudError LoadLocalSlot(const char* slotName,
+									const char* filename,
+									const char* jinjaTemplate,
+									const char* draftPath,
+									const Stud::LocalModelOptions* modelOptions,
+									const Stud::LocalContextOptions* contextOptions,
+									const Stud::SamplingOptions* sampling,
+									Stud::LocalSlotStage* stage,
+									char** detail);
+	EXPORT StudError UpdateLocalSlot(const char* slotName, const char* draftPath, const Stud::LocalContextOptions* contextOptions, const Stud::SamplingOptions* sampling, Stud::LocalSlotStage* stage, char** detail);
 	EXPORT void FreeModel(const char* slotName);
 	EXPORT void FreeModelSlot(const char* slotName);
 	EXPORT void FreeAllModelSlots();
@@ -83,9 +96,23 @@ extern "C" {
 	EXPORT StudError GenerateWithTools(const char* slotName, Stud::MessageRole role, const char* prompt, int nPredict, bool callback);
 	EXPORT StudError GenerateWithToolsJson(const char* slotName, Stud::MessageRole role, const char* contentJson, int nPredict, bool callback);
 	EXPORT StudError GenerateForAPI(const char* slotName, Stud::MessageRole role, const char* prompt, const char* toolsJson, int nPredict, bool callback, char** responseJson);
-	EXPORT StudError GenerateLocalApi(const char* slotName, const char* messageJson, const char* historyJson, const char* instructions, const char* toolsJson,
-		int nPredict, float temperature, float topP, const Stud::LocalApiSnapshot* prior, bool captureSnapshot, Stud::LocalApiSnapshot** snapshot,
-		Stud::LocalApiTextCallback text, Stud::LocalApiCancelCallback cancel, void* userData, char** responseJson, int* tokenCount, char** detail);
+	EXPORT StudError GenerateLocalApi(const char* slotName,
+									const char* messageJson,
+									const char* historyJson,
+									const char* instructions,
+									const char* toolsJson,
+									int nPredict,
+									float temperature,
+									float topP,
+									const Stud::LocalApiSnapshot* prior,
+									bool captureSnapshot,
+									Stud::LocalApiSnapshot** snapshot,
+									Stud::LocalApiTextCallback text,
+									Stud::LocalApiCancelCallback cancel,
+									void* userData,
+									char** responseJson,
+									int* tokenCount,
+									char** detail);
 	EXPORT void FreeLocalApiSnapshot(Stud::LocalApiSnapshot* snapshot);
 	EXPORT void StopGeneration(const char* slotName);
 	EXPORT const char* GetLastErrorMessage();

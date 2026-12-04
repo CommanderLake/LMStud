@@ -70,9 +70,7 @@ static std::shared_ptr<Stud::StudSharedModel> LoadOrReuseSharedModel(const char*
 	Stud::sharedModels[key] = shared;
 	return shared;
 }
-static void ClearSessionMemory(const Stud::StudSession& session){
-	if(session.memory) llama_memory_clear(session.memory, true);
-}
+static void ClearSessionMemory(const Stud::StudSession& session){ if(session.memory) llama_memory_clear(session.memory, true); }
 static int EffectiveDraftTokens(const int requestedDraftTokens, const llama_context_params& contextParams){
 	const int contextRoom = contextParams.n_ctx == 0 ? requestedDraftTokens : std::max(0, static_cast<int>(contextParams.n_ctx) - 1);
 	const int batchRoom = std::max(0, static_cast<int>(contextParams.n_batch) - 1);
@@ -140,8 +138,7 @@ static void LoadExternalDraft(Stud::StudModel& model){
 	auto& session = model.session;
 	if(session.visionCtx) throw std::runtime_error("DSpark and DFlash2 require a text-only context.");
 	const auto removal = common_context_can_seq_rm(session.ctx);
-	if(removal == COMMON_CONTEXT_SEQ_RM_TYPE_FULL || removal == COMMON_CONTEXT_SEQ_RM_TYPE_NO)
-		throw std::runtime_error("The target context cannot roll back partially accepted draft tokens.");
+	if(removal == COMMON_CONTEXT_SEQ_RM_TYPE_FULL || removal == COMMON_CONTEXT_SEQ_RM_TYPE_NO) throw std::runtime_error("The target context cannot roll back partially accepted draft tokens.");
 	auto params = session.ctxParams;
 	params.ctx_other = session.ctx;
 	params.n_ctx = llama_n_ctx(session.ctx);
@@ -160,17 +157,13 @@ static llama_model_ptr LoadExternalDraftModel(const char* filename, const Stud::
 	llama_model_ptr draft(llama_model_load_from_file(filename, params));
 	if(!draft) throw std::runtime_error("llama.cpp could not load the external draft GGUF.");
 	const auto variant = llama_model_dflash_variant(draft.get());
-	if(variant != LLAMA_DFLASH_VARIANT_DSPARK && variant != LLAMA_DFLASH_VARIANT_DFLASH2)
-		throw std::runtime_error("Select a DSpark or DFlash2 draft GGUF.");
+	if(variant != LLAMA_DFLASH_VARIANT_DSPARK && variant != LLAMA_DFLASH_VARIANT_DFLASH2) throw std::runtime_error("Select a DSpark or DFlash2 draft GGUF.");
 	const auto layers = llama_model_target_layer_ids(draft.get());
 	const auto layerCount = llama_model_target_layer_ids_n(draft.get());
 	const auto targetLayers = llama_model_n_layer(model.llModel);
-	if(layerCount == 0 || std::any_of(layers, layers + layerCount, [targetLayers](int layer){ return layer < 0 || layer > targetLayers; }))
-		throw std::runtime_error("The draft GGUF expects different target layers.");
-	if(llama_model_n_embd(draft.get()) != llama_model_n_embd(model.llModel))
-		throw std::runtime_error("The draft GGUF expects a different target embedding size.");
-	if(!common_speculative_are_compatible(model.llModel, draft.get()))
-		throw std::runtime_error("The draft GGUF expects a different target vocabulary.");
+	if(layerCount == 0 || std::any_of(layers, layers + layerCount, [targetLayers](int layer){ return layer < 0 || layer > targetLayers; })) throw std::runtime_error("The draft GGUF expects different target layers.");
+	if(llama_model_n_embd(draft.get()) != llama_model_n_embd(model.llModel)) throw std::runtime_error("The draft GGUF expects a different target embedding size.");
+	if(!common_speculative_are_compatible(model.llModel, draft.get())) throw std::runtime_error("The draft GGUF expects a different target vocabulary.");
 	return draft;
 }
 static StudError ValidateSampling(const Stud::SamplingOptions& options){
@@ -179,7 +172,7 @@ static StudError ValidateSampling(const Stud::SamplingOptions& options){
 		error = "Temperature must be finite and non-negative.";
 		return StudError::CantCreateSampler;
 	}
-	if(!std::isfinite(options.repeatPenalty) || options.repeatPenalty <= 0.0f || !std::isfinite(1.0f/options.repeatPenalty)){
+	if(!std::isfinite(options.repeatPenalty) || options.repeatPenalty <= 0.0f || !std::isfinite(1.0f / options.repeatPenalty)){
 		error = "Repeat penalty must be finite and positive, with a finite reciprocal.";
 		return StudError::CantCreateSampler;
 	}
@@ -206,11 +199,8 @@ StudError Stud::Internal::CreateSampler(const llama_vocab* vocab, const Sampling
 			llama_sampler_chain_add(replacement.get(), stage.get());
 			stage.release();
 		};
-		if(options.repeatPenalty != 1.0f)
-			add(llama_sampler_ptr(llama_sampler_init_penalties(llama_vocab_n_tokens(vocab), RepeatPenaltyWindow, options.repeatPenalty, 0.0f, 0.0f)));
-		if(options.temperature == 0.0f){
-			add(llama_sampler_ptr(llama_sampler_init_greedy()));
-		} else{
+		if(options.repeatPenalty != 1.0f) add(llama_sampler_ptr(llama_sampler_init_penalties(llama_vocab_n_tokens(vocab), RepeatPenaltyWindow, options.repeatPenalty, 0.0f, 0.0f)));
+		if(options.temperature == 0.0f){ add(llama_sampler_ptr(llama_sampler_init_greedy())); } else{
 			if(options.temperature != 1.0f) add(llama_sampler_ptr(llama_sampler_init_temp(options.temperature)));
 			if(options.topK > 0) add(llama_sampler_ptr(llama_sampler_init_top_k(options.topK)));
 			if(options.topP < 1.0f) add(llama_sampler_ptr(llama_sampler_init_top_p(options.topP, 1)));
@@ -219,10 +209,8 @@ StudError Stud::Internal::CreateSampler(const llama_vocab* vocab, const Sampling
 		}
 		if(options.repeatPenalty != 1.0f){
 			auto first = cachedTokens.end();
-			for(int remaining = RepeatPenaltyWindow; first != cachedTokens.begin() && remaining > 0;)
-				if(*--first != LLAMA_TOKEN_NULL) --remaining;
-			for(; first != cachedTokens.end(); ++first)
-				if(*first != LLAMA_TOKEN_NULL) llama_sampler_accept(replacement.get(), *first);
+			for(int remaining = RepeatPenaltyWindow; first != cachedTokens.begin() && remaining > 0;) if(*--first != LLAMA_TOKEN_NULL) --remaining;
+			for(; first != cachedTokens.end(); ++first) if(*first != LLAMA_TOKEN_NULL) llama_sampler_accept(replacement.get(), *first);
 		}
 		llama_sampler_free(sampler);
 		sampler = replacement.release();
@@ -338,7 +326,20 @@ static bool ValidContextSize(int contextSize, int batchSize, int threads, int ba
 	Stud::Internal::LastErrorMessage() = "Context size must be non-negative, and batch size and thread counts must be positive.";
 	return false;
 }
-StudError CreateContextWithDraftModel(const char* slotName, const int nCtx, const int nBatch, const unsigned int flashAttn, const bool offloadKQV, const bool offloadOP, const int nThreads, const int nThreadsBatch, const int kType, const int vType, const int mtpDraftTokens, const bool swaFull, const char* draftPath, const int draftTokens){
+StudError CreateContextWithDraftModel(const char* slotName,
+									const int nCtx,
+									const int nBatch,
+									const unsigned int flashAttn,
+									const bool offloadKQV,
+									const bool offloadOP,
+									const int nThreads,
+									const int nThreadsBatch,
+									const int kType,
+									const int vType,
+									const int mtpDraftTokens,
+									const bool swaFull,
+									const char* draftPath,
+									const int draftTokens){
 	const auto model = GetModel(slotName);
 	std::lock_guard<std::recursive_mutex> lock(model->runtimeMutex);
 	if(!model->llModel) return StudError::ModelNotLoaded;
@@ -535,14 +536,11 @@ StudError LoadModel(const char* slotName, const char* filename, const char* jinj
 	}
 	filename = firstShard.c_str();
 	switch(Stud::InspectGgufKind(firstShard)){
-		case Stud::GgufKind::MtpHead:
-			errorMessage = "This GGUF contains only an MTP draft head. Select the full model GGUF.";
+		case Stud::GgufKind::MtpHead: errorMessage = "This GGUF contains only an MTP draft head. Select the full model GGUF.";
 			return StudError::CantLoadModel;
-		case Stud::GgufKind::ExternalDraft:
-			errorMessage = "This GGUF is a speculative draft model. Select the full model GGUF.";
+		case Stud::GgufKind::ExternalDraft: errorMessage = "This GGUF is a speculative draft model. Select the full model GGUF.";
 			return StudError::CantLoadModel;
-		case Stud::GgufKind::VisionProjector:
-			errorMessage = "This GGUF is a vision projector. Select the full model GGUF.";
+		case Stud::GgufKind::VisionProjector: errorMessage = "This GGUF is a vision projector. Select the full model GGUF.";
 			return StudError::CantLoadModel;
 		default: break;
 	}
@@ -638,12 +636,9 @@ bool HasVisionProjector(const char* slotName){
 }
 static bool ContextReady(StudError result){ return result == StudError::Success || result == StudError::DraftUnavailable; }
 static StudError ConfigureContext(const char* slotName, const Stud::LocalContextOptions& options, const char* draftPath){
-	return CreateContextWithDraftModel(slotName, options.contextSize, options.batchSize, options.flashAttn, options.offloadKQV != 0, options.offloadOP != 0,
-		options.threads, options.batchThreads, options.kType, options.vType, options.mtpTokens, options.swaFull != 0, draftPath, options.draftTokens);
+	return CreateContextWithDraftModel(slotName, options.contextSize, options.batchSize, options.flashAttn, options.offloadKQV != 0, options.offloadOP != 0, options.threads, options.batchThreads, options.kType, options.vType, options.mtpTokens, options.swaFull != 0, draftPath, options.draftTokens);
 }
-static StudError ConfigureSampler(const char* slotName, const Stud::SamplingOptions& options){
-	return CreateSampler(slotName, options.minP, options.topP, options.topK, options.temperature, options.repeatPenalty);
-}
+static StudError ConfigureSampler(const char* slotName, const Stud::SamplingOptions& options){ return CreateSampler(slotName, options.minP, options.topP, options.topK, options.temperature, options.repeatPenalty); }
 struct LocalSlotResult{
 	Stud::Internal::ScopedOperationError error;
 	Stud::LocalSlotStage* stage;
@@ -659,9 +654,7 @@ static bool ValidateLocalContext(const Stud::LocalContextOptions& context, Local
 	report.SetStage(Stud::LocalSlotStage::Context);
 	return ValidContextSize(context.contextSize, context.batchSize, context.threads, context.batchThreads);
 }
-StudError LoadLocalSlot(const char* slotName, const char* filename, const char* jinjaTemplate, const char* draftPath,
-	const Stud::LocalModelOptions* modelOptions, const Stud::LocalContextOptions* contextOptions, const Stud::SamplingOptions* sampling,
-	Stud::LocalSlotStage* stage, char** detail){
+StudError LoadLocalSlot(const char* slotName, const char* filename, const char* jinjaTemplate, const char* draftPath, const Stud::LocalModelOptions* modelOptions, const Stud::LocalContextOptions* contextOptions, const Stud::SamplingOptions* sampling, Stud::LocalSlotStage* stage, char** detail){
 	LocalSlotResult report(stage, detail);
 	if(!modelOptions || !contextOptions || !sampling) return StudError::Generic;
 	report.SetStage(Stud::LocalSlotStage::Sampler);
@@ -674,8 +667,7 @@ StudError LoadLocalSlot(const char* slotName, const char* filename, const char* 
 	bool replaced = false;
 	try{
 		report.SetStage(Stud::LocalSlotStage::Model);
-		auto result = LoadModel(slotName, filename, jinjaTemplate, modelOptions->gpuLayers, modelOptions->memoryMap != 0, modelOptions->memoryLock != 0,
-			static_cast<ggml_numa_strategy>(modelOptions->numaStrategy));
+		auto result = LoadModel(slotName, filename, jinjaTemplate, modelOptions->gpuLayers, modelOptions->memoryMap != 0, modelOptions->memoryLock != 0, static_cast<ggml_numa_strategy>(modelOptions->numaStrategy));
 		if(result != StudError::Success) return result;
 		replaced = true;
 		const auto projector = Stud::FindGgufVisionProjector(model->modelPath);
@@ -703,8 +695,7 @@ StudError LoadLocalSlot(const char* slotName, const char* filename, const char* 
 		return StudError::Generic;
 	}
 }
-StudError UpdateLocalSlot(const char* slotName, const char* draftPath, const Stud::LocalContextOptions* contextOptions, const Stud::SamplingOptions* sampling,
-	Stud::LocalSlotStage* stage, char** detail){
+StudError UpdateLocalSlot(const char* slotName, const char* draftPath, const Stud::LocalContextOptions* contextOptions, const Stud::SamplingOptions* sampling, Stud::LocalSlotStage* stage, char** detail){
 	LocalSlotResult report(stage, detail);
 	const auto model = GetModel(slotName);
 	std::lock_guard<std::recursive_mutex> lock(model->runtimeMutex);
@@ -719,7 +710,7 @@ StudError UpdateLocalSlot(const char* slotName, const char* draftPath, const Stu
 	const auto previousContext = model->contextOptions;
 	const auto previousDraft = model->draftPath;
 	const bool rebuilding = contextOptions != nullptr;
-	StudError result = StudError::Success;
+	auto result = StudError::Success;
 	try{
 		if(rebuilding){
 			report.SetStage(Stud::LocalSlotStage::Context);
@@ -742,8 +733,7 @@ StudError UpdateLocalSlot(const char* slotName, const char* draftPath, const Stu
 	if(rebuilding){
 		auto failure = std::move(report.error.message);
 		bool restored = false;
-		try{ restored = ContextReady(ConfigureContext(slotName, previousContext, previousDraft.c_str())); }
-		catch(const std::exception& exception){ report.error.message = exception.what(); }
+		try{ restored = ContextReady(ConfigureContext(slotName, previousContext, previousDraft.c_str())); } catch(const std::exception& exception){ report.error.message = exception.what(); }
 		if(!restored){
 			FreeModel(slotName);
 			failure += "\n\nThe previous slot context could not be restored. " + report.error.message;

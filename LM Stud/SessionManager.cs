@@ -64,9 +64,9 @@ namespace LMStud{
 			internal readonly object SyncRoot = new object();
 			internal DateTime LastUsed = DateTime.UtcNow;
 			internal Turn Latest;
-			internal LocalApiSnapshot Snapshot{get; private set;}
 			internal volatile bool Retired;
 			internal Session(string id){Id = id;}
+			internal LocalApiSnapshot Snapshot{get; private set;}
 			internal void SetSnapshot(LocalApiSnapshot snapshot){
 				if(ReferenceEquals(Snapshot, snapshot)) return;
 				Snapshot?.Dispose();

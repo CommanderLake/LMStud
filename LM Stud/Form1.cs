@@ -12,11 +12,10 @@ namespace LMStud{
 		private static readonly NativeMethods.WhisperCallback WhisperCallback = STT.WhisperCallback;
 		private static readonly NativeMethods.SpeechEndCallback SpeechEndCallback = STT.SpeechEndCallback;
 		private static readonly NativeMethods.RetokenizationCallback RetokenizationCallback = NativeRetokenizationCallback;
-		private readonly string _numCtxSizeToolTip;
 		private readonly Font _defaultInputFont;
-		private Font _inputFont;
-		internal IReadOnlyList<ChatMessage> ChatMessages => panelChat.Messages;
+		private readonly string _numCtxSizeToolTip;
 		private LVColumnClickHandler _columnClickHandler;
+		private Font _inputFont;
 		private int _retokenizeCount;
 		private List<ModelSlotLockLease> _retokSlotLocks;
 		private volatile bool _shutdownPending;
@@ -58,6 +57,7 @@ namespace LMStud{
 			comboSlotsEditApiMode.SelectedIndex = 0;
 			viewToolStripMenuItem.DropDown.Closing += DropDownOnClosing;
 		}
+		internal IReadOnlyList<ChatMessage> ChatMessages => panelChat.Messages;
 		private void Form1_Load(object sender, EventArgs e){
 			NativeMethods.SetHWnd(Handle);
 			NativeMethods.SetRetokenizationCallback(RetokenizationCallback);
@@ -213,9 +213,7 @@ namespace LMStud{
 			var index = combo.FindStringExact(size.ToString(CultureInfo.InvariantCulture));
 			combo.SelectedIndex = Math.Max(0, index);
 		}
-		private static int SelectedFontSize(ToolStripComboBox combo){
-			return int.TryParse(combo.SelectedItem as string, NumberStyles.None, CultureInfo.InvariantCulture, out var size) ? size : 0;
-		}
+		private static int SelectedFontSize(ToolStripComboBox combo){return int.TryParse(combo.SelectedItem as string, NumberStyles.None, CultureInfo.InvariantCulture, out var size) ? size : 0;}
 		private void ApplyInputFontSize(int size){
 			var previousFont = _inputFont;
 			_inputFont = size == 0 ? null : new Font(_defaultInputFont.FontFamily, size, _defaultInputFont.Style);
@@ -234,9 +232,7 @@ namespace LMStud{
 			Settings.Default.ChatFontSize = size;
 			Settings.Default.Save();
 		}
-		private bool ShouldUseMarkdown(ChatMessage message){
-			return checkMarkdown.Checked && message.Role != MessageRole.Tool && (message.ApiToolCalls == null || message.ApiToolCalls.Count == 0);
-		}
+		private bool ShouldUseMarkdown(ChatMessage message){return checkMarkdown.Checked && message.Role != MessageRole.Tool && (message.ApiToolCalls == null || message.ApiToolCalls.Count == 0);}
 		private void CheckVoiceInput_CheckedChanged(object sender, EventArgs e){
 			try{
 				if(checkVoiceInput.CheckState != CheckState.Unchecked && CheckVoiceInputLast == CheckState.Unchecked){
@@ -356,11 +352,21 @@ namespace LMStud{
 		}
 		private void OnChatMessageAction(ChatMessage message, ChatMessageAction action){
 			switch(action){
-				case ChatMessageAction.Delete: DeleteChatMessage(message); break;
-				case ChatMessageAction.Regenerate: RegenerateChatFrom(message); break;
-				case ChatMessageAction.Edit: panelChat.BeginEdit(message); break;
-				case ChatMessageAction.Cancel: panelChat.EndEdit(message); break;
-				case ChatMessageAction.Apply: ApplyChatEdit(message); break;
+				case ChatMessageAction.Delete:
+					DeleteChatMessage(message);
+					break;
+				case ChatMessageAction.Regenerate:
+					RegenerateChatFrom(message);
+					break;
+				case ChatMessageAction.Edit:
+					panelChat.BeginEdit(message);
+					break;
+				case ChatMessageAction.Cancel:
+					panelChat.EndEdit(message);
+					break;
+				case ChatMessageAction.Apply:
+					ApplyChatEdit(message);
+					break;
 			}
 		}
 		private int GetNativeMessageIndex(ChatMessage cm){
@@ -423,7 +429,7 @@ namespace LMStud{
 						if(removed){
 							panelChat.RemoveRange(idx, ChatMessages.Count - idx);
 							regenerate = true;
-						} else ShowError(Resources.Error_regenerating_message, result);
+						} else{ ShowError(Resources.Error_regenerating_message, result); }
 					}));
 				} finally{ ReleaseRetokenizationLocks(); }
 				if(regenerate)

@@ -78,6 +78,7 @@ namespace LMStud{
 		private static readonly Regex ImageRegex = new Regex("^!\\[([^\\]]*)\\]\\(([^\\)]+)\\)", RegexOptions.Compiled);
 		private static readonly Regex UrlRegex = new Regex("^(https?://\\S+)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 		private static readonly Regex TableDelimiterRegex = new Regex("^\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)*\\|?$", RegexOptions.Compiled);
+		private readonly List<DrawSpan> _drawSpans = new List<DrawSpan>();
 		private readonly Dictionary<string, Font> _fontCache = new Dictionary<string, Font>();
 		private readonly Dictionary<Font, IntPtr> _fontHandles = new Dictionary<Font, IntPtr>();
 		private readonly List<LinkRegion> _linkRegions = new List<LinkRegion>();
@@ -85,12 +86,10 @@ namespace LMStud{
 		private readonly Dictionary<Font, Dictionary<string, float[]>> _measurementCache = new Dictionary<Font, Dictionary<string, float[]>>();
 		private readonly Dictionary<Font, int> _measurementPrefixWidths = new Dictionary<Font, int>();
 		private readonly List<DrawOp> _ops = new List<DrawOp>();
-		private readonly List<DrawOp> _visibleOps = new List<DrawOp>();
-		private readonly List<DrawSpan> _drawSpans = new List<DrawSpan>();
 		private readonly StringBuilder _plainText = new StringBuilder();
-		private List<VisualLine> _visualLines;
-		private List<int> _caretBoundaries;
+		private readonly List<DrawOp> _visibleOps = new List<DrawOp>();
 		private Font _baseFont;
+		private List<int> _caretBoundaries;
 		private Color _codeBackColor;
 		private Color _codeBorderColor;
 		private Func<string, Image> _imageResolver;
@@ -104,6 +103,7 @@ namespace LMStud{
 		private Color _tableCellColor;
 		private Color _tableHeaderColor;
 		private Color _textColor;
+		private List<VisualLine> _visualLines;
 		private bool _wordWrap;
 		internal GdiMarkdownRenderer(){
 			_measureHdc = GdiText.CreateCompatibleDC(IntPtr.Zero);
@@ -341,8 +341,7 @@ namespace LMStud{
 				var cellRuns = cells[rowIndex];
 				var rowLines = 1;
 				var paragraphFont = rowIndex == 0 ? bold : normal;
-				for(var column = 0; column < cellRuns.Length; column++)
-					rowLines = Math.Max(rowLines, MeasureInlineLineCount(cellRuns[column], paragraphFont, Math.Max(8, columnWidths[column] - 8)));
+				for(var column = 0; column < cellRuns.Length; column++) rowLines = Math.Max(rowLines, MeasureInlineLineCount(cellRuns[column], paragraphFont, Math.Max(8, columnWidths[column] - 8)));
 				var rowHeight = rowLines*lineHeight + 8;
 				for(var column = 0; column < columns; column++){
 					var rect = new RectangleF(columnLefts[column], y, columnWidths[column], rowHeight);
@@ -351,8 +350,7 @@ namespace LMStud{
 				}
 				for(var column = 0; column < columns; column++){
 					if(column > 0) _plainText.Append('\t');
-					if(column < cellRuns.Length)
-						AddInlineCellContent(cellRuns[column], paragraphFont, columnLefts[column] + 4, y + 4, Math.Max(8, columnWidths[column] - 8), lineHeight);
+					if(column < cellRuns.Length) AddInlineCellContent(cellRuns[column], paragraphFont, columnLefts[column] + 4, y + 4, Math.Max(8, columnWidths[column] - 8), lineHeight);
 				}
 				AppendLineBreak();
 				y += rowHeight;
@@ -772,7 +770,8 @@ namespace LMStud{
 			foreach(var span in _drawSpans){
 				if(!span.Bounds.IntersectsWith(clip)) continue;
 				for(var i = span.Start; i < span.End; i++)
-					if(_ops[i].Rect.IntersectsWith(clip)) _visibleOps.Add(_ops[i]);
+					if(_ops[i].Rect.IntersectsWith(clip))
+						_visibleOps.Add(_ops[i]);
 			}
 			foreach(var op in _visibleOps) op.DrawNonText(graphics, offsetX, offsetY);
 			if(selectionLength > 0)
@@ -830,8 +829,7 @@ namespace LMStud{
 				var direction = key == Keys.Up || key == Keys.PageUp ? -1 : 1;
 				if(control && (key == Keys.Up || key == Keys.Down)) return MoveParagraph(position, direction);
 				if(float.IsNaN(preferredX)) preferredX = GetCaretRectangle(position).Left;
-				return key == Keys.PageUp || key == Keys.PageDown
-					? MoveCaretByPixels(position, direction*pageHeight, preferredX) : MoveCaretVertically(position, direction, preferredX);
+				return key == Keys.PageUp || key == Keys.PageDown ? MoveCaretByPixels(position, direction*pageHeight, preferredX) : MoveCaretVertically(position, direction, preferredX);
 			}
 			preferredX = float.NaN;
 			switch(key){
@@ -975,7 +973,7 @@ namespace LMStud{
 			internal float Bottom;
 			internal int End;
 			internal int Start = int.MaxValue;
-			internal float Top;
+			internal readonly float Top;
 			internal VisualLine(float top, float bottom){
 				Top = top;
 				Bottom = bottom;

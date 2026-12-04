@@ -2904,7 +2904,6 @@ namespace LMStud
 			this.pageSlotApi.ResumeLayout(false);
 			this.pageSlotApi.PerformLayout();
 			this.pageSlotMcp.ResumeLayout(false);
-			this.pageSlotMcp.PerformLayout();
 			((System.ComponentModel.ISupportInitialize)(this.comboTabMcpTransport)).EndInit();
 			this.pageMcpHttp.ResumeLayout(false);
 			this.pageMcpHttp.PerformLayout();

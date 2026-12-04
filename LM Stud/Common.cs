@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Concurrent;
-using System.Linq;
 using System.IO;
+using System.Linq;
 using System.Windows.Forms;
 namespace LMStud{
 	internal static class Common{
@@ -55,10 +55,10 @@ namespace LMStud{
 		internal static string WhisperModel;
 		internal static float WhisperTemp;
 		internal static bool WhisperUseGPU;
-		internal static bool LlModelLoaded => LoadedLocalSlots.Keys.Any(NativeMethods.IsModelSlotLoaded);
 		internal static readonly ConcurrentDictionary<string, ListViewItem> LoadedLocalSlots = new ConcurrentDictionary<string, ListViewItem>(StringComparer.OrdinalIgnoreCase);
 		internal static readonly string[] ReasoningEffortValues ={ null, "none", "low", "medium", "high", "xhigh" };
 		internal static readonly string[] ReasoningSummaryValues ={ null, "auto", "concise", "detailed" };
+		internal static bool LlModelLoaded => LoadedLocalSlots.Keys.Any(NativeMethods.IsModelSlotLoaded);
 		internal static string GetReasoningEffort(int index){return GetReasoningValue(ReasoningEffortValues, index);}
 		internal static string GetReasoningSummaryType(int index){return GetReasoningValue(ReasoningSummaryValues, index);}
 		private static string GetReasoningValue(string[] values, int index){return index > 0 && index < values.Length ? values[index] : null;}

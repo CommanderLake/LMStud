@@ -9,8 +9,6 @@ namespace LMStud{
 													[MarshalAs(UnmanagedType.LPUTF8Str)] string name,
 													[MarshalAs(UnmanagedType.LPUTF8Str)] string argsJson);
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal delegate int HugDownloadProgress(double fraction);
-		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 		public delegate void RetokenizationCallback([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName, int active);
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 		public delegate void SpeechEndCallback();
@@ -64,13 +62,8 @@ namespace LMStud{
 			Cancelled = -21
 		}
 		private const string DllName = "Stud.dll";
-		internal enum HugDownloadResult{Success, Cancelled, InvalidPath, InvalidGguf, TransferFailed, InstallFailed}
-		internal enum OutboundApiEvent{Poll, Text, Response}
-		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal delegate int OutboundApiCallback(OutboundApiEvent kind, IntPtr data, UIntPtr length, IntPtr userData);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-		internal static extern IntPtr RequestOutboundApi([MarshalAs(UnmanagedType.LPUTF8Str)] string request, ref int chatFallback,
-			OutboundApiCallback callback, IntPtr userData);
+		internal static extern IntPtr RequestOutboundApi([MarshalAs(UnmanagedType.LPUTF8Str)] string request, ref int chatFallback, OutboundApiCallback callback, IntPtr userData);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern IntPtr ParseApiResponse([MarshalAs(UnmanagedType.LPUTF8Str)] string json);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
@@ -107,28 +100,23 @@ namespace LMStud{
 		internal static extern void SetHWnd(IntPtr hWnd);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern void BackendInit();
-		internal enum LocalSlotStage{Model, Context, Sampler}
-		[StructLayout(LayoutKind.Sequential)]
-		internal struct LocalModelOptions{
-			internal int GpuLayers, NumaStrategy, MemoryMap, MemoryLock;
-		}
-		[StructLayout(LayoutKind.Sequential)]
-		internal struct LocalContextOptions{
-			internal int ContextSize, BatchSize, FlashAttn, OffloadKqv, OffloadOp, Threads, BatchThreads, KType, VType, MtpTokens, SwaFull, DraftTokens;
-		}
-		[StructLayout(LayoutKind.Sequential)]
-		internal struct SamplingOptions{
-			internal float MinP, TopP;
-			internal int TopK;
-			internal float Temperature, RepeatPenalty;
-		}
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-		internal static extern StudError LoadLocalSlot([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName, [MarshalAs(UnmanagedType.LPUTF8Str)] string filename,
-			[MarshalAs(UnmanagedType.LPUTF8Str)] string jinjaTemplate, [MarshalAs(UnmanagedType.LPUTF8Str)] string draftPath,
-			in LocalModelOptions model, in LocalContextOptions context, in SamplingOptions sampling, out LocalSlotStage stage, out IntPtr detail);
+		internal static extern StudError LoadLocalSlot([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName,
+														[MarshalAs(UnmanagedType.LPUTF8Str)] string filename,
+														[MarshalAs(UnmanagedType.LPUTF8Str)] string jinjaTemplate,
+														[MarshalAs(UnmanagedType.LPUTF8Str)] string draftPath,
+														in LocalModelOptions model,
+														in LocalContextOptions context,
+														in SamplingOptions sampling,
+														out LocalSlotStage stage,
+														out IntPtr detail);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-		internal static extern unsafe StudError UpdateLocalSlot([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName, [MarshalAs(UnmanagedType.LPUTF8Str)] string draftPath,
-			LocalContextOptions* context, SamplingOptions* sampling, out LocalSlotStage stage, out IntPtr detail);
+		internal static extern unsafe StudError UpdateLocalSlot([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName,
+																[MarshalAs(UnmanagedType.LPUTF8Str)] string draftPath,
+																LocalContextOptions* context,
+																SamplingOptions* sampling,
+																out LocalSlotStage stage,
+																out IntPtr detail);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		private static extern IntPtr GetLoadedLocalModelPath([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName);
 		internal static string LoadedLocalModelPath(string slotName){return ReadUtf8AndFreeOptional(GetLoadedLocalModelPath(slotName));}
@@ -231,16 +219,24 @@ namespace LMStud{
 																[MarshalAs(UnmanagedType.LPUTF8Str)] string contentJson,
 																int nPredict,
 																bool callback);
-		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal delegate int LocalApiText([MarshalAs(UnmanagedType.LPUTF8Str)] string delta, IntPtr userData);
-		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-		internal delegate int LocalApiCancel(IntPtr userData);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern StudError GenerateLocalApi([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName,
-			[MarshalAs(UnmanagedType.LPUTF8Str)] string messageJson, [MarshalAs(UnmanagedType.LPUTF8Str)] string historyJson,
-			[MarshalAs(UnmanagedType.LPUTF8Str)] string instructions, [MarshalAs(UnmanagedType.LPUTF8Str)] string toolsJson,
-			int maxTokens, float temperature, float topP, LocalApiSnapshot prior, [MarshalAs(UnmanagedType.I1)] bool captureSnapshot, out LocalApiSnapshot snapshot,
-			LocalApiText text, LocalApiCancel cancel, IntPtr userData, out IntPtr responseJson, out int tokenCount, out IntPtr detail);
+														[MarshalAs(UnmanagedType.LPUTF8Str)] string messageJson,
+														[MarshalAs(UnmanagedType.LPUTF8Str)] string historyJson,
+														[MarshalAs(UnmanagedType.LPUTF8Str)] string instructions,
+														[MarshalAs(UnmanagedType.LPUTF8Str)] string toolsJson,
+														int maxTokens,
+														float temperature,
+														float topP,
+														LocalApiSnapshot prior,
+														[MarshalAs(UnmanagedType.I1)] bool captureSnapshot,
+														out LocalApiSnapshot snapshot,
+														LocalApiText text,
+														LocalApiCancel cancel,
+														IntPtr userData,
+														out IntPtr responseJson,
+														out int tokenCount,
+														out IntPtr detail);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern void FreeLocalApiSnapshot(IntPtr snapshot);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
@@ -352,11 +348,18 @@ namespace LMStud{
 		internal static extern IntPtr PerformHttpGet([MarshalAs(UnmanagedType.LPUTF8Str)] string url);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
 		internal static extern IntPtr BuildHuggingFaceDownloadUrl([MarshalAs(UnmanagedType.LPUTF8Str)] string baseUrl,
-			[MarshalAs(UnmanagedType.LPUTF8Str)] string repo, [MarshalAs(UnmanagedType.LPUTF8Str)] string revision, [MarshalAs(UnmanagedType.LPUTF8Str)] string file);
+																[MarshalAs(UnmanagedType.LPUTF8Str)] string repo,
+																[MarshalAs(UnmanagedType.LPUTF8Str)] string revision,
+																[MarshalAs(UnmanagedType.LPUTF8Str)] string file);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
 		internal static extern HugDownloadResult DownloadHuggingFaceModel([MarshalAs(UnmanagedType.LPUTF8Str)] string modelsDirectory,
-			[MarshalAs(UnmanagedType.LPUTF8Str)] string baseUrl, [MarshalAs(UnmanagedType.LPUTF8Str)] string repo, [MarshalAs(UnmanagedType.LPUTF8Str)] string revision,
-			[MarshalAs(UnmanagedType.LPUTF8Str)] string file, HugDownloadProgress progress, out IntPtr detail, out int transferError);
+																		[MarshalAs(UnmanagedType.LPUTF8Str)] string baseUrl,
+																		[MarshalAs(UnmanagedType.LPUTF8Str)] string repo,
+																		[MarshalAs(UnmanagedType.LPUTF8Str)] string revision,
+																		[MarshalAs(UnmanagedType.LPUTF8Str)] string file,
+																		HugDownloadProgress progress,
+																		out IntPtr detail,
+																		out int transferError);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
 		internal static extern void FreeMemory(IntPtr ptr);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
@@ -365,6 +368,46 @@ namespace LMStud{
 		internal static extern void CurlGlobalCleanup();
 		[DllImport("user32.dll")]
 		internal static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wp, IntPtr lp);
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+		internal delegate int HugDownloadProgress(double fraction);
+		internal enum HugDownloadResult{
+			Success,
+			Cancelled,
+			InvalidPath,
+			InvalidGguf,
+			TransferFailed,
+			InstallFailed
+		}
+		internal enum OutboundApiEvent{
+			Poll,
+			Text,
+			Response
+		}
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+		internal delegate int OutboundApiCallback(OutboundApiEvent kind, IntPtr data, UIntPtr length, IntPtr userData);
+		internal enum LocalSlotStage{
+			Model,
+			Context,
+			Sampler
+		}
+		[StructLayout(LayoutKind.Sequential)]
+		internal struct LocalModelOptions{
+			internal int GpuLayers, NumaStrategy, MemoryMap, MemoryLock;
+		}
+		[StructLayout(LayoutKind.Sequential)]
+		internal struct LocalContextOptions{
+			internal int ContextSize, BatchSize, FlashAttn, OffloadKqv, OffloadOp, Threads, BatchThreads, KType, VType, MtpTokens, SwaFull, DraftTokens;
+		}
+		[StructLayout(LayoutKind.Sequential)]
+		internal struct SamplingOptions{
+			internal float MinP, TopP;
+			internal int TopK;
+			internal float Temperature, RepeatPenalty;
+		}
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+		internal delegate int LocalApiText([MarshalAs(UnmanagedType.LPUTF8Str)] string delta, IntPtr userData);
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+		internal delegate int LocalApiCancel(IntPtr userData);
 	}
 	internal sealed class LocalApiSnapshot : SafeHandleZeroOrMinusOneIsInvalid{
 		internal static readonly LocalApiSnapshot Empty = new LocalApiSnapshot();

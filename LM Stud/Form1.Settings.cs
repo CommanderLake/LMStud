@@ -424,7 +424,7 @@ namespace LMStud{
 					var topK = slot.HasOverrides ? settings.TopK : Common.TopK;
 					var temp = slot.HasOverrides ? settings.Temp : Common.Temp;
 					var contextSize = ClampContextSize(slot.LoadedModel, ctxSize);
-					if(reloadCtx){
+					if(reloadCtx)
 						reloads.Add(new ReloadRequest{
 							SlotName = slot.SlotName,
 							ReloadContext = true,
@@ -434,7 +434,6 @@ namespace LMStud{
 							OffloadKQV = slot.HasOverrides ? settings.OffloadKQV : Common.OffloadKQV,
 							OffloadOP = slot.HasOverrides ? settings.OffloadOP : Common.OffloadOP
 						});
-					}
 					if(reloadSmpl){
 						var reload = reloads.FirstOrDefault(item => string.Equals(item.SlotName, slot.SlotName, StringComparison.OrdinalIgnoreCase));
 						if(reload == null){

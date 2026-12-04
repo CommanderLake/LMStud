@@ -93,12 +93,8 @@ namespace LMStud{
 			}
 			return slots;
 		}
-		private static int GetModelContextMax(ListViewItem modelLvi){
-			return (modelLvi?.Tag as Gguf)?.ContextLength ?? 0;
-		}
-		private static int GetModelOffloadLayerCount(ListViewItem modelLvi){
-			return (modelLvi?.Tag as Gguf)?.OffloadLayers ?? 0;
-		}
+		private static int GetModelContextMax(ListViewItem modelLvi){return (modelLvi?.Tag as Gguf)?.ContextLength ?? 0;}
+		private static int GetModelOffloadLayerCount(ListViewItem modelLvi){return (modelLvi?.Tag as Gguf)?.OffloadLayers ?? 0;}
 		private static int ClampContextSize(ListViewItem modelLvi, int requestedCtxSize){
 			var modelCtxMax = GetModelContextMax(modelLvi);
 			return modelCtxMax <= 0 ? requestedCtxSize : Math.Min(requestedCtxSize, modelCtxMax);
@@ -120,7 +116,8 @@ namespace LMStud{
 							NativeMethods.SetLocalSlotThreads(slotName, threads, batchThreads);
 						}
 					if(reloads != null)
-						foreach(var reload in reloads) ApplyLocalSlotUpdate(reload);
+						foreach(var reload in reloads)
+							ApplyLocalSlotUpdate(reload);
 				} finally{
 					try{
 						BeginInvoke(new MethodInvoker(() => {
@@ -135,8 +132,12 @@ namespace LMStud{
 				if(_shutdownPending) return;
 				var context = LocalContextOptions(reload.ContextSize, reload.FlashAttn, reload.OffloadKQV, reload.OffloadOP, reload.Settings);
 				var sampling = LocalSamplingOptions(reload.MinP, reload.TopP, reload.TopK, reload.Temp);
-				var result = NativeMethods.UpdateLocalSlot(reload.SlotName, reload.Settings?.DraftModelPath,
-					reload.ReloadContext ? &context : null, reload.ReloadSampler ? &sampling : null, out var stage, out var detail);
+				var result = NativeMethods.UpdateLocalSlot(reload.SlotName,
+															reload.Settings?.DraftModelPath,
+															reload.ReloadContext ? &context : null,
+															reload.ReloadSampler ? &sampling : null,
+															out var stage,
+															out var detail);
 				if(!ReportLocalSlotResult(result, stage, detail) && !NativeMethods.IsModelSlotLoaded(reload.SlotName)) ClearFailedLocalSlot(reload.SlotName);
 			}
 		}
@@ -167,20 +168,20 @@ namespace LMStud{
 				return;
 			}
 			var newSettings = new ModelSettings(overrideNew,
-																systemPromptNew,
-																ctxSizeNew,
-																gpuLayersNew,
-																tempNew,
-																minPNew,
-																topPNew,
-																topKNew,
-																flashNew,
-																offloadKQVNew,
-																offloadOPNew,
-																jinjaOverrideNew,
-																jinjaTmplNew,
-																draftModelPath,
-																draftTokens);
+												systemPromptNew,
+												ctxSizeNew,
+												gpuLayersNew,
+												tempNew,
+												minPNew,
+												topPNew,
+												topKNew,
+												flashNew,
+												offloadKQVNew,
+												offloadOPNew,
+												jinjaOverrideNew,
+												jinjaTmplNew,
+												draftModelPath,
+												draftTokens);
 			_modelSettings[modelSettingsKey] = newSettings;
 			SaveModelSettings();
 			var loadedSlotNames = ModelSlotManager.GetLoadedLocalSlotNamesForPath(selectedModelPath);
@@ -213,7 +214,7 @@ namespace LMStud{
 			var jinjaTmplEff = jinjaOverrideEff ? jinjaTmplNew : string.Empty;
 			var reloadModel = gpuLayersOld != gpuLayersEff || jinjaOverrideOld != jinjaOverrideEff || jinjaTmplOld != jinjaTmplEff;
 			var reloadDraft = !string.Equals(oldSettings?.DraftModelPath ?? string.Empty, draftModelPath, StringComparison.OrdinalIgnoreCase)
-				|| draftModelPath.Length != 0 && oldSettings?.DraftTokens != draftTokens;
+							|| (draftModelPath.Length != 0 && oldSettings?.DraftTokens != draftTokens);
 			var reloadCtx = ctxSizeOld != ctxSizeEff || flashOld != flashEff || offloadKQVOld != offloadKQVEff || offloadOPOld != offloadOPEff || reloadDraft;
 			var reloadSmpl = tempOld != tempEff || minPOld != minPEff || topPOld != topPEff || topKOld != topKEff;
 			var setSystemPrompt = systemPromptOld != systemPromptEff;
@@ -227,11 +228,10 @@ namespace LMStud{
 				var reloads = new List<ReloadRequest>();
 				if(reloadCtx){
 					var contextSize = ClampContextSize(selectedModel, ctxSizeEff);
-					foreach(var slotName in loadedSlotNames){
+					foreach(var slotName in loadedSlotNames)
 						reloads.Add(new ReloadRequest{
 							SlotName = slotName, ReloadContext = true, ContextSize = contextSize, FlashAttn = flashEff, OffloadKQV = offloadKQVEff, OffloadOP = offloadOPEff, Settings = newSettings
 						});
-					}
 				}
 				if(reloadSmpl)
 					foreach(var slotName in loadedSlotNames){

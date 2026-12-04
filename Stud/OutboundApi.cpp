@@ -1,7 +1,7 @@
 #define CURL_STATICLIB
 #include "ApiResponse.h"
 #include "stud.h"
-#include <curl/curl.h>
+#include <curl\curl.h>
 #include <algorithm>
 #include <chrono>
 #include <exception>
@@ -9,7 +9,6 @@
 #include <memory>
 #include <stdexcept>
 #include <utility>
-
 namespace{
 	using namespace Stud::Api;
 	using Clock = std::chrono::steady_clock;
@@ -17,13 +16,16 @@ namespace{
 	using Event = Stud::OutboundApiEvent;
 	struct Cancelled{};
 	struct InvalidUrl{};
-	struct TransportError{ std::string message; bool timeout; };
-	struct HttpError{ Json reply; bool endpointUnavailable; };
-
+	struct TransportError{
+		std::string message;
+		bool timeout;
+	};
+	struct HttpError{
+		Json reply;
+		bool endpointUnavailable;
+	};
 	bool StartsWith(const std::string& text, const char* prefix){ return text.find(prefix) == 0; }
-	bool EndsWith(const std::string& text, const std::string& suffix){
-		return text.size() >= suffix.size() && text.compare(text.size() - suffix.size(), suffix.size(), suffix) == 0;
-	}
+	bool EndsWith(const std::string& text, const std::string& suffix){ return text.size() >= suffix.size() && text.compare(text.size() - suffix.size(), suffix.size(), suffix) == 0; }
 	int Index(const Json& root, const char* key){
 		const auto value = Integer(Field(root, key));
 		return value.is_null() ? 0 : value.get<int>();
@@ -34,17 +36,13 @@ namespace{
 		for(const auto& part : content){
 			if(!part.is_object()) continue;
 			const auto type = Text(part, "type");
-			if(type == "input_text" || type == "output_text"){
-				parts.push_back({{"type", "text"}, {"text", Text(part, "text")}});
-			} else if(type == "input_image"){
+			if(type == "input_text" || type == "output_text"){ parts.push_back({{"type", "text"}, {"text", Text(part, "text")}}); } else if(type == "input_image"){
 				const auto url = Text(part, "image_url");
 				if(Blank(url)) throw std::runtime_error("Chat Completions requires an image URL for this image input.");
 				Json image = {{"url", url}};
 				if(part.contains("detail")) image["detail"] = Field(part, "detail");
 				parts.push_back({{"type", "image_url"}, {"image_url", std::move(image)}});
-			} else{
-				parts.push_back(part);
-			}
+			} else{ parts.push_back(part); }
 		}
 		return parts;
 	}
@@ -68,9 +66,7 @@ namespace{
 			const auto role = Text(item, "role");
 			if(type != "function_call_output" && Blank(role)) continue;
 			flush();
-			if(type == "function_call_output"){
-				messages.push_back({{"role", "tool"}, {"tool_call_id", Field(item, "call_id")}, {"content", ConvertContent(Field(item, "output"))}});
-			} else{
+			if(type == "function_call_output"){ messages.push_back({{"role", "tool"}, {"tool_call_id", Field(item, "call_id")}, {"content", ConvertContent(Field(item, "output"))}}); } else{
 				Json message = {{"role", role}, {"content", ConvertContent(Field(item, "content"))}};
 				if(role == "assistant") assistant = std::move(message);
 				else messages.push_back(std::move(message));
@@ -110,7 +106,6 @@ namespace{
 		const auto& value = Field(options, key);
 		if(!value.is_null()) destination[key] = value;
 	}
-
 	enum class Mode{ Auto, Responses, ChatCompletions };
 	class Endpoint{
 		std::unique_ptr<CURLU, decltype(&curl_url_cleanup)> url{curl_url(), curl_url_cleanup};
@@ -149,18 +144,18 @@ namespace{
 			if(curl_url_set(url.get(), CURLUPART_PATH, (path + "/" + name).c_str(), 0) != CURLUE_OK) throw InvalidUrl{};
 			return Get(CURLUPART_URL);
 		}
-		bool Loopback() const{
-			return host == "localhost" || host == "[::1]" || (StartsWith(host, "127.") && host.find_first_not_of("0123456789.") == std::string::npos);
-		}
+		bool Loopback() const{ return host == "localhost" || host == "[::1]" || (StartsWith(host, "127.") && host.find_first_not_of("0123456789.") == std::string::npos); }
 	};
 	struct Model{
 		std::string name, family;
 		bool gpt62, oSeries, gpt5, openAi, modernLimit;
-		Model(const Json& options, const Endpoint& endpoint)
-			: name(Trim(Text(options, "model"))), family(Lower(name.substr(name.find_last_of('/') + 1))),
-			  gpt62(StartsWith(family, "gpt-6.2")), oSeries(family.size() > 1 && family[0] == 'o' && family[1] >= '0' && family[1] <= '9'),
-			  gpt5(StartsWith(family, "gpt-5")), openAi(endpoint.host == "api.openai.com"),
-			  modernLimit(openAi || gpt62 || oSeries || gpt5 || endpoint.host == "generativelanguage.googleapis.com"){}
+		Model(const Json& options, const Endpoint& endpoint) : name(Trim(Text(options, "model"))),
+			family(Lower(name.substr(name.find_last_of('/') + 1))),
+			gpt62(StartsWith(family, "gpt-6.2")),
+			oSeries(family.size() > 1 && family[0] == 'o' && family[1] >= '0' && family[1] <= '9'),
+			gpt5(StartsWith(family, "gpt-5")),
+			openAi(endpoint.host == "api.openai.com"),
+			modernLimit(openAi || gpt62 || oSeries || gpt5 || endpoint.host == "generativelanguage.googleapis.com"){}
 		bool ReasoningFamily() const{ return gpt62 || oSeries || gpt5; }
 	};
 	Json Payload(const Json& options, const Model& model, const Json& tools, bool chat, bool stream){
@@ -176,8 +171,7 @@ namespace{
 		}
 		if(stream) payload["stream"] = true;
 		const auto& maxTokens = Field(options, "max_tokens");
-		if(maxTokens.is_number() && maxTokens > 0)
-			payload[chat ? (model.modernLimit ? "max_completion_tokens" : "max_tokens") : "max_output_tokens"] = maxTokens;
+		if(maxTokens.is_number() && maxTokens > 0) payload[chat ? (model.modernLimit ? "max_completion_tokens" : "max_tokens") : "max_output_tokens"] = maxTokens;
 		if(chat){
 			auto messages = ChatMessages(history);
 			if(!Blank(instructions)) messages.insert(messages.begin(), Json{{"role", model.ReasoningFamily() ? "developer" : "system"}, {"content", instructions}});
@@ -212,7 +206,6 @@ namespace{
 		}
 		return payload;
 	}
-
 	struct Callbacks{
 		Stud::OutboundApiCallback callback;
 		void* user;
@@ -224,7 +217,9 @@ namespace{
 		}
 	};
 	class Stream{
-		struct Call{ std::string id, name, arguments; };
+		struct Call{
+			std::string id, name, arguments;
+		};
 		const Callbacks& callbacks;
 		const bool forwardEvents;
 		std::map<int, Call> calls;
@@ -232,7 +227,6 @@ namespace{
 		std::string line, data, event, body, text, reasoning, refusal;
 		Json final, finish, id, usage;
 		bool responses = false, sawData = false, skipLf = false, firstLine = true;
-
 		void Append(const std::string& delta, bool forward){
 			if(delta.empty()) return;
 			text += delta;
@@ -252,8 +246,7 @@ namespace{
 			const auto& eventId = Coalesce(Field(root, "id"), Field(response, "id"));
 			if(!eventId.is_null()) id = eventId;
 			if(type == "error" || type == "response.failed"){
-				const auto& message = Coalesce(Field(Field(response, "error"), "message"),
-					Coalesce(Field(Field(root, "error"), "message"), Field(root, "message")));
+				const auto& message = Coalesce(Field(Field(response, "error"), "message"), Coalesce(Field(Field(root, "error"), "message"), Field(root, "message")));
 				throw std::runtime_error(message.is_null() ? "The upstream stream failed." : Text(message));
 			}
 			if(type == "response.completed" || type == "response.done" || type == "response.incomplete"){
@@ -296,9 +289,7 @@ namespace{
 				Process();
 				data.clear();
 				event.clear();
-			} else if(StartsWith(line, "event:")){
-				event = Trim(line.substr(6));
-			} else if(StartsWith(line, "data:")){
+			} else if(StartsWith(line, "event:")){ event = Trim(line.substr(6)); } else if(StartsWith(line, "data:")){
 				if(!data.empty()) data += '\n';
 				data += line.substr(line.size() > 5 && line[5] == ' ' ? 6 : 5);
 				sawData = true;
@@ -347,7 +338,6 @@ namespace{
 			return result;
 		}
 	};
-
 	struct Headers{
 		curl_slist* list = nullptr;
 		~Headers(){ curl_slist_free_all(list); }
@@ -386,9 +376,7 @@ namespace{
 				} else if(transfer.stream){
 					transfer.stream->Write(data, bytes);
 					if(transfer.stream->done) return 0;
-				} else{
-					transfer.body.append(data, bytes);
-				}
+				} else{ transfer.body.append(data, bytes); }
 				return bytes;
 			} catch(...){
 				transfer.exception = std::current_exception();
@@ -401,17 +389,11 @@ namespace{
 		const auto& error = Field(root, "error");
 		const auto code = Text(error, "code");
 		const auto trimmed = Lower(Trim(body));
-		const bool unavailable = status == 405 || status == 501 || (status == 404 &&
-			(root.contains("error") || !error.is_null()
-				? code == "endpoint_not_found" || code == "unsupported_endpoint" || code == "route_not_found"
-				: trimmed.empty() || trimmed == "404 page not found" || trimmed == "not found"));
-		return {{{"kind", "http"}, {"status", status}, {"body", body}, {"code", Field(error, "code")},
-			{"parameter", Field(error, "param")}, {"message", Coalesce(Field(error, "message"), error.is_string() ? error : Json())},
-			{"endpoint_unavailable", unavailable}}, unavailable};
+		const bool unavailable = status == 405 || status == 501 || (status == 404 && (root.contains("error") || !error.is_null() ? code == "endpoint_not_found" || code == "unsupported_endpoint" || code == "route_not_found"
+																						: trimmed.empty() || trimmed == "404 page not found" || trimmed == "not found"));
+		return {{{"kind", "http"}, {"status", status}, {"body", body}, {"code", Field(error, "code")}, {"parameter", Field(error, "param")}, {"message", Coalesce(Field(error, "message"), error.is_string() ? error : Json())}, {"endpoint_unavailable", unavailable}}, unavailable};
 	}
-	void CheckMulti(CURLMcode status){
-		if(status != CURLM_OK) throw TransportError{curl_multi_strerror(status), false};
-	}
+	void CheckMulti(CURLMcode status){ if(status != CURLM_OK) throw TransportError{curl_multi_strerror(status), false}; }
 	CURLcode Perform(CURL* curl, const Callbacks& callbacks, const Transfer& transfer){
 		std::unique_ptr<CURLM, decltype(&curl_multi_cleanup)> multi(curl_multi_init(), curl_multi_cleanup);
 		if(!multi) throw TransportError{"Failed to initialize libcurl.", false};
@@ -429,22 +411,19 @@ namespace{
 			if(!running) break;
 			const auto now = Clock::now();
 			const bool awaitingHeaders = transfer.Status() < 200;
-			if(awaitingHeaders ? now - start >= 300s : now - transfer.activity >= 120s)
-				throw TransportError{"The API request timed out.", true};
+			if(awaitingHeaders ? now - start >= 300s : now - transfer.activity >= 120s) throw TransportError{"The API request timed out.", true};
 			CheckMulti(curl_multi_poll(multi.get(), nullptr, 0, 100, nullptr));
 		} while(running);
 		int remaining = 0;
 		const auto* result = curl_multi_info_read(multi.get(), &remaining);
 		return result && result->msg == CURLMSG_DONE ? result->data.result : CURLE_RECV_ERROR;
 	}
-	Json Send(const Json& options, const Endpoint& endpoint, const Callbacks& callbacks, const char* resource,
-		const Json& payload = {}, bool streamed = false, bool forwardEvents = false){
+	Json Send(const Json& options, const Endpoint& endpoint, const Callbacks& callbacks, const char* resource, const Json& payload = {}, bool streamed = false, bool forwardEvents = false){
 		callbacks.Notify(Event::Poll);
 		const auto url = endpoint.Resource(resource);
 		const auto bytes = payload.is_null() ? std::string() : payload.dump();
 		const auto key = Trim(Text(options, "api_key"));
-		if(key.find_first_of("\r\n") != std::string::npos || key.find('\0') != std::string::npos)
-			throw std::runtime_error("The API key contains an invalid header character.");
+		if(key.find_first_of("\r\n") != std::string::npos || key.find('\0') != std::string::npos) throw std::runtime_error("The API key contains an invalid header character.");
 		Headers headers;
 		headers.Add(streamed ? "Accept: text/event-stream, application/json" : "Accept: application/json");
 		if(!key.empty()) headers.Add("Authorization: Bearer " + key);
@@ -501,13 +480,10 @@ namespace{
 		const Model model(options, endpoint);
 		const auto& tools = Field(options, "tools");
 		bool requiresResponses = model.gpt62 && !Items(tools).empty();
-		for(const auto& tool : Items(tools))
-			requiresResponses |= Text(Coalesce(Field(tool, "type"), Json("function"))) != "function";
+		for(const auto& tool : Items(tools)) requiresResponses |= Text(Coalesce(Field(tool, "type"), Json("function"))) != "function";
 		const bool stream = Enabled(options, "stream");
 		if(endpoint.mode != Mode::ChatCompletions && (!chatFallback || !*chatFallback || requiresResponses)){
-			try{
-				return Send(options, endpoint, callbacks, "responses", Payload(options, model, tools, false, stream), stream, Enabled(options, "forward_events"));
-			} catch(const HttpError& error){
+			try{ return Send(options, endpoint, callbacks, "responses", Payload(options, model, tools, false, stream), stream, Enabled(options, "forward_events")); } catch(const HttpError& error){
 				if(endpoint.mode != Mode::Auto || requiresResponses || !error.endpointUnavailable) throw;
 				if(chatFallback) *chatFallback = 1;
 			}
@@ -516,7 +492,6 @@ namespace{
 		return Send(options, endpoint, callbacks, "chat/completions", Payload(options, model, tools, true, stream), stream);
 	}
 }
-
 char* RequestOutboundApi(const char* request, int* chatFallback, Stud::OutboundApiCallback callback, void* userData){
 	using namespace Stud::Api;
 	try{
@@ -526,21 +501,9 @@ char* RequestOutboundApi(const char* request, int* chatFallback, Stud::OutboundA
 		const Endpoint endpoint(options);
 		auto result = Enabled(options, "list_models") ? Send(options, endpoint, callbacks, "models") : Complete(options, endpoint, callbacks, chatFallback);
 		return CopyReply({{"result", std::move(result)}});
-	} catch(const InvalidUrl&){
-		return CopyReply({{"kind", "invalid_url"}});
-	} catch(const EmptyResponse&){
-		return CopyReply({{"kind", "empty_response"}});
-	} catch(const Cancelled&){
-		return CopyReply({{"kind", "cancelled"}});
-	} catch(const HttpError& ex){
-		return CopyReply(ex.reply);
-	} catch(const TransportError& ex){
-		return CopyReply({{"kind", ex.timeout ? "timeout" : "transport"}, {"message", ex.message}});
-	} catch(const std::exception& ex){
-		return CopyReply({{"kind", "invalid"}, {"message", ex.what()}});
-	}
+	} catch(const InvalidUrl&){ return CopyReply({{"kind", "invalid_url"}}); } catch(const EmptyResponse&){ return CopyReply({{"kind", "empty_response"}}); } catch(const Cancelled&){ return CopyReply({{"kind", "cancelled"}}); } catch(const HttpError& ex){ return CopyReply(ex.reply); } catch(const
+		TransportError& ex){ return CopyReply({{"kind", ex.timeout ? "timeout" : "transport"}, {"message", ex.message}}); } catch(const std::exception& ex){ return CopyReply({{"kind", "invalid"}, {"message", ex.what()}}); }
 }
-
 char* PrepareLocalApiHistory(const char* history){
 	using namespace Stud::Api;
 	try{
@@ -552,7 +515,5 @@ char* PrepareLocalApiHistory(const char* history){
 			else messages.push_back(std::move(message));
 		}
 		return CopyReply({{"result", Json{{"messages", std::move(messages)}, {"instructions", std::move(instructions)}}}});
-	} catch(const std::exception& ex){
-		return CopyReply({{"kind", "invalid"}, {"message", ex.what()}});
-	}
+	} catch(const std::exception& ex){ return CopyReply({{"kind", "invalid"}, {"message", ex.what()}}); }
 }

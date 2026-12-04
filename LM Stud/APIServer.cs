@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -169,8 +168,7 @@ namespace LMStud{
 				if(session.Retired) throw new ApiError(409, "session_reset", "The API session has expired or been reset.");
 				using(var lease = EnterSlot(slot.Name, stopping)){
 					if(lease == null) throw new ApiError(409, "generation_busy", "The model slot is busy.");
-					if(!remote && !ModelSlotManager.CanServeLocalSlot(slot))
-						throw new ApiError(409, "slot_not_ready", "The requested model slot changed while the request was waiting.", "model");
+					if(!remote && !ModelSlotManager.CanServeLocalSlot(slot)) throw new ApiError(409, "slot_not_ready", "The requested model slot changed while the request was waiting.", "model");
 					var prior = parent ?? (explicitSession == null ? null : session.Latest);
 					if(prior?.Backend != backend) prior = null;
 					// Legacy requests may send either one new message or a complete messages array.
@@ -220,10 +218,22 @@ namespace LMStud{
 							foreach(var message in messages.Take(messages.Count - 1)) replay.Add(message);
 							var reuse = append && ReferenceEquals(prior, session.Latest) && request.Input.Count == 1 && prior.Instructions == instructions;
 							var prompt = messages[messages.Count - 1];
-							if(!Generation.GenerateLocalApi(slot.Name, prompt, replay.Count == 0 ? null : replay.ToJson(),
-								request.ToolChoice?.AsString() == "none" ? null : tools, out result, out newSnapshot, out _, out var error,
-								request.MaxTokens, instructions, stream, reuse ? session.Snapshot : null, store, request.Temperature, request.TopP, stopping))
-								throw new ApiError(500, "generation_failed", error ?? "The local model could not generate a response.");
+							if(!Generation.GenerateLocalApi(slot.Name,
+															prompt,
+															replay.Count == 0 ? null : replay.ToJson(),
+															request.ToolChoice?.AsString() == "none" ? null : tools,
+															out result,
+															out newSnapshot,
+															out _,
+															out var error,
+															request.MaxTokens,
+															instructions,
+															stream,
+															reuse ? session.Snapshot : null,
+															store,
+															request.Temperature,
+															request.TopP,
+															stopping)) throw new ApiError(500, "generation_failed", error ?? "The local model could not generate a response.");
 						}
 						stopping.ThrowIfCancellationRequested();
 						var payload = reply.BuildResult(result);
@@ -238,9 +248,7 @@ namespace LMStud{
 						reply.Fail(ex.StatusCode < 400 ? 502 : ex.StatusCode, ex.Code ?? "upstream_error", ex.UpstreamMessage ?? ex.Message, ex.Parameter);
 					} catch(WebException ex) when(remote && ex.Status == WebExceptionStatus.Timeout){ reply.Fail(504, "upstream_timeout", ex.Message); } catch(Exception ex) when
 						(remote && !(ex is OperationCanceledException) && !(ex is HttpListenerException) && !(ex is ApiError)){ reply.Fail(502, "upstream_error", ex.Message); } catch(Exception ex)
-						when(reply.Started && !(ex is OperationCanceledException) && !(ex is HttpListenerException)){ reply.Fail("generation_failed", ex.Message); } finally{
-						newSnapshot?.Dispose();
-					}
+						when(reply.Started && !(ex is OperationCanceledException) && !(ex is HttpListenerException)){ reply.Fail("generation_failed", ex.Message); } finally{ newSnapshot?.Dispose(); }
 				}
 			}
 		}

@@ -12,13 +12,12 @@
 #pragma comment(lib, "libcurl-d.lib")
 #endif
 using HugDownloadProgress = int(*)(double fraction);
-enum class HugDownloadResult{Success, Cancelled, InvalidPath, InvalidGguf, TransferFailed, InstallFailed};
+enum class HugDownloadResult{ Success, Cancelled, InvalidPath, InvalidGguf, TransferFailed, InstallFailed };
 extern "C" {
 	EXPORT char* PerformHttpGet(const char* url);
 	EXPORT void FreeMemory(char* ptr);
 	EXPORT void CurlGlobalInit();
 	EXPORT void CurlGlobalCleanup();
 	EXPORT char* BuildHuggingFaceDownloadUrl(const char* baseUrl, const char* repo, const char* revision, const char* file);
-	EXPORT HugDownloadResult DownloadHuggingFaceModel(const char* modelsDirectory, const char* baseUrl, const char* repo, const char* revision,
-		const char* file, HugDownloadProgress progress, char** detail, int* transferError);
+	EXPORT HugDownloadResult DownloadHuggingFaceModel(const char* modelsDirectory, const char* baseUrl, const char* repo, const char* revision, const char* file, HugDownloadProgress progress, char** detail, int* transferError);
 }

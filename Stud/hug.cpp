@@ -130,9 +130,7 @@ char* PerformHttpGet(const char* url){
 	}
 }
 using TransferProgress = std::function<int(curl_off_t, curl_off_t)>;
-static int InternalProgressCallback(void* clientp, curl_off_t dltotal, curl_off_t dlnow, curl_off_t, curl_off_t){
-	return (*static_cast<TransferProgress*>(clientp))(dltotal, dlnow);
-}
+static int InternalProgressCallback(void* clientp, curl_off_t dltotal, curl_off_t dlnow, curl_off_t, curl_off_t){ return (*static_cast<TransferProgress*>(clientp))(dltotal, dlnow); }
 static int TransferFile(const char* url, const wchar_t* path, TransferProgress progress){
 	std::unique_ptr<FILE, decltype(&std::fclose)> fp(_wfopen(path, L"wb"), std::fclose);
 	if(!fp) return -2;
@@ -165,15 +163,13 @@ static int TransferFile(const char* url, const wchar_t* path, TransferProgress p
 }
 void CurlGlobalInit(){ curl_global_init(CURL_GLOBAL_ALL); }
 void CurlGlobalCleanup(){ curl_global_cleanup(); }
-
 namespace{
 	namespace fs = std::filesystem;
-
 	std::string EscapeHugUrl(std::string_view value, bool preserveSlashes = false){
 		constexpr char hex[] = "0123456789ABCDEF";
 		std::string encoded;
 		for(const unsigned char c : value){
-			if((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.' || c == '~') encoded += char(c);
+			if((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.' || c == '~') encoded += static_cast<char>(c);
 			else if(preserveSlashes && (c == '/' || c == '\\')) encoded += '/';
 			else{
 				encoded += '%';
@@ -183,15 +179,12 @@ namespace{
 		}
 		return encoded;
 	}
-	std::string HugUrl(const char* baseUrl, std::string_view repo, const char* revision, std::string_view file){
-		return std::string(baseUrl) + '/' + EscapeHugUrl(repo, true) + "/resolve/" + EscapeHugUrl(revision && *revision ? revision : "main") + '/' + EscapeHugUrl(file, true);
-	}
+	std::string HugUrl(const char* baseUrl, std::string_view repo, const char* revision, std::string_view file){ return std::string(baseUrl) + '/' + EscapeHugUrl(repo, true) + "/resolve/" + EscapeHugUrl(revision && *revision ? revision : "main") + '/' + EscapeHugUrl(file, true); }
 	bool ValidRelativePath(std::string_view path){
 		while(true){
 			const auto separator = path.find('/');
 			const auto component = path.substr(0, separator);
-			if(component.empty() || component.back() == '.' || component.back() == ' ' || component.find_first_of("\\:<>\"|?*") != std::string_view::npos ||
-				std::any_of(component.begin(), component.end(), [](unsigned char c){ return c < 32; })) return false;
+			if(component.empty() || component.back() == '.' || component.back() == ' ' || component.find_first_of("\\:<>\"|?*") != std::string_view::npos || std::any_of(component.begin(), component.end(), [](unsigned char c){ return c < 32; })) return false;
 			if(separator == std::string_view::npos) return true;
 			path.remove_prefix(separator + 1);
 		}
@@ -228,7 +221,7 @@ namespace{
 		wchar_t name[39];
 		if(FAILED(CoCreateGuid(&id)) || StringFromGUID2(id, name, static_cast<int>(std::size(name))) == 0) throw std::runtime_error("Could not name a download staging directory.");
 		auto staging = parent / (std::wstring(L".lmstud-download-") + name);
-		if(!fs::create_directory(staging)) throw std::runtime_error("Could not create the download staging directory.");
+		if(!create_directory(staging)) throw std::runtime_error("Could not create the download staging directory.");
 		return staging;
 	}
 	void MoveDownloadFile(const fs::path& from, const fs::path& to){
@@ -238,12 +231,8 @@ namespace{
 	}
 	bool RestoreDownload(StagedDownload& download){
 		bool restored = true;
-		for(auto& part : download.parts){
-			if(part.installed && !MoveFileExW(part.destination.c_str(), part.staged.c_str(), MOVEFILE_WRITE_THROUGH)) restored = false;
-		}
-		for(auto part = download.parts.rbegin(); part != download.parts.rend(); ++part){
-			if(part->backedUp && !MoveFileExW(part->backup.c_str(), part->destination.c_str(), MOVEFILE_WRITE_THROUGH)) restored = false;
-		}
+		for(auto& part : download.parts){ if(part.installed && !MoveFileExW(part.destination.c_str(), part.staged.c_str(), MOVEFILE_WRITE_THROUGH)) restored = false; }
+		for(auto part = download.parts.rbegin(); part != download.parts.rend(); ++part){ if(part->backedUp && !MoveFileExW(part->backup.c_str(), part->destination.c_str(), MOVEFILE_WRITE_THROUGH)) restored = false; }
 		return restored;
 	}
 	bool InstallDownload(StagedDownload& download, HugDownloadProgress progress){
@@ -263,8 +252,7 @@ namespace{
 			for(auto& part : download.parts){
 				const auto attributes = GetFileAttributesW(part.destination.c_str());
 				if(attributes == INVALID_FILE_ATTRIBUTES && GetLastError() == ERROR_FILE_NOT_FOUND) continue;
-				if(attributes != INVALID_FILE_ATTRIBUTES && (attributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)))
-					throw std::runtime_error("Model destination is not a regular file: " + part.destination.u8string());
+				if(attributes != INVALID_FILE_ATTRIBUTES && (attributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT))) throw std::runtime_error("Model destination is not a regular file: " + part.destination.u8string());
 				MoveDownloadFile(part.destination, part.backup);
 				part.backedUp = true;
 			}
@@ -280,13 +268,8 @@ namespace{
 		}
 	}
 }
-
-char* BuildHuggingFaceDownloadUrl(const char* baseUrl, const char* repo, const char* revision, const char* file){
-	try{ return baseUrl && repo && file ? _strdup(HugUrl(baseUrl, repo, revision, file).c_str()) : nullptr; } catch(...){ return nullptr; }
-}
-
-HugDownloadResult DownloadHuggingFaceModel(const char* modelsDirectory, const char* baseUrl, const char* repo, const char* revision,
-	const char* file, HugDownloadProgress progress, char** detail, int* transferError){
+char* BuildHuggingFaceDownloadUrl(const char* baseUrl, const char* repo, const char* revision, const char* file){ try{ return baseUrl && repo && file ? _strdup(HugUrl(baseUrl, repo, revision, file).c_str()) : nullptr; } catch(...){ return nullptr; } }
+HugDownloadResult DownloadHuggingFaceModel(const char* modelsDirectory, const char* baseUrl, const char* repo, const char* revision, const char* file, HugDownloadProgress progress, char** detail, int* transferError){
 	if(detail) *detail = nullptr;
 	if(transferError) *transferError = 0;
 	const auto report = [detail](HugDownloadResult result, const char* text){
@@ -295,19 +278,18 @@ HugDownloadResult DownloadHuggingFaceModel(const char* modelsDirectory, const ch
 	};
 	try{
 		const std::string_view repository(repo ? repo : "");
-		if(!ValidRelativePath(repository) || std::count(repository.begin(), repository.end(), '/') != 1)
-			return report(HugDownloadResult::InvalidPath, repo ? repo : "");
+		if(!ValidRelativePath(repository) || std::count(repository.begin(), repository.end(), '/') != 1) return report(HugDownloadResult::InvalidPath, repo ? repo : "");
 		std::string modelFile(file ? file : "");
 		std::replace(modelFile.begin(), modelFile.end(), '\\', '/');
 		if(!ValidRelativePath(modelFile)) return report(HugDownloadResult::InvalidPath, modelFile.c_str());
 		const auto files = Stud::GgufShardPaths(modelFile, INT_MAX);
 		if(files.empty()) return report(HugDownloadResult::InvalidPath, modelFile.c_str());
 		if(!modelsDirectory || !modelsDirectory[0] || !baseUrl || !baseUrl[0]) throw std::runtime_error("The model folder or Hugging Face URL is missing.");
-		const auto root = fs::weakly_canonical(fs::absolute(fs::u8path(modelsDirectory)));
-		const auto directory = fs::weakly_canonical(root / fs::u8path(repository) / fs::u8path(modelFile).parent_path());
+		const auto root = weakly_canonical(absolute(fs::u8path(modelsDirectory)));
+		const auto directory = weakly_canonical(root / fs::u8path(repository) / fs::u8path(modelFile).parent_path());
 		if(!WithinDirectory(root, directory)) return report(HugDownloadResult::InvalidPath, modelFile.c_str());
 		if(progress && progress(0.0)) return HugDownloadResult::Cancelled;
-		fs::create_directories(directory);
+		create_directories(directory);
 		StagedDownload download;
 		download.directory = CreateStagingDirectory(directory);
 		const auto partCount = files.size();
@@ -319,9 +301,9 @@ HugDownloadResult DownloadHuggingFaceModel(const char* modelsDirectory, const ch
 			const auto& part = download.parts.back();
 			TransferProgress onTransfer;
 			if(progress){
-				if(progress(double(i) / partCount)) return HugDownloadResult::Cancelled;
+				if(progress(static_cast<double>(i) / partCount)) return HugDownloadResult::Cancelled;
 				onTransfer = [progress, i, partCount](curl_off_t total, curl_off_t received){
-					const auto fraction = total > 0 ? std::min(1.0, double(received) / total) : 0.0;
+					const auto fraction = total > 0 ? std::min(1.0, static_cast<double>(received) / total) : 0.0;
 					return progress((i + fraction) / partCount);
 				};
 			}
@@ -331,8 +313,7 @@ HugDownloadResult DownloadHuggingFaceModel(const char* modelsDirectory, const ch
 				if(transferError) *transferError = result;
 				return report(HugDownloadResult::TransferFailed, files[i].c_str());
 			}
-			if(CompareStringOrdinal(fileName.extension().c_str(), -1, L".gguf", -1, TRUE) == CSTR_EQUAL && !Stud::HasGgufHeader(part.staged.u8string()))
-				return report(HugDownloadResult::InvalidGguf, files[i].c_str());
+			if(CompareStringOrdinal(fileName.extension().c_str(), -1, L".gguf", -1, TRUE) == CSTR_EQUAL && !Stud::HasGgufHeader(part.staged.u8string())) return report(HugDownloadResult::InvalidGguf, files[i].c_str());
 		}
 		std::unique_ptr<char, decltype(&std::free)> installedPath(_strdup(download.parts.front().destination.u8string().c_str()), std::free);
 		if(!installedPath) throw std::bad_alloc();

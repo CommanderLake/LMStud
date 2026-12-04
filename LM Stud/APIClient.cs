@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
-using System.Runtime.Serialization;
 using System.Runtime.ExceptionServices;
+using System.Runtime.Serialization;
 using System.Threading;
 using LMStud.Properties;
 namespace LMStud{
@@ -52,17 +52,26 @@ namespace LMStud{
 															bool includeUsage = false,
 															Func<JsonNode, bool> responseEvent = null){
 			if(history == null) throw new InvalidOperationException(Resources.History_is_not_configured_);
-			var request = Json.ObjectBuilder(Json.P("model", _model), Json.P("store", _store), Json.P("explicit_store", _explicitStore),
-				Json.P("instructions", _instructions), Json.P("reasoning_effort", _reasoningEffort), Json.P("reasoning_summary", _reasoningSummary),
-				Json.P("input", history), Json.P("temperature", temperature), Json.P("max_tokens", maxTokens),
-				Json.P("tools", string.IsNullOrWhiteSpace(toolsJson) ? JsonNode.Missing : Json.Parse(toolsJson)), Json.P("tool_choice", toolChoice),
-				Json.P("parallel_tool_calls", parallelToolCalls), Json.P("top_p", topP), Json.P("text_format", textFormat),
-				Json.P("stream", streamCallback != null), Json.P("include_usage", includeUsage), Json.P("forward_events", responseEvent != null));
+			var request = Json.ObjectBuilder(Json.P("model", _model),
+											Json.P("store", _store),
+											Json.P("explicit_store", _explicitStore),
+											Json.P("instructions", _instructions),
+											Json.P("reasoning_effort", _reasoningEffort),
+											Json.P("reasoning_summary", _reasoningSummary),
+											Json.P("input", history),
+											Json.P("temperature", temperature),
+											Json.P("max_tokens", maxTokens),
+											Json.P("tools", string.IsNullOrWhiteSpace(toolsJson) ? JsonNode.Missing : Json.Parse(toolsJson)),
+											Json.P("tool_choice", toolChoice),
+											Json.P("parallel_tool_calls", parallelToolCalls),
+											Json.P("top_p", topP),
+											Json.P("text_format", textFormat),
+											Json.P("stream", streamCallback != null),
+											Json.P("include_usage", includeUsage),
+											Json.P("forward_events", responseEvent != null));
 			return ReadCompletion(Send(request, cancellationToken, streamCallback, responseEvent));
 		}
-		internal List<string> GetModels(CancellationToken token){
-			return Send(Json.ObjectBuilder(Json.P("list_models", true)), token).Select(item => item.AsString()).ToList();
-		}
+		internal List<string> GetModels(CancellationToken token){return Send(Json.ObjectBuilder(Json.P("list_models", true)), token).Select(item => item.AsString()).ToList();}
 		private JsonNode Send(JsonObjectBuilder request, CancellationToken token, Action<string> text = null, Func<JsonNode, bool> response = null){
 			token.ThrowIfCancellationRequested();
 			var proxy = _baseUri.IsLoopback ? null : WebRequest.DefaultWebProxy?.GetProxy(_baseUri);
@@ -80,8 +89,7 @@ namespace LMStud{
 							case NativeMethods.OutboundApiEvent.Text:
 								text?.Invoke(NativeMethods.ReadUtf8(data, checked((int)length.ToUInt64())));
 								break;
-							case NativeMethods.OutboundApiEvent.Response:
-								return response?.Invoke(Json.Parse(NativeMethods.ReadUtf8(data, checked((int)length.ToUInt64())))) == true ? 1 : 0;
+							case NativeMethods.OutboundApiEvent.Response: return response?.Invoke(Json.Parse(NativeMethods.ReadUtf8(data, checked((int)length.ToUInt64())))) == true ? 1 : 0;
 						}
 						return 0;
 					} catch(Exception ex){
@@ -108,16 +116,16 @@ namespace LMStud{
 				default: throw new InvalidOperationException(message);
 			}
 		}
-		internal static JsonNode PrepareLocalHistory(JsonArrayBuilder history){
-			return ReadReply(NativeMethods.ReadUtf8AndFreeOptional(NativeMethods.PrepareLocalApiHistory(history.ToJson())));
-		}
-		internal static ChatCompletionResult ParseResponseBody(string body){
-			return ReadCompletion(ReadReply(NativeMethods.ReadUtf8AndFreeOptional(NativeMethods.ParseApiResponse(body))));
-		}
+		internal static JsonNode PrepareLocalHistory(JsonArrayBuilder history){return ReadReply(NativeMethods.ReadUtf8AndFreeOptional(NativeMethods.PrepareLocalApiHistory(history.ToJson())));}
+		internal static ChatCompletionResult ParseResponseBody(string body){return ReadCompletion(ReadReply(NativeMethods.ReadUtf8AndFreeOptional(NativeMethods.ParseApiResponse(body))));}
 		private static ChatCompletionResult ReadCompletion(JsonNode result){
 			var calls = result["tool_calls"].Select(call => new ToolCall(call.GetString("id"), call.GetString("name"), call.GetString("arguments"))).ToList();
-			return new ChatCompletionResult(result.GetString("content"), result.GetString("reasoning"), calls.Count == 0 ? null : calls,
-				result.GetString("response_id"), result["output_items"], result.GetInt("total_tokens")){
+			return new ChatCompletionResult(result.GetString("content"),
+											result.GetString("reasoning"),
+											calls.Count == 0 ? null : calls,
+											result.GetString("response_id"),
+											result["output_items"],
+											result.GetInt("total_tokens")){
 				FinishReason = result.GetString("finish_reason"),
 				Refusal = result.GetString("refusal"),
 				IncompleteReason = result.GetString("incomplete_reason"),

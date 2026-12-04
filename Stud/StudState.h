@@ -53,15 +53,13 @@ namespace Stud{
 		StudChatSyntax syntax;
 		std::atomic_bool stop{false};
 		LocalApiCallbacks* localApi = nullptr;
-		bool StopRequested() const{
-			return stop.load() || (localApi && (localApi->streamStopped.load() || (localApi->cancel && localApi->cancel(localApi->userData))));
-		}
+		bool StopRequested() const{ return stop.load() || (localApi && (localApi->streamStopped.load() || (localApi->cancel && localApi->cancel(localApi->userData)))); }
 		int batchSize = 1;
 		int mtpDraftTokens = 0;
 		int externalDraftTokens = 0;
 		llama_context_params ctxParams{};
 		bool hasCtxParams = false;
-		llama_context* DraftContext() const { return draftCtx ? draftCtx.get() : mtpCtx; }
+		llama_context* DraftContext() const{ return draftCtx ? draftCtx.get() : mtpCtx; }
 		~StudSession(){
 			if(speculative){
 				common_speculative_free(speculative);
