@@ -664,4 +664,10 @@ state 为 null</value>
   <data name="McpSaveChanges" xml:space="preserve">
     <value>保存槽位以使用这些设置。</value>
   </data>
+  <data name="ReasoningCompactedTokens" xml:space="preserve">
+    <value>已释放 {0:N0} 个上下文词元</value>
+  </data>
+  <data name="ReasoningCompactedNoSavings" xml:space="preserve">
+    <value>未释放上下文词元</value>
+  </data>
 </root>

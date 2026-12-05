@@ -661,4 +661,10 @@ state is null</value>
   <data name="McpSaveChanges" xml:space="preserve">
     <value>Save the slot to use these settings.</value>
   </data>
+  <data name="ReasoningCompactedTokens" xml:space="preserve">
+    <value>Freed {0:N0} context tokens</value>
+  </data>
+  <data name="ReasoningCompactedNoSavings" xml:space="preserve">
+    <value>No context tokens freed</value>
+  </data>
 </root>

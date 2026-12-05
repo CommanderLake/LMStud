@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -297,6 +298,30 @@ namespace LM_Stud.Tests{
 			WaitFor(() => ChatIsIdle() && _form.textInput.Text == "Unsent draft" && VisibleReply() == "Regenerated answer", "the restored chat and draft");
 			Send("Continue the saved chat");
 			WaitForReply("Continued from saved history");
+		}
+		[TestMethod]
+		public void CompactedReasoningSurvivesArchiveAndStaysOutOfReplayedContext(){
+			var path = Path.Combine(_profile, "compacted-reasoning.lmchat");
+			var archive = new ChatArchive{
+				Messages = new List<ChatArchive.Message>{
+					new ChatArchive.Message{ Role = MessageRole.User, Text = "Question" },
+					new ChatArchive.Message{ Role = MessageRole.Assistant, Text = "Answer", Reasoning = "Earlier reasoning", ReasoningCompacted = true, ShowReasoning = true },
+					new ChatArchive.Message{ Role = MessageRole.User, Text = "Follow-up" },
+					new ChatArchive.Message{ Role = MessageRole.Assistant, Text = "New answer", Reasoning = "New reasoning" }
+				}
+			};
+			archive.Write(path);
+			OnForm(() => _form.RestoreChatArchive(path));
+			WaitFor(() => ChatIsIdle() && _form.ChatMessages.Count == 4, "the compacted chat to restore");
+			OnForm(() => {
+				Assert.AreEqual("Earlier reasoning", _form.ChatMessages[1].DisplayText);
+				var snapshots = NativeChat.CaptureMessages(_form.ChatMessages);
+				snapshots[1] = snapshots[1].WithText("Edited reasoning", "Answer");
+				var replay = Json.Parse(NativeChat.BuildMessagesJson(snapshots));
+				Assert.IsFalse(replay[1]["reasoning_content"].Exists);
+				Assert.AreEqual("Answer", replay[1].GetString("content"));
+				Assert.AreEqual("New reasoning", replay[3].GetString("reasoning_content"));
+			});
 		}
 		[TestMethod]
 		public void VirtualChatScrollsThroughLongHistoryAndOneTallMessage(){

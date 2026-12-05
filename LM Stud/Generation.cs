@@ -283,7 +283,7 @@ namespace LMStud{
 				ModelSlotManager.ReleaseSlots(slotLeases);
 			}
 		}
-		private static string FormatTokenLabel(string slotName, int tokenCount){
+		internal static string FormatTokenLabel(string slotName, int tokenCount){
 			var contextLength = NativeMethods.GetLocalSlotContextLength(slotName);
 			return contextLength > 0 ? string.Format(Resources._0___1__2_, tokenCount, contextLength, Resources._Tokens) : tokenCount + Resources._Tokens;
 		}

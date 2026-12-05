@@ -16,7 +16,6 @@ namespace Stud{
 	using LocalApiTextCallback = int(*)(const char* delta, void* userData);
 	using LocalApiCancelCallback = int(*)(void* userData);
 	enum class OutboundApiEvent{ Poll, Text, Response };
-	// Return a negative value to abort, or a positive value if a response event was forwarded.
 	using OutboundApiCallback = int(*)(OutboundApiEvent event, const char* data, size_t length, void* userData);
 	struct LocalApiSnapshot;
 	struct LocalModelOptions{
@@ -35,7 +34,6 @@ namespace Stud{
 extern "C" {
 	EXPORT void SetHWnd(HWND hWnd);
 	EXPORT void BackendInit();
-	// JSON replies contain result or error fields. Free returned strings with FreeMemory.
 	EXPORT char* RequestOutboundApi(const char* request, int* chatFallback, Stud::OutboundApiCallback callback, void* userData);
 	EXPORT char* ParseApiResponse(const char* json);
 	EXPORT char* PrepareLocalApiHistory(const char* history);
@@ -92,6 +90,7 @@ extern "C" {
 	EXPORT StudError RemoveMessagesStartingAt(const char* slotName, int index);
 	EXPORT StudError AddMessage(const char* slotName, Stud::MessageRole role, const char* think, const char* message);
 	EXPORT StudError SyncChatMessagesJson(const char* slotName, const char* messagesJson);
+	EXPORT StudError CompactChatReasoning(const char* slotName, int* keepLatestTurn);
 	EXPORT char* GetChatMessagesJson(const char* slotName);
 	EXPORT StudError GenerateWithTools(const char* slotName, Stud::MessageRole role, const char* prompt, int nPredict, bool callback);
 	EXPORT StudError GenerateWithToolsJson(const char* slotName, Stud::MessageRole role, const char* contentJson, int nPredict, bool callback);

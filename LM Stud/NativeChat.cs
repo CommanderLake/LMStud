@@ -27,7 +27,7 @@ namespace LMStud{
 			var snapshots = new List<MessageSnapshot>();
 			if(messages == null) return snapshots;
 			foreach(var msg in messages.Where(msg => msg != null && msg.NativeBacked))
-				snapshots.Add(new MessageSnapshot(msg.Role, msg.Think, msg.Message, msg.ApiContent, msg.ApiToolCalls, msg.ApiToolCallId, msg.NativeBacked));
+				snapshots.Add(new MessageSnapshot(msg.Role, msg.Think, msg.Message, msg.ApiContent, msg.ApiToolCalls, msg.ApiToolCallId, msg.NativeBacked, msg.ReasoningCompacted));
 			return snapshots;
 		}
 		internal static NativeMethods.StudError SyncMessages(string slotName, IEnumerable<MessageSnapshot> messages){
@@ -64,7 +64,7 @@ namespace LMStud{
 					var contentJson = MarkdownImages.BuildNativeContentJson(message.ApiMessageContent, out var _);
 					obj["content"] = Json.Parse(contentJson);
 				} else{ obj["content"] = Json.String(message.ApiMessageContent); }
-				if(message.Role == MessageRole.Assistant && !string.IsNullOrEmpty(message.Think)) obj["reasoning_content"] = Json.String(message.Think);
+				if(message.Role == MessageRole.Assistant && !message.ReasoningCompacted && !string.IsNullOrEmpty(message.Think)) obj["reasoning_content"] = Json.String(message.Think);
 				var toolCalls = BuildChatCompletionToolCalls(message.ApiToolCalls);
 				if(toolCalls.Exists) obj["tool_calls"] = toolCalls;
 				if(message.Role == MessageRole.Tool && !string.IsNullOrWhiteSpace(message.ApiToolCallId)) obj["tool_call_id"] = Json.String(message.ApiToolCallId);
@@ -107,6 +107,7 @@ namespace LMStud{
 			internal readonly List<APIClient.ToolCall> ApiToolCalls;
 			internal readonly string Message;
 			internal readonly bool NativeBacked;
+			internal readonly bool ReasoningCompacted;
 			internal readonly MessageRole Role;
 			internal readonly string Think;
 			internal MessageSnapshot(MessageRole role,
@@ -115,7 +116,8 @@ namespace LMStud{
 									string apiContent = null,
 									List<APIClient.ToolCall> apiToolCalls = null,
 									string apiToolCallId = null,
-									bool nativeBacked = true){
+									bool nativeBacked = true,
+									bool reasoningCompacted = false){
 				Role = role;
 				Think = think ?? "";
 				Message = message ?? "";
@@ -123,9 +125,10 @@ namespace LMStud{
 				ApiToolCalls = apiToolCalls == null ? null : new List<APIClient.ToolCall>(apiToolCalls);
 				ApiToolCallId = apiToolCallId;
 				NativeBacked = nativeBacked;
+				ReasoningCompacted = reasoningCompacted;
 			}
 			internal string ApiMessageContent => ApiContent ?? Message ?? "";
-			internal MessageSnapshot WithText(string think, string message){return new MessageSnapshot(Role, think, message, null, ApiToolCalls, ApiToolCallId, NativeBacked);}
+			internal MessageSnapshot WithText(string think, string message){return new MessageSnapshot(Role, think, message, null, ApiToolCalls, ApiToolCallId, NativeBacked, ReasoningCompacted);}
 		}
 	}
 }

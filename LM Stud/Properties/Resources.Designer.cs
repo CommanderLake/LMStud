@@ -1570,6 +1570,18 @@ namespace LMStud.Properties {
             }
         }
 
+        internal static string ReasoningCompactedTokens {
+            get {
+                return ResourceManager.GetString("ReasoningCompactedTokens", resourceCulture);
+            }
+        }
+
+        internal static string ReasoningCompactedNoSavings {
+            get {
+                return ResourceManager.GetString("ReasoningCompactedNoSavings", resourceCulture);
+            }
+        }
+
         internal static string McpSaveToConnect {
             get {
                 return ResourceManager.GetString("McpSaveToConnect", resourceCulture);

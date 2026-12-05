@@ -90,6 +90,8 @@ namespace LMStud{
 			internal bool DisplayOnly;
 			[DataMember(Name = "reasoning", Order = 3)]
 			internal string Reasoning;
+			[DataMember(Name = "reasoningCompacted", EmitDefaultValue = false, Order = 11)]
+			internal bool ReasoningCompacted;
 			[DataMember(Name = "role", IsRequired = true, Order = 0)]
 			internal MessageRole Role;
 			[DataMember(Name = "showReasoning", EmitDefaultValue = false, Order = 4)]
@@ -102,7 +104,7 @@ namespace LMStud{
 			internal string ToolCallId;
 			[DataMember(Name = "toolCalls", EmitDefaultValue = false, Order = 7)]
 			internal List<APIClient.ToolCall> ToolCalls;
-			internal NativeChat.MessageSnapshot ToSnapshot(){return new NativeChat.MessageSnapshot(Role, Reasoning, Text, ApiContent, ToolCalls, ToolCallId, !DisplayOnly);}
+			internal NativeChat.MessageSnapshot ToSnapshot(){return new NativeChat.MessageSnapshot(Role, Reasoning, Text, ApiContent, ToolCalls, ToolCallId, !DisplayOnly, ReasoningCompacted);}
 		}
 	}
 }

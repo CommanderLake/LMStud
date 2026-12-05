@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using LMStud.Properties;
 namespace LMStud{
@@ -13,6 +14,46 @@ namespace LMStud{
 		private void ChatToolStripMenuItem_DropDownOpening(object sender, EventArgs e){
 			restoreChatToolStripMenuItem.Enabled = !ChatFileOperationActive && !ChatBusy;
 			exportChatToolStripMenuItem.Enabled = restoreChatToolStripMenuItem.Enabled && HasChatToExport;
+			compactReasoningToolStripMenuItem.Enabled = CanCompactReasoning();
+		}
+		private bool CanCompactReasoning(){
+			return !ChatFileOperationActive
+					&& !ChatBusy
+					&& !Generation.DialecticRelayEnabled
+					&& ModelSlotManager.GetActiveChatSlot()?.Source == ModelSlotSource.Local
+					&& NativeMethods.IsModelSlotLoaded(NativeChat.GetActiveSlotName())
+					&& ChatMessages.Any(message => message.NativeBacked && message.Role == MessageRole.Assistant && message.HasReasoning && !message.ReasoningCompacted);
+		}
+		private async void CompactReasoning_Click(object sender, EventArgs e){
+			if(!CanCompactReasoning() || !TryEnterRetokenizationLocks()) return;
+			var slotName = NativeChat.GetActiveSlotName();
+			var title = compactReasoningToolStripMenuItem.Text;
+			var tokensBefore = NativeMethods.LlamaMemSize(slotName);
+			var tokensAfter = tokensBefore;
+			var keepLatestTurn = 1;
+			string error = null;
+			BeginRetokenization();
+			try{
+				await Task.Run(() => {
+					var result = NativeMethods.CompactChatReasoning(slotName, out keepLatestTurn);
+					if(result == NativeMethods.StudError.Success) tokensAfter = NativeMethods.LlamaMemSize(slotName);
+					else error = CombineErrorDetails(result.ToString(), NativeMethods.GetLastError());
+				});
+				if(error == null){
+					var limit = keepLatestTurn == 0 ? ChatMessages.Count : ChatMessages.LastOrDefault(message => message.NativeBacked && message.Role == MessageRole.User)?.ViewIndex ?? 0;
+					foreach(var message in ChatMessages.Take(limit))
+						if(message.NativeBacked && message.Role == MessageRole.Assistant && message.HasReasoning)
+							message.ReasoningCompacted = true;
+					if(string.Equals(slotName, NativeChat.GetActiveSlotName(), StringComparison.OrdinalIgnoreCase)){
+						labelTokens.Text = Generation.FormatTokenLabel(slotName, tokensAfter);
+						labelPreGen.Text = tokensAfter < tokensBefore ? string.Format(Resources.ReasoningCompactedTokens, tokensBefore - tokensAfter) : Resources.ReasoningCompactedNoSavings;
+					}
+				}
+			} catch(Exception ex){ error = ex.GetBaseException().Message; } finally{
+				ReleaseRetokenizationLocks();
+				EndRetokenization();
+			}
+			if(error != null && !_shutdownPending && !_shutdownReady) ShowError(title, error, false);
 		}
 		private void ExportChat_Click(object sender, EventArgs e){
 			if(ChatFileOperationActive || ChatBusy || !HasChatToExport) return;
@@ -39,6 +80,7 @@ namespace LMStud{
 					Speaker = message.Speaker,
 					Text = message.Message,
 					Reasoning = message.Think,
+					ReasoningCompacted = message.ReasoningCompacted,
 					ShowReasoning = message.ShowReasoning,
 					DisplayOnly = !message.NativeBacked,
 					ApiContent = message.ApiContent,
@@ -151,6 +193,7 @@ namespace LMStud{
 				panelChat.Clear();
 				foreach(var saved in archive.Messages){
 					var message = AddMessage(saved.Role, saved.Reasoning ?? "", saved.Text, saved.ToolCalls, saved.ToolCallId, !saved.DisplayOnly);
+					message.ReasoningCompacted = saved.ReasoningCompacted;
 					message.ApiContent = saved.ApiContent;
 					if(saved.ApiOutputItems != null){
 						message.ApiOutputItems = Json.Parse(saved.ApiOutputItems);

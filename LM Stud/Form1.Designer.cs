@@ -296,6 +296,7 @@ namespace LMStud
 			this.toolTip1 = new System.Windows.Forms.ToolTip(this.components);
 			this.menuStrip1 = new System.Windows.Forms.MenuStrip();
 			this.chatToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+			this.compactReasoningToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
 			this.exportChatToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
 			this.restoreChatToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
 			this.viewToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -2688,11 +2689,18 @@ namespace LMStud
 			// 
 			this.chatToolStripMenuItem.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
 			this.chatToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.compactReasoningToolStripMenuItem,
             this.exportChatToolStripMenuItem,
             this.restoreChatToolStripMenuItem});
 			this.chatToolStripMenuItem.Name = "chatToolStripMenuItem";
 			resources.ApplyResources(this.chatToolStripMenuItem, "chatToolStripMenuItem");
 			this.chatToolStripMenuItem.DropDownOpening += new System.EventHandler(this.ChatToolStripMenuItem_DropDownOpening);
+			//
+			// compactReasoningToolStripMenuItem
+			//
+			this.compactReasoningToolStripMenuItem.Name = "compactReasoningToolStripMenuItem";
+			resources.ApplyResources(this.compactReasoningToolStripMenuItem, "compactReasoningToolStripMenuItem");
+			this.compactReasoningToolStripMenuItem.Click += new System.EventHandler(this.CompactReasoning_Click);
 			// 
 			// exportChatToolStripMenuItem
 			// 
@@ -3207,6 +3215,7 @@ namespace LMStud
 		private System.Windows.Forms.SaveFileDialog saveChatDialog;
 		private System.Windows.Forms.MenuStrip menuStrip1;
 		private System.Windows.Forms.ToolStripMenuItem chatToolStripMenuItem;
+		private System.Windows.Forms.ToolStripMenuItem compactReasoningToolStripMenuItem;
 		private System.Windows.Forms.ToolStripMenuItem exportChatToolStripMenuItem;
 		private System.Windows.Forms.ToolStripMenuItem restoreChatToolStripMenuItem;
 		private System.Windows.Forms.ToolStripMenuItem viewToolStripMenuItem;

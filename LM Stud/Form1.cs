@@ -96,7 +96,6 @@ namespace LMStud{
 				SortDataType.Integer,// Downloads
 				SortDataType.Double,// Trending
 				SortDataType.DateTime,// Created
-				SortDataType.DateTime// Modified
 			};
 			var columnDataTypesHugFiles = new[]{
 				SortDataType.String,// FileName
@@ -317,6 +316,7 @@ namespace LMStud{
 					Invoke(new MethodInvoker(() => {
 						if(result != NativeMethods.StudError.Success && result != NativeMethods.StudError.ModelNotLoaded) ShowError(Resources.Reset_chat, result);
 						labelTokens.Text = NativeMethods.LlamaMemSize(NativeChat.GetActiveSlotName()) + Resources._Tokens;
+						labelPreGen.Text = "";
 					}));
 				} finally{ ReleaseRetokenizationLocks(); }
 			});
@@ -459,7 +459,7 @@ namespace LMStud{
 			ThreadPool.QueueUserWorkItem(_ => {
 				NativeMethods.StudError result;
 				try{
-					result = useLegacyIndexMutation ? NativeChat.SetMessageAt(idx, cm.Role, newThink, newMessage) : NativeChat.SyncActiveMessages(desiredMessages);
+					result = useLegacyIndexMutation ? NativeChat.SetMessageAt(idx, cm.Role, cm.ReasoningCompacted ? "" : newThink, newMessage) : NativeChat.SyncActiveMessages(desiredMessages);
 					Invoke(new MethodInvoker(() => {
 						if(result == NativeMethods.StudError.Success){
 							cm.SetText(newThink, newMessage);

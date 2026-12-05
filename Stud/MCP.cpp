@@ -326,8 +326,8 @@ namespace{
 			if(line.empty()) continue;
 			if(line.find(':') == std::string::npos) line = "Authorization: Bearer " + line;
 			const auto name = Lower(Trim(line.substr(0, line.find(':'))));
-			if(!VisibleAscii(line) || !HeaderToken(name) || name == "accept" || name == "content-type" || name == "content-length" || name == "host" || name == "transfer-encoding" || name.compare(0, 4, "mcp-") == 0)
-				throw std::invalid_argument("The MCP authentication headers contain an invalid or reserved header.");
+			if(!VisibleAscii(line) || !HeaderToken(name) || name == "accept" || name == "content-type" || name == "content-length" || name == "host" || name == "transfer-encoding" || name.compare(0, 4, "mcp-") == 0) throw std::invalid_argument(
+				"The MCP authentication headers contain an invalid or reserved header.");
 			headers.push_back(std::move(line));
 		}
 		return headers;

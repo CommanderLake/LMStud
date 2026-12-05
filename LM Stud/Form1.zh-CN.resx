@@ -1145,4 +1145,7 @@
   <data name="chatBoxToolStripMenuItem.Text" xml:space="preserve">
     <value>聊天框</value>
   </data>
+  <data name="compactReasoningToolStripMenuItem.Text" xml:space="preserve">
+    <value>压缩推理上下文</value>
+  </data>
 </root>

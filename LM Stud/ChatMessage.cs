@@ -32,6 +32,7 @@ namespace LMStud{
 		internal JsonNode ApiOutputItems{get; set;} = JsonNode.Missing;
 		internal string ApiMessageContent => ApiContent ?? Message;
 		internal string Think{get; private set;}
+		internal bool ReasoningCompacted{get; set;}
 		internal string Message{get; private set;}
 		internal string DisplayText => ShowReasoning ? Think : Message;
 		internal bool HasReasoning => Think.Length > 0;

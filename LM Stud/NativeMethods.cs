@@ -143,6 +143,8 @@ namespace LMStud{
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern StudError ResetChat([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+		internal static extern StudError CompactChatReasoning([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName, out int keepLatestTurn);
+		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern void SetTokenCallback(TokenCallback cb);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern void SetRetokenizationCallback(RetokenizationCallback cb);

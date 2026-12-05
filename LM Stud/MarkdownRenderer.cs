@@ -970,10 +970,10 @@ namespace LMStud{
 		}
 		private sealed class VisualLine{
 			internal readonly List<DrawOp> Ops = new List<DrawOp>();
+			internal readonly float Top;
 			internal float Bottom;
 			internal int End;
 			internal int Start = int.MaxValue;
-			internal readonly float Top;
 			internal VisualLine(float top, float bottom){
 				Top = top;
 				Bottom = bottom;

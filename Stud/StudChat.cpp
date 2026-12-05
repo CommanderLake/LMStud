@@ -282,7 +282,7 @@ static void RestoreSamplerFromCachedTokens(const Stud::StudSession& session){
 	llama_sampler_reset(session.lane.sampler);
 	for(const llama_token token : session.lane.cachedTokens) if(token != LLAMA_TOKEN_NULL) llama_sampler_accept(session.lane.sampler, token);
 }
-static StudError ReplaceChatMessages(const char* slotName, std::vector<common_chat_msg>&& messages, std::vector<Stud::MessageMedia>&& media){
+static StudError ReplaceChatMessages(const char* slotName, std::vector<common_chat_msg>&& messages, std::vector<Stud::MessageMedia>&& media, const bool rebuildMemory = false){
 	for(auto& message : messages) Stud::Internal::EnsureToolCallIds(message);
 	const auto& session = GetModel(slotName)->session;
 	auto& lane = Stud::Internal::ActiveLane(slotName);
@@ -295,15 +295,17 @@ static StudError ReplaceChatMessages(const char* slotName, std::vector<common_ch
 		lane.cachedTokens.clear();
 		return StudError::Success;
 	}
-	auto updatedMessages = lane.messages;
-	auto updatedMedia = lane.messageMedia;
-	auto result = RetokenizeChat(slotName, false);
+	auto updatedMessages = rebuildMemory ? std::vector<common_chat_msg>() : lane.messages;
+	auto updatedMedia = rebuildMemory ? std::vector<Stud::MessageMedia>() : lane.messageMedia;
+	auto result = RetokenizeChat(slotName, rebuildMemory);
 	if(result == StudError::Success) return result;
 	if(result == StudError::Cancelled && session.localApi) return result;
-	lane.messages = std::move(updatedMessages);
-	lane.messageMedia = std::move(updatedMedia);
-	result = RetokenizeChat(slotName, true);
-	if(result == StudError::Success) return result;
+	if(!rebuildMemory){
+		lane.messages = std::move(updatedMessages);
+		lane.messageMedia = std::move(updatedMedia);
+		result = RetokenizeChat(slotName, true);
+		if(result == StudError::Success) return result;
+	}
 	auto errorMessage = Stud::Internal::LastErrorMessage();
 	lane.messages = std::move(originalMessages);
 	lane.messageMedia = std::move(originalMedia);
@@ -686,6 +688,31 @@ StudError SyncChatMessagesJson(const char* slotName, const char* messagesJson){
 	const auto parseError = Stud::ParseChatMessagesJson(json, messages, media, Stud::Internal::LastErrorMessage());
 	if(parseError != StudError::Success) return parseError;
 	return ReplaceChatMessages(slotName, std::move(messages), std::move(media));
+}
+StudError CompactChatReasoning(const char* slotName, int* keepLatestTurn){
+	const auto model = GetModel(slotName);
+	std::lock_guard<std::recursive_mutex> lock(model->runtimeMutex);
+	auto& lane = model->session.lane;
+	Stud::Internal::LastErrorMessage().clear();
+	*keepLatestTurn = 1;
+	if(!model->session.ctx || !lane.sampler || !model->session.vocab) return StudError::ModelNotLoaded;
+	if(lane.messages.empty()) return StudError::Success;
+	const bool ended = lane.endsWithEOG;
+	const auto& last = lane.messages.back();
+	*keepLatestTurn = !ended || last.role != "assistant" || !last.tool_calls.empty() || last.content.empty();
+	auto limit = lane.messages.cend();
+	if(*keepLatestTurn){
+		const auto lastUser = std::find_if(lane.messages.crbegin(), lane.messages.crend(), [](const common_chat_msg& message){ return message.role == "user"; });
+		limit = lastUser == lane.messages.crend() ? lane.messages.cbegin() : lastUser.base() - 1;
+	}
+	const auto hasReasoning = [](const common_chat_msg& message){ return message.role == "assistant" && !message.reasoning_content.empty(); };
+	if(std::none_of(lane.messages.cbegin(), limit, hasReasoning)) return StudError::Success;
+	auto messages = lane.messages;
+	for(size_t i = 0; i < static_cast<size_t>(limit - lane.messages.cbegin()); ++i) if(hasReasoning(messages[i])) messages[i].reasoning_content.clear();
+	auto media = lane.messageMedia;
+	const auto result = ReplaceChatMessages(slotName, std::move(messages), std::move(media), true);
+	lane.endsWithEOG = ended && lane.endsWithEOG;
+	return result;
 }
 char* GetChatMessagesJson(const char* slotName){
 	auto& error = Stud::Internal::LastErrorMessage();
