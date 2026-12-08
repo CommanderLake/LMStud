@@ -670,4 +670,13 @@ state 为 null</value>
   <data name="ReasoningCompactedNoSavings" xml:space="preserve">
     <value>未释放上下文词元</value>
   </data>
+  <data name="LocalSlotDevicesRequired" xml:space="preserve">
+    <value>请至少选择一个设备，或选择“自动”或“不进行模型卸载”。</value>
+  </data>
+  <data name="LocalSlotDeviceMemory" xml:space="preserve">
+    <value>设备报告的内存为 {0:N1} GiB</value>
+  </data>
+  <data name="LocalSlotDeviceUnavailable" xml:space="preserve">
+    <value>不可用（{0}）</value>
+  </data>
 </root>

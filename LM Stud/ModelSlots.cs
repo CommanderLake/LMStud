@@ -33,6 +33,7 @@ namespace LMStud{
 		public int ApiReasoningSummary{get; set;}
 		public bool ApiStore{get; set;}
 		public string Instructions{get; set;}
+		public string[] LocalOffloadDevices{get; set;}
 		public string LocalPath{get; set;}
 		public string McpAuthHeader{get; set;}
 		public string McpCommandLine{get; set;}
@@ -55,6 +56,7 @@ namespace LMStud{
 				ApiReasoningSummary = ApiReasoningSummary,
 				ApiStore = ApiStore,
 				Instructions = Instructions,
+				LocalOffloadDevices = LocalOffloadDevices?.ToArray(),
 				LocalPath = LocalPath,
 				McpAuthHeader = McpAuthHeader,
 				McpCommandLine = McpCommandLine,
@@ -205,6 +207,7 @@ namespace LMStud{
 					existing.ApiReasoningSummary = slot.ApiReasoningSummary;
 					existing.ApiStore = slot.ApiStore;
 					existing.Instructions = slot.Instructions;
+					existing.LocalOffloadDevices = slot.LocalOffloadDevices;
 					existing.LocalPath = slot.LocalPath;
 					existing.McpAuthHeader = slot.McpAuthHeader;
 					existing.McpCommandLine = slot.McpCommandLine;
@@ -533,6 +536,7 @@ namespace LMStud{
 								Json.P("ApiReasoningSummary", slot.ApiReasoningSummary),
 								Json.P("ApiStore", slot.ApiStore),
 								Json.P("Instructions", slot.Instructions),
+								Json.P("LocalOffloadDevices", slot.LocalOffloadDevices == null ? JsonNode.Null : Json.Array(slot.LocalOffloadDevices)),
 								Json.P("LocalPath", slot.LocalPath),
 								Json.P("McpAuthHeader", slot.McpAuthHeader),
 								Json.P("McpCommandLine", slot.McpCommandLine),
@@ -560,6 +564,7 @@ namespace LMStud{
 		}
 		private static ModelSlot ParseSlot(JsonNode node){
 			if(!node.IsObject) return null;
+			var devices = node["LocalOffloadDevices"];
 			return new ModelSlot{
 				ApiBaseUrl = ReadApiBaseUrl(node),
 				ApiKey = node.GetString("ApiKey"),
@@ -569,6 +574,7 @@ namespace LMStud{
 				ApiReasoningSummary = node.GetInt("ApiReasoningSummary") ?? 0,
 				ApiStore = node.GetBool("ApiStore") ?? false,
 				Instructions = node.GetString("Instructions"),
+				LocalOffloadDevices = devices.IsArray ? devices.Select(device => device.AsString()).ToArray() : null,
 				LocalPath = node.GetString("LocalPath"),
 				McpAuthHeader = node.GetString("McpAuthHeader"),
 				McpCommandLine = node.GetString("McpCommandLine"),
@@ -613,6 +619,7 @@ namespace LMStud{
 			slot.ApiModel = slot.ApiModel?.Trim() ?? "";
 			slot.ApiReasoningEffort = NormalizeReasoningIndex(slot.ApiReasoningEffort, Common.ReasoningEffortValues.Length);
 			slot.ApiReasoningSummary = NormalizeReasoningIndex(slot.ApiReasoningSummary, Common.ReasoningSummaryValues.Length);
+			slot.LocalOffloadDevices = slot.Source == ModelSlotSource.Local ? slot.LocalOffloadDevices?.Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.Ordinal).ToArray() : null;
 			slot.LocalPath = slot.LocalPath?.Trim() ?? "";
 			slot.McpAuthHeader = slot.McpAuthHeader?.Trim() ?? "";
 			slot.McpCommandLine = slot.McpCommandLine?.Trim() ?? "";

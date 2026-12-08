@@ -360,6 +360,8 @@ namespace LMStud{
 				var slotLock = ModelSlotManager.EnterSlot(slotName);
 				try{
 					if(_shutdownPending) return;
+					var offloadDevices = ModelSlotManager.GetSlot(slotName)?.LocalOffloadDevices;
+					var devicesJson = offloadDevices == null ? null : Json.Array(offloadDevices).ToJson();
 					var overrideSettings = TryGetEnabledModelSettings(modelPath, out var overrides);
 					var ctxSize = overrideSettings ? overrides.CtxSize : Common.CtxSize;
 					var gpuLayers = overrideSettings ? overrides.GPULayers : Common.GPULayers;
@@ -386,7 +388,16 @@ namespace LMStud{
 					var model = new NativeMethods.LocalModelOptions{ GpuLayers = gpuLayers, NumaStrategy = (int)Common.NumaStrat, MemoryMap = Common.MMap ? 1 : 0, MemoryLock = Common.MLock ? 1 : 0 };
 					var context = LocalContextOptions(ClampContextSize(modelLvi, ctxSize), flashAttn, offloadKQV, offloadOP, overrides);
 					var sampling = LocalSamplingOptions(minP, topP, topK, temp);
-					var result = NativeMethods.LoadLocalSlot(slotName, modelPath, jinjaTmpl, overrides?.DraftModelPath, in model, in context, in sampling, out var stage, out var detail);
+					var result = NativeMethods.LoadLocalSlotWithDevices(slotName,
+																		modelPath,
+																		jinjaTmpl,
+																		overrides?.DraftModelPath,
+																		devicesJson,
+																		in model,
+																		in context,
+																		in sampling,
+																		out var stage,
+																		out var detail);
 					if(!ReportLocalSlotResult(result, stage, detail)){
 						Settings.Default.LoadAuto = false;
 						Settings.Default.Save();

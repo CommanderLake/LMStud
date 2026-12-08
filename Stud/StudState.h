@@ -90,6 +90,7 @@ namespace Stud{
 	struct StudSharedModel{
 		llama_model* llModel = nullptr;
 		int gpuLayers = 0;
+		std::vector<ggml_backend_dev_t> offloadDevices;
 		std::string cacheKey;
 		~StudSharedModel(){ if(llModel) llama_model_free(llModel); }
 	};

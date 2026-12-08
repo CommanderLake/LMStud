@@ -274,14 +274,8 @@
   <data name="label54.Text" xml:space="preserve">
     <value>工具名称：</value>
   </data>
-  <data name="checkSlotsEditLocalOverride.Location" type="System.Drawing.Point, System.Drawing">
-    <value>264, 83</value>
-  </data>
-  <data name="checkSlotsEditLocalOverride.Size" type="System.Drawing.Size, System.Drawing">
-    <value>110, 17</value>
-  </data>
   <data name="checkSlotsEditLocalOverride.Text" xml:space="preserve">
-    <value>覆盖系统提示词</value>
+    <value>覆盖</value>
   </data>
   <data name="checkSlotsEditLocalOverride.ToolTip" xml:space="preserve">
     <value>为此槽位单独设置系统提示词。取消勾选后，优先使用模型的系统提示词，其次使用全局设置。</value>
@@ -1147,5 +1141,29 @@
   </data>
   <data name="compactReasoningToolStripMenuItem.Text" xml:space="preserve">
     <value>压缩推理上下文</value>
+  </data>
+  <data name="label37.Text" xml:space="preserve">
+    <value>设备：</value>
+  </data>
+  <data name="comboSlotsEditLocalDevices.AccessibleName" xml:space="preserve">
+    <value>设备</value>
+  </data>
+  <data name="comboSlotsEditLocalDevices.Items" xml:space="preserve">
+    <value>自动</value>
+  </data>
+  <data name="comboSlotsEditLocalDevices.Items1" xml:space="preserve">
+    <value>指定设备</value>
+  </data>
+  <data name="comboSlotsEditLocalDevices.Items2" xml:space="preserve">
+    <value>不进行模型卸载</value>
+  </data>
+  <data name="comboSlotsEditLocalDevices.Text" xml:space="preserve">
+    <value>自动</value>
+  </data>
+  <data name="comboSlotsEditLocalDevices.ToolTip" xml:space="preserve">
+    <value>选择用于模型卸载的设备。下次加载槽位时生效。</value>
+  </data>
+  <data name="labelSlotsEditLocalDevicesEmpty.Text" xml:space="preserve">
+    <value>未检测到可用于模型卸载的设备。</value>
   </data>
 </root>

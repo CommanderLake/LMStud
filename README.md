@@ -58,7 +58,7 @@ Slots are named endpoints inside LM Stud. A slot can be a local model, a remote/
 
 The fun bit: slots can generate in parallel and if 2 local slots point at the same model file, LM Stud shares the model weights. You can give one model multiple roles without paying the full memory cost repeatedly.
 
-Device selection per slot is planned for a later update.
+Local slots can select the devices used for model offload under **Models → Slots → Local**. Choose **Automatic**, select one or more devices, or choose **No model offload**. Save the slot and load it to apply the device choice.
 
 ---
 

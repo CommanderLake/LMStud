@@ -1,10 +1,14 @@
 #include "JSONCommon.h"
 #include <algorithm>
 #include <cctype>
+#include <charconv>
+#include <cmath>
 #include <cstring>
 #include <cstdlib>
+#include <locale>
+#include <sstream>
 #include <stdexcept>
-#include <utility>
+#include <unordered_map>
 #ifndef EXPORT
 #define EXPORT __declspec(dllexport)
 #endif
@@ -54,18 +58,46 @@ static void AppendUtf8Codepoint(std::string& value, const unsigned int codepoint
 		value += static_cast<char>(0x80 | (codepoint & 0x3F));
 	}
 }
-bool ReadJsonString(const char*& p, std::string& value){
-	p = SkipJsonWhitespace(p);
+struct Utf8Sequence{
+	size_t size;
+	bool valid;
+};
+static Utf8Sequence ReadUtf8Sequence(std::string_view bytes){
+	const auto first = static_cast<unsigned char>(bytes.front());
+	if(first < 0x80) return {1, true};
+	if(first < 0xC2 || first > 0xF4) return {1, false};
+	size_t size = 2;
+	if(first >= 0xF0) size = 4;
+	else if(first >= 0xE0) size = 3;
+	for(size_t i = 1; i < size; ++i){
+		if(i >= bytes.size()) return {i, false};
+		const auto byte = static_cast<unsigned char>(bytes[i]);
+		if(byte < 0x80 || byte > 0xBF) return {i, false};
+		if(i == 1 && ((first == 0xE0 && byte < 0xA0) || (first == 0xED && byte > 0x9F) || (first == 0xF0 && byte < 0x90) || (first == 0xF4 && byte > 0x8F))) return {i, false};
+	}
+	return {size, true};
+}
+static bool ValidUtf8(std::string_view bytes){
+	while(!bytes.empty()){
+		const auto sequence = ReadUtf8Sequence(bytes);
+		if(!sequence.valid) return false;
+		bytes.remove_prefix(sequence.size);
+	}
+	return true;
+}
+static bool ReadQuotedJsonString(const char*& p, std::string& value, const bool strict){
 	if(!p || *p != '"') return false;
 	++p;
 	value.clear();
 	while(*p){
 		const char c = *p++;
-		if(c == '"') return true;
+		if(c == '"') return !strict || ValidUtf8(value);
 		if(c != '\\'){
+			if(strict && static_cast<unsigned char>(c) < 0x20) return false;
 			value += c;
 			continue;
 		}
+		if(!*p) return false;
 		const char esc = *p++;
 		switch(esc){
 			case '"': value += '"';
@@ -97,11 +129,16 @@ bool ReadJsonString(const char*& p, std::string& value){
 				AppendUtf8Codepoint(value, codepoint);
 				break;
 			}
-			default: value += esc;
+			default: if(strict) return false;
+				value += esc;
 				break;
 		}
 	}
 	return false;
+}
+bool ReadJsonString(const char*& p, std::string& value){
+	p = SkipJsonWhitespace(p);
+	return ReadQuotedJsonString(p, value, false);
 }
 static const char* SkipJsonStringRaw(const char* p){
 	if(!p || *p != '"') return nullptr;
@@ -227,11 +264,18 @@ bool IsJsonNull(const std::string& rawValue){
 	p = SkipJsonWhitespace(p + 4);
 	return p && !*p;
 }
-std::string JsonEscape(const std::string& in){
-	std::string escaped;
-	escaped.reserve(in.size());
+static void AppendJsonEscaped(std::string& escaped, std::string_view in, const bool replaceInvalidUtf8){
 	constexpr char hex[] = "0123456789abcdef";
-	for(const unsigned char c : in){
+	while(!in.empty()){
+		const auto c = static_cast<unsigned char>(in.front());
+		if(replaceInvalidUtf8 && c >= 0x80){
+			const auto sequence = ReadUtf8Sequence(in);
+			if(sequence.valid) escaped.append(in.data(), sequence.size);
+			else escaped += "\xEF\xBF\xBD";
+			in.remove_prefix(sequence.size);
+			continue;
+		}
+		in.remove_prefix(1);
 		switch(c){
 			case '"': escaped += "\\\"";
 				break;
@@ -255,6 +299,11 @@ std::string JsonEscape(const std::string& in){
 				break;
 		}
 	}
+}
+std::string JsonEscape(const std::string& in){
+	std::string escaped;
+	escaped.reserve(in.size());
+	AppendJsonEscaped(escaped, in, false);
 	return escaped;
 }
 std::string JsonString(const std::string& in){ return "\"" + JsonEscape(in) + "\""; }
@@ -504,7 +553,7 @@ static bool AppendNormalizedJsonArray(const char*& p, std::string& output, const
 		++p;
 	}
 }
-static bool IsJsonPrimitiveRawValid(const std::string& raw){
+static bool IsJsonPrimitiveRawValid(std::string_view raw){
 	if(raw == "true" || raw == "false" || raw == "null") return true;
 	if(raw.empty()) return false;
 	size_t i = 0;
@@ -558,6 +607,243 @@ std::string NormalizeJsonText(const char* json, const bool indented){
 	p = SkipJsonWhitespace(p);
 	if(p && *p) throw std::invalid_argument("Trailing JSON content");
 	return output;
+}
+namespace Stud{
+	static constexpr size_t maxLinearProperties = 16;
+	static auto SortedProperties(const Json::ObjectMembers& fields){
+		std::vector<const Json::ObjectMembers::value_type*> sorted;
+		sorted.reserve(fields.size());
+		for(const auto& field : fields) sorted.push_back(&field);
+		std::sort(sorted.begin(), sorted.end(), [](const auto a, const auto b){ return a->first < b->first; });
+		return sorted;
+	}
+	Json::Json(std::initializer_list<ObjectMembers::value_type> fields){
+		value_.emplace<ObjectMembers>().reserve(fields.size());
+		for(const auto& field : fields) (*this)[field.first] = field.second;
+	}
+	Json Json::Object(){
+		Json value;
+		value.value_.emplace<ObjectMembers>();
+		return value;
+	}
+	Json Json::Array(std::initializer_list<Json> items){
+		Json value;
+		value.value_.emplace<ArrayValues>(items);
+		return value;
+	}
+	bool Json::Empty() const{ return IsNull() || (IsArray() && Elements().empty()) || (IsObject() && Properties().empty()); }
+	int Json::Int() const{
+		if(const auto value = std::get_if<int64_t>(&value_)) return static_cast<int>(*value);
+		return static_cast<int>(std::get<uint64_t>(value_));
+	}
+	double Json::Number() const{
+		if(const auto value = std::get_if<int64_t>(&value_)) return static_cast<double>(*value);
+		if(const auto value = std::get_if<uint64_t>(&value_)) return static_cast<double>(*value);
+		return std::get<double>(value_);
+	}
+	const Json::ArrayValues& Json::Elements() const{
+		static const ArrayValues empty;
+		const auto values = std::get_if<ArrayValues>(&value_);
+		return values ? *values : empty;
+	}
+	const Json::ObjectMembers& Json::Properties() const{
+		static const ObjectMembers empty;
+		const auto fields = std::get_if<ObjectMembers>(&value_);
+		return fields ? *fields : empty;
+	}
+	template <class Fields> static auto FindProperty(Fields& fields, std::string_view key){ return std::find_if(fields.begin(), fields.end(), [key](const auto& field){ return field.first == key; }); }
+	const Json* Json::Find(std::string_view key) const{
+		const auto& fields = Properties();
+		const auto found = FindProperty(fields, key);
+		return found == fields.end() ? nullptr : &found->second;
+	}
+	Json& Json::operator[](std::string_view key){
+		if(IsNull()) value_.emplace<ObjectMembers>();
+		auto& fields = std::get<ObjectMembers>(value_);
+		const auto found = FindProperty(fields, key);
+		if(found != fields.end()) return found->second;
+		fields.emplace_back(std::string(key), Json());
+		return fields.back().second;
+	}
+	void Json::Erase(std::string_view key){
+		auto& fields = std::get<ObjectMembers>(value_);
+		const auto found = FindProperty(fields, key);
+		if(found != fields.end()) fields.erase(found);
+	}
+	Json::ArrayValues& Json::EditArray(){
+		if(IsNull()) value_.emplace<ArrayValues>();
+		return std::get<ArrayValues>(value_);
+	}
+	bool Json::operator==(const Json& other) const{
+		if(IsObject()){
+			const auto& fields = Properties();
+			if(!other.IsObject() || fields.size() != other.Properties().size()) return false;
+			if(fields.size() > maxLinearProperties){
+				const auto left = SortedProperties(fields);
+				const auto right = SortedProperties(other.Properties());
+				return std::equal(left.begin(), left.end(), right.begin(), [](const auto a, const auto b){ return *a == *b; });
+			}
+			for(const auto& field : fields){
+				const auto match = other.Find(field.first);
+				if(!match || !(field.second == *match)) return false;
+			}
+			return true;
+		}
+		if(value_.index() == other.value_.index()) return value_ == other.value_;
+		return IsNumber() && other.IsNumber() && (!IsInteger() || !other.IsInteger()) && Number() == other.Number();
+	}
+	static const char* SkipWireJsonWhitespace(const char* p){
+		while(*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r') ++p;
+		return p;
+	}
+	bool Json::ReadNumber(std::string_view text, Json& value){
+		const auto begin = text.data();
+		const auto end = begin + text.size();
+		if(text.front() == '-'){
+			int64_t integer;
+			const auto parsed = std::from_chars(begin, end, integer);
+			if(parsed.ec == std::errc{} && parsed.ptr == end){
+				value = integer;
+				return true;
+			}
+		} else{
+			uint64_t integer;
+			const auto parsed = std::from_chars(begin, end, integer);
+			if(parsed.ec == std::errc{} && parsed.ptr == end){
+				value = integer;
+				return true;
+			}
+		}
+		double number;
+		const auto parsed = std::from_chars(begin, end, number);
+		if(parsed.ec == std::errc::result_out_of_range){
+			std::istringstream stream{std::string(text)};
+			stream.imbue(std::locale::classic());
+			if(!(stream >> number)) return false;
+		} else if(parsed.ec != std::errc{} || parsed.ptr != end) return false;
+		if(!std::isfinite(number)) return false;
+		value = Json(number);
+		return true;
+	}
+	bool Json::ReadValue(const char*& p, Json& value, size_t depth){
+		p = SkipWireJsonWhitespace(p);
+		if(*p == '{' || *p == '['){
+			constexpr size_t maxDepth = 256;
+			if(depth >= maxDepth) return false;
+			const bool object = *p++ == '{';
+			const char close = object ? '}' : ']';
+			value = object ? Object() : Array();
+			p = SkipWireJsonWhitespace(p);
+			if(*p == close){
+				++p;
+				return true;
+			}
+			std::optional<std::unordered_map<std::string, size_t>> positions;
+			for(;;){
+				std::string key;
+				if(object){
+					if(!ReadQuotedJsonString(p, key, true)) return false;
+					p = SkipWireJsonWhitespace(p);
+					if(*p != ':') return false;
+					++p;
+				}
+				Json item;
+				if(!ReadValue(p, item, depth + 1)) return false;
+				if(object){
+					auto& fields = std::get<ObjectMembers>(value.value_);
+					if(!positions && fields.size() == maxLinearProperties){
+						positions.emplace();
+						for(size_t i = 0; i < fields.size(); ++i) positions->emplace(fields[i].first, i);
+					}
+					if(positions){
+						const auto inserted = positions->emplace(key, fields.size());
+						if(inserted.second) fields.emplace_back(std::move(key), std::move(item));
+						else fields[inserted.first->second].second = std::move(item);
+					} else value[key] = std::move(item);
+				} else value.Append(std::move(item));
+				p = SkipWireJsonWhitespace(p);
+				if(*p == close){
+					++p;
+					return true;
+				}
+				if(*p != ',') return false;
+				p = SkipWireJsonWhitespace(p + 1);
+			}
+		}
+		if(*p == '"'){
+			std::string text;
+			if(!ReadQuotedJsonString(p, text, true)) return false;
+			value = std::move(text);
+			return true;
+		}
+		if(!*p || std::isspace(static_cast<unsigned char>(*p))) return false;
+		const char* end = SkipJsonValue(p);
+		const std::string_view token(p, end - p);
+		p = end;
+		if(token == "null"){
+			value = nullptr;
+			return true;
+		}
+		if(token == "true" || token == "false"){
+			value = token == "true";
+			return true;
+		}
+		return IsJsonPrimitiveRawValid(token) && ReadNumber(token, value);
+	}
+	std::optional<Json> Json::Parse(const std::string& text){
+		const char* p = text.c_str();
+		if(text.compare(0, 3, "\xEF\xBB\xBF") == 0) p += 3;
+		Json value;
+		if(!ReadValue(p, value, 0) || SkipWireJsonWhitespace(p) != text.c_str() + text.size()) return std::nullopt;
+		return value;
+	}
+	void Json::Write(std::string& output, KeyOrder order) const{
+		const auto writeString = [&](const std::string& text){
+			output += '"';
+			AppendJsonEscaped(output, text, true);
+			output += '"';
+		};
+		if(IsNull()) output += "null";
+		else if(IsBoolean()) output += IsTrue() ? "true" : "false";
+		else if(const auto value = std::get_if<int64_t>(&value_)) output += std::to_string(*value);
+		else if(const auto value = std::get_if<uint64_t>(&value_)) output += std::to_string(*value);
+		else if(const auto value = std::get_if<double>(&value_)){
+			char buffer[32];
+			const auto written = std::to_chars(buffer, buffer + sizeof(buffer), *value, std::chars_format::general);
+			if(written.ec != std::errc{}) throw std::runtime_error("Could not format JSON number.");
+			const std::string_view number(buffer, written.ptr - buffer);
+			output.append(number.data(), number.size());
+			if(number.find_first_of(".e") == std::string_view::npos) output += ".0";
+		} else if(IsString()) writeString(String());
+		else if(IsArray()){
+			output += '[';
+			bool first = true;
+			for(const auto& item : Elements()){
+				if(!first) output += ',';
+				first = false;
+				item.Write(output, order);
+			}
+			output += ']';
+		} else{
+			output += '{';
+			bool first = true;
+			const auto writeField = [&](const ObjectMembers::value_type& field){
+				if(!first) output += ',';
+				first = false;
+				writeString(field.first);
+				output += ':';
+				field.second.Write(output, order);
+			};
+			const auto& fields = Properties();
+			if(order == KeyOrder::Sorted){ for(const auto field : SortedProperties(fields)) writeField(*field); } else for(const auto& field : fields) writeField(field);
+			output += '}';
+		}
+	}
+	std::string Json::Dump(KeyOrder order) const{
+		std::string output;
+		Write(output, order);
+		return output;
+	}
 }
 static char* CopyDisplayCString(const std::string& text){
 	auto* buffer = static_cast<char*>(std::malloc(text.size() + 1));

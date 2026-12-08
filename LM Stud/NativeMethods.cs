@@ -101,15 +101,18 @@ namespace LMStud{
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern void BackendInit();
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-		internal static extern StudError LoadLocalSlot([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName,
-														[MarshalAs(UnmanagedType.LPUTF8Str)] string filename,
-														[MarshalAs(UnmanagedType.LPUTF8Str)] string jinjaTemplate,
-														[MarshalAs(UnmanagedType.LPUTF8Str)] string draftPath,
-														in LocalModelOptions model,
-														in LocalContextOptions context,
-														in SamplingOptions sampling,
-														out LocalSlotStage stage,
-														out IntPtr detail);
+		internal static extern IntPtr GetLocalOffloadDevices();
+		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+		internal static extern StudError LoadLocalSlotWithDevices([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName,
+																[MarshalAs(UnmanagedType.LPUTF8Str)] string filename,
+																[MarshalAs(UnmanagedType.LPUTF8Str)] string jinjaTemplate,
+																[MarshalAs(UnmanagedType.LPUTF8Str)] string draftPath,
+																[MarshalAs(UnmanagedType.LPUTF8Str)] string devicesJson,
+																in LocalModelOptions model,
+																in LocalContextOptions context,
+																in SamplingOptions sampling,
+																out LocalSlotStage stage,
+																out IntPtr detail);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern unsafe StudError UpdateLocalSlot([MarshalAs(UnmanagedType.LPUTF8Str)] string slotName,
 																[MarshalAs(UnmanagedType.LPUTF8Str)] string draftPath,

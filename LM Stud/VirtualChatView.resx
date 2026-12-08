@@ -124,7 +124,7 @@
   <data name="RoleFont" type="System.Drawing.Font, System.Drawing">
     <value>Segoe UI Semibold, 12pt, style=Bold</value>
   </data>
-  <data name="EditorFont" type="System.Drawing.Font, System.Drawing">
+  <data name="chatMessageEditor.Font" type="System.Drawing.Font, System.Drawing">
     <value>Segoe UI Symbol, 9.75pt</value>
   </data>
   <data name="RegenerateIcon" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
@@ -201,13 +201,13 @@
   <data name="Reasoning" xml:space="preserve">
     <value>Think</value>
   </data>
-  <data name="Transcript" xml:space="preserve">
+  <data name="$this.AccessibleName" xml:space="preserve">
     <value>Chat transcript</value>
   </data>
-  <data name="Copy" xml:space="preserve">
+  <data name="copyMenuItem.Text" xml:space="preserve">
     <value>Copy</value>
   </data>
-  <data name="SelectAll" xml:space="preserve">
+  <data name="selectAllMenuItem.Text" xml:space="preserve">
     <value>Select All</value>
   </data>
   <data name="Regenerate" xml:space="preserve">
@@ -224,5 +224,89 @@
   </data>
   <data name="Cancel" xml:space="preserve">
     <value>Cancel edit</value>
+  </data>
+  <data name="chatScrollBar.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Bottom, Right</value>
+  </data>
+  <data name="chatScrollBar.Location" type="System.Drawing.Point, System.Drawing">
+    <value>129, 0</value>
+  </data>
+  <data name="chatScrollBar.Size" type="System.Drawing.Size, System.Drawing">
+    <value>17, 146</value>
+  </data>
+  <data name="chatScrollBar.TabIndex" type="System.Int32, mscorlib">
+    <value>0</value>
+  </data>
+  <data name="chatMessageEditor.Location" type="System.Drawing.Point, System.Drawing">
+    <value>3, 34</value>
+  </data>
+  <data name="chatMessageEditor.Size" type="System.Drawing.Size, System.Drawing">
+    <value>123, 106</value>
+  </data>
+  <data name="chatMessageEditor.TabIndex" type="System.Int32, mscorlib">
+    <value>1</value>
+  </data>
+  <data name="reasoningMenuItem.Text" xml:space="preserve">
+    <value>Think</value>
+  </data>
+  <data name="regenerateMenuItem.Text" xml:space="preserve">
+    <value>Regenerate</value>
+  </data>
+  <data name="editMenuItem.Text" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="deleteMenuItem.Text" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="applyMenuItem.Text" xml:space="preserve">
+    <value>Apply edit</value>
+  </data>
+  <data name="cancelMenuItem.Text" xml:space="preserve">
+    <value>Cancel edit</value>
+  </data>
+  <data name="chatMessageEditor.AccessibleName" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="&gt;&gt;chatScrollBar.Name" xml:space="preserve">
+    <value>chatScrollBar</value>
+  </data>
+  <data name="&gt;&gt;chatScrollBar.Type" xml:space="preserve">
+    <value>System.Windows.Forms.VScrollBar, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;chatScrollBar.Parent" xml:space="preserve">
+    <value>$this</value>
+  </data>
+  <data name="&gt;&gt;chatScrollBar.ZOrder" xml:space="preserve">
+    <value>0</value>
+  </data>
+  <data name="&gt;&gt;chatMessageEditor.Name" xml:space="preserve">
+    <value>chatMessageEditor</value>
+  </data>
+  <data name="&gt;&gt;chatMessageEditor.Type" xml:space="preserve">
+    <value>System.Windows.Forms.RichTextBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;chatMessageEditor.Parent" xml:space="preserve">
+    <value>$this</value>
+  </data>
+  <data name="&gt;&gt;chatMessageEditor.ZOrder" xml:space="preserve">
+    <value>1</value>
+  </data>
+  <data name="&gt;&gt;refreshTimer.Name" xml:space="preserve">
+    <value>refreshTimer</value>
+  </data>
+  <data name="&gt;&gt;refreshTimer.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Timer, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;messageToolTip.Name" xml:space="preserve">
+    <value>messageToolTip</value>
+  </data>
+  <data name="&gt;&gt;messageToolTip.Type" xml:space="preserve">
+    <value>System.Windows.Forms.ToolTip, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;messageMenu.Name" xml:space="preserve">
+    <value>messageMenu</value>
+  </data>
+  <data name="&gt;&gt;messageMenu.Type" xml:space="preserve">
+    <value>System.Windows.Forms.ContextMenuStrip, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
 </root>

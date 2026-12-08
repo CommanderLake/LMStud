@@ -120,13 +120,13 @@
   <data name="Reasoning" xml:space="preserve">
     <value>思考</value>
   </data>
-  <data name="Transcript" xml:space="preserve">
+  <data name="$this.AccessibleName" xml:space="preserve">
     <value>聊天记录</value>
   </data>
-  <data name="Copy" xml:space="preserve">
+  <data name="copyMenuItem.Text" xml:space="preserve">
     <value>复制</value>
   </data>
-  <data name="SelectAll" xml:space="preserve">
+  <data name="selectAllMenuItem.Text" xml:space="preserve">
     <value>全选</value>
   </data>
   <data name="Regenerate" xml:space="preserve">
@@ -143,5 +143,26 @@
   </data>
   <data name="Cancel" xml:space="preserve">
     <value>取消编辑</value>
+  </data>
+  <data name="reasoningMenuItem.Text" xml:space="preserve">
+    <value>思考</value>
+  </data>
+  <data name="regenerateMenuItem.Text" xml:space="preserve">
+    <value>重新生成</value>
+  </data>
+  <data name="editMenuItem.Text" xml:space="preserve">
+    <value>编辑</value>
+  </data>
+  <data name="deleteMenuItem.Text" xml:space="preserve">
+    <value>删除</value>
+  </data>
+  <data name="applyMenuItem.Text" xml:space="preserve">
+    <value>应用编辑</value>
+  </data>
+  <data name="cancelMenuItem.Text" xml:space="preserve">
+    <value>取消编辑</value>
+  </data>
+  <data name="chatMessageEditor.AccessibleName" xml:space="preserve">
+    <value>编辑</value>
   </data>
 </root>

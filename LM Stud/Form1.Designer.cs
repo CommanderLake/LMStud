@@ -93,6 +93,8 @@ namespace LMStud
 			this.comboTabSlotSources = new LMStud.ComboTabControl();
 			this.comboSlotsEditSource = new System.Windows.Forms.ComboBox();
 			this.pageSlotLocal = new LMStud.ComboTabPage();
+			this.flowSlotsEditLocalDevices = new System.Windows.Forms.FlowLayoutPanel();
+			this.labelSlotsEditLocalDevicesEmpty = new System.Windows.Forms.Label();
 			this.comboSlotsEditLocalModel = new System.Windows.Forms.ComboBox();
 			this.label44 = new System.Windows.Forms.Label();
 			this.butSlotsEditUseSelectedModel = new System.Windows.Forms.Button();
@@ -316,6 +318,8 @@ namespace LMStud
 			this.saveFileDialog1 = new System.Windows.Forms.SaveFileDialog();
 			this.openChatDialog = new System.Windows.Forms.OpenFileDialog();
 			this.saveChatDialog = new System.Windows.Forms.SaveFileDialog();
+			this.label37 = new System.Windows.Forms.Label();
+			this.comboSlotsEditLocalDevices = new System.Windows.Forms.ComboBox();
 			((System.ComponentModel.ISupportInitialize)(this.splitContainer1)).BeginInit();
 			this.splitContainer1.Panel1.SuspendLayout();
 			this.splitContainer1.Panel2.SuspendLayout();
@@ -342,6 +346,7 @@ namespace LMStud
 			this.groupBoxSlotConfig.SuspendLayout();
 			((System.ComponentModel.ISupportInitialize)(this.comboTabSlotSources)).BeginInit();
 			this.pageSlotLocal.SuspendLayout();
+			this.flowSlotsEditLocalDevices.SuspendLayout();
 			this.pageSlotApi.SuspendLayout();
 			this.pageSlotMcp.SuspendLayout();
 			((System.ComponentModel.ISupportInitialize)(this.comboTabMcpTransport)).BeginInit();
@@ -416,6 +421,7 @@ namespace LMStud
 			this.panelChat.AccessibleRole = System.Windows.Forms.AccessibleRole.Pane;
 			this.panelChat.CausesValidation = false;
 			this.panelChat.Name = "panelChat";
+			this.panelChat.MessageAction += new System.EventHandler<LMStud.ChatMessageActionEventArgs>(this.OnChatMessageAction);
 			// 
 			// textInput
 			// 
@@ -902,7 +908,7 @@ namespace LMStud
 			// 
 			resources.ApplyResources(this.comboTabSlotSources, "comboTabSlotSources");
 			this.comboTabSlotSources.Name = "comboTabSlotSources";
-			this.comboTabSlotSources.SelectedIndex = 2;
+			this.comboTabSlotSources.SelectedIndex = 0;
 			this.comboTabSlotSources.Selector = this.comboSlotsEditSource;
 			this.comboTabSlotSources.TabPages.AddRange(new LMStud.ComboTabPage[] {
             this.pageSlotLocal,
@@ -925,6 +931,9 @@ namespace LMStud
 			// 
 			// pageSlotLocal
 			// 
+			this.pageSlotLocal.Controls.Add(this.comboSlotsEditLocalDevices);
+			this.pageSlotLocal.Controls.Add(this.label37);
+			this.pageSlotLocal.Controls.Add(this.flowSlotsEditLocalDevices);
 			this.pageSlotLocal.Controls.Add(this.comboSlotsEditLocalModel);
 			this.pageSlotLocal.Controls.Add(this.label44);
 			this.pageSlotLocal.Controls.Add(this.butSlotsEditUseSelectedModel);
@@ -935,6 +944,21 @@ namespace LMStud
 			this.pageSlotLocal.Controls.Add(this.label48);
 			resources.ApplyResources(this.pageSlotLocal, "pageSlotLocal");
 			this.pageSlotLocal.Name = "pageSlotLocal";
+			// 
+			// flowSlotsEditLocalDevices
+			// 
+			resources.ApplyResources(this.flowSlotsEditLocalDevices, "flowSlotsEditLocalDevices");
+			this.flowSlotsEditLocalDevices.AutoScroll = true;
+			this.flowSlotsEditLocalDevices.Controls.Add(this.labelSlotsEditLocalDevicesEmpty);
+			this.flowSlotsEditLocalDevices.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
+			this.flowSlotsEditLocalDevices.Name = "flowSlotsEditLocalDevices";
+			this.flowSlotsEditLocalDevices.WrapContents = false;
+			// 
+			// labelSlotsEditLocalDevicesEmpty
+			// 
+			resources.ApplyResources(this.labelSlotsEditLocalDevicesEmpty, "labelSlotsEditLocalDevicesEmpty");
+			this.labelSlotsEditLocalDevicesEmpty.Name = "labelSlotsEditLocalDevicesEmpty";
+			this.labelSlotsEditLocalDevicesEmpty.Visible = false;
 			// 
 			// comboSlotsEditLocalModel
 			// 
@@ -2695,9 +2719,9 @@ namespace LMStud
 			this.chatToolStripMenuItem.Name = "chatToolStripMenuItem";
 			resources.ApplyResources(this.chatToolStripMenuItem, "chatToolStripMenuItem");
 			this.chatToolStripMenuItem.DropDownOpening += new System.EventHandler(this.ChatToolStripMenuItem_DropDownOpening);
-			//
+			// 
 			// compactReasoningToolStripMenuItem
-			//
+			// 
 			this.compactReasoningToolStripMenuItem.Name = "compactReasoningToolStripMenuItem";
 			resources.ApplyResources(this.compactReasoningToolStripMenuItem, "compactReasoningToolStripMenuItem");
 			this.compactReasoningToolStripMenuItem.Click += new System.EventHandler(this.CompactReasoning_Click);
@@ -2859,6 +2883,24 @@ namespace LMStud
 			resources.ApplyResources(this.saveChatDialog, "saveChatDialog");
 			this.saveChatDialog.RestoreDirectory = true;
 			// 
+			// label37
+			// 
+			resources.ApplyResources(this.label37, "label37");
+			this.label37.Name = "label37";
+			// 
+			// comboSlotsEditLocalDevices
+			// 
+			this.comboSlotsEditLocalDevices.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+			this.comboSlotsEditLocalDevices.FormattingEnabled = true;
+			this.comboSlotsEditLocalDevices.Items.AddRange(new object[] {
+            resources.GetString("comboSlotsEditLocalDevices.Items"),
+            resources.GetString("comboSlotsEditLocalDevices.Items1"),
+            resources.GetString("comboSlotsEditLocalDevices.Items2")});
+			resources.ApplyResources(this.comboSlotsEditLocalDevices, "comboSlotsEditLocalDevices");
+			this.comboSlotsEditLocalDevices.Name = "comboSlotsEditLocalDevices";
+			this.toolTip1.SetToolTip(this.comboSlotsEditLocalDevices, resources.GetString("comboSlotsEditLocalDevices.ToolTip"));
+			this.comboSlotsEditLocalDevices.SelectedIndexChanged += new System.EventHandler(this.ComboSlotsEditLocalDevices_SelectedIndexChanged);
+			// 
 			// Form1
 			// 
 			resources.ApplyResources(this, "$this");
@@ -2909,6 +2951,8 @@ namespace LMStud
 			((System.ComponentModel.ISupportInitialize)(this.comboTabSlotSources)).EndInit();
 			this.pageSlotLocal.ResumeLayout(false);
 			this.pageSlotLocal.PerformLayout();
+			this.flowSlotsEditLocalDevices.ResumeLayout(false);
+			this.flowSlotsEditLocalDevices.PerformLayout();
 			this.pageSlotApi.ResumeLayout(false);
 			this.pageSlotApi.PerformLayout();
 			this.pageSlotMcp.ResumeLayout(false);
@@ -3256,5 +3300,9 @@ namespace LMStud
 		private System.Windows.Forms.ToolStripMenuItem chatBoxToolStripMenuItem;
 		private System.Windows.Forms.GroupBox groupContext;
 		private System.Windows.Forms.GroupBox groupSampler;
+		private System.Windows.Forms.FlowLayoutPanel flowSlotsEditLocalDevices;
+		private System.Windows.Forms.ComboBox comboSlotsEditLocalDevices;
+		private System.Windows.Forms.Label label37;
+		private System.Windows.Forms.Label labelSlotsEditLocalDevicesEmpty;
 	}
 }

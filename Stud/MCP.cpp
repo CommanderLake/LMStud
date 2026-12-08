@@ -1,4 +1,5 @@
 #define CURL_STATICLIB
+#include "JSONCommon.h"
 #include "MCP.h"
 #include "stud.h"
 #include <Windows.h>
@@ -15,7 +16,6 @@
 #include <map>
 #include <memory>
 #include <mutex>
-#include <nlohmann\json.hpp>
 #include <set>
 #include <sstream>
 #include <string>
@@ -24,7 +24,7 @@
 extern std::string FormatWin32Error(const char* context);
 void ClearMcpToolSchemas(const char* slotName);
 namespace{
-	using Json = nlohmann::json;
+	using Stud::Json;
 	using Clock = std::chrono::steady_clock;
 	using Deadline = Clock::time_point;
 	constexpr char kModernVersion[] = "2026-07-28";
@@ -88,7 +88,7 @@ namespace{
 	std::map<std::string, std::shared_ptr<Server>> servers;
 	std::atomic_uint catalogRevision{0};
 	bool acceptingConnections = true;
-	std::string Dump(const Json& value){ return value.dump(-1, ' ', false, Json::error_handler_t::replace); }
+	std::string Dump(const Json& value){ return value.Dump(Json::KeyOrder::Sorted); }
 	char* Copy(const std::string& value){
 		auto* buffer = static_cast<char*>(std::malloc(value.size() + 1));
 		if(buffer) std::memcpy(buffer, value.c_str(), value.size() + 1);
@@ -104,15 +104,14 @@ namespace{
 		for(auto& ch : text) if(ch >= 'A' && ch <= 'Z') ch += 'a' - 'A';
 		return text;
 	}
-	const Json& Field(const Json& value, const std::string& key){
+	const Json& Field(const Json& value, std::string_view key){
 		static const Json missing;
-		if(!value.is_object()) return missing;
-		const auto it = value.find(key);
-		return it == value.end() ? missing : *it;
+		const auto field = value.Find(key);
+		return field ? *field : missing;
 	}
 	std::string Text(const Json& value, const char* key){
 		const auto& field = Field(value, key);
-		return field.is_string() ? field.get<std::string>() : std::string();
+		return field.IsString() ? field.String() : std::string();
 	}
 	Deadline Until(const int timeout){ return Clock::now() + std::chrono::milliseconds(timeout); }
 	long Remaining(const Deadline deadline){ return static_cast<long>(std::max<int64_t>(0, std::chrono::duration_cast<std::chrono::milliseconds>(deadline - Clock::now()).count())); }
@@ -120,28 +119,28 @@ namespace{
 	bool IsModern(const HttpBinding& binding){ return binding.version == kModernVersion; }
 	bool IsResponse(const Json& message, const uint64_t id){
 		const auto& responseId = Field(message, "id");
-		return id != 0 && responseId.is_number_integer() && responseId == id && Text(message, "jsonrpc") == "2.0" && !message.contains("method") && (message.contains("result") != message.contains("error"));
+		return id != 0 && responseId.IsInteger() && responseId == id && Text(message, "jsonrpc") == "2.0" && !message.Find("method") && (!!message.Find("result") != !!message.Find("error"));
 	}
 	Json Request(const HttpBinding& binding, const char* method, Json params, const uint64_t id = 0){
 		if(IsModern(binding)){
 			params["_meta"]["io.modelcontextprotocol/protocolVersion"] = binding.version;
-			params["_meta"]["io.modelcontextprotocol/clientCapabilities"] = Json::object();
+			params["_meta"]["io.modelcontextprotocol/clientCapabilities"] = Json::Object();
 			params["_meta"]["io.modelcontextprotocol/clientInfo"] = kClientInfo;
 		}
 		Json message = {{"jsonrpc", "2.0"}, {"method", method}};
 		if(id) message["id"] = id;
-		if(!params.empty()) message["params"] = std::move(params);
+		if(!params.Empty()) message["params"] = std::move(params);
 		return message;
 	}
 	Json ServerReply(const Json& request){
 		const auto& id = Field(request, "id");
-		if(Text(request, "jsonrpc") != "2.0" || (!id.is_string() && !id.is_number_integer()) || !Field(request, "method").is_string()) return {};
+		if(Text(request, "jsonrpc") != "2.0" || (!id.IsString() && !id.IsInteger()) || !Field(request, "method").IsString()) return {};
 		Json reply = {{"jsonrpc", "2.0"}, {"id", id}};
-		if(Text(request, "method") == "ping") reply["result"] = Json::object();
+		if(Text(request, "method") == "ping") reply["result"] = Json::Object();
 		else reply["error"] = {{"code", -32601}, {"message", "LM Stud does not support this client method."}};
 		return reply;
 	}
-	bool ToolsChanged(const Json& message){ return Text(message, "jsonrpc") == "2.0" && Text(message, "method") == "notifications/tools/list_changed" && !message.contains("id"); }
+	bool ToolsChanged(const Json& message){ return Text(message, "jsonrpc") == "2.0" && Text(message, "method") == "notifications/tools/list_changed" && !message.Find("id"); }
 	void CloseHandleIfSet(HANDLE& handle){
 		if(handle) CloseHandle(handle);
 		handle = nullptr;
@@ -228,7 +227,7 @@ namespace{
 	bool PopStdio(Server& server, Json& message){
 		const auto lf = server.pending.find('\n');
 		if(lf == std::string::npos) return false;
-		message = Json::parse(server.pending.begin(), server.pending.begin() + lf, nullptr, false);
+		message = Json::Parse(server.pending.substr(0, lf)).value_or(Json());
 		server.pending.erase(0, lf + 1);
 		return true;
 	}
@@ -257,9 +256,9 @@ namespace{
 	bool HandleSubscription(const Json& message, const uint64_t id, bool& acknowledged, Server& server){
 		const auto& params = Field(message, "params");
 		const auto& subscription = Field(Field(params, "_meta"), "io.modelcontextprotocol/subscriptionId");
-		if(Text(message, "jsonrpc") != "2.0" || !subscription.is_number_integer() || subscription != id || message.contains("id")) return false;
+		if(Text(message, "jsonrpc") != "2.0" || !subscription.IsInteger() || !(subscription == id) || message.Find("id")) return false;
 		if(Text(message, "method") == "notifications/subscriptions/acknowledged"){
-			acknowledged = Field(Field(params, "notifications"), "toolsListChanged") == true;
+			acknowledged = Field(Field(params, "notifications"), "toolsListChanged").IsTrue();
 			return acknowledged;
 		}
 		if(acknowledged && ToolsChanged(message)) server.refresh = true;
@@ -276,7 +275,7 @@ namespace{
 		if(server.listChanged && ToolsChanged(message)) server.refresh = true;
 		const auto response = ServerReply(message);
 		std::string ignored;
-		if(!response.is_null()) WriteStdio(server, response, deadline, ignored);
+		if(!response.IsNull()) WriteStdio(server, response, deadline, ignored);
 	}
 	Json ExchangeStdio(Server& server, const Json& request, const uint64_t id, const Deadline deadline, std::string& error){
 		if(!WriteStdio(server, request, deadline, error)) return {};
@@ -326,8 +325,8 @@ namespace{
 			if(line.empty()) continue;
 			if(line.find(':') == std::string::npos) line = "Authorization: Bearer " + line;
 			const auto name = Lower(Trim(line.substr(0, line.find(':'))));
-			if(!VisibleAscii(line) || !HeaderToken(name) || name == "accept" || name == "content-type" || name == "content-length" || name == "host" || name == "transfer-encoding" || name.compare(0, 4, "mcp-") == 0) throw std::invalid_argument(
-				"The MCP authentication headers contain an invalid or reserved header.");
+			if(!VisibleAscii(line) || !HeaderToken(name) || name == "accept" || name == "content-type" || name == "content-length" || name == "host" || name == "transfer-encoding" || name.compare(0, 4, "mcp-") == 0)
+				throw std::invalid_argument("The MCP authentication headers contain an invalid or reserved header.");
 			headers.push_back(std::move(line));
 		}
 		return headers;
@@ -365,9 +364,9 @@ namespace{
 			if(line.empty()){
 				if(!data.empty()){
 					data.pop_back();
-					const auto event = Json::parse(data, nullptr, false);
+					const auto event = Json::Parse(data);
 					data.clear();
-					if(event.is_object() && !receive(event, sessionId)) return false;
+					if(event && event->IsObject() && !receive(*event, sessionId)) return false;
 				}
 			} else if(line == "data" || line.compare(0, 5, "data:") == 0){
 				auto start = std::min<size_t>(line.size(), 5);
@@ -561,7 +560,7 @@ namespace{
 				if(!IsModern(server.binding)){
 					if(server.listChanged && ToolsChanged(event)) server.refresh = true;
 					const auto response = ServerReply(event);
-					if(!response.is_null()){
+					if(!response.IsNull()){
 						auto binding = server.binding;
 						if(binding.sessionId.empty()) binding.sessionId = session;
 						ExchangeHttp(server, binding, "POST", response, deadline);
@@ -572,20 +571,20 @@ namespace{
 			reply.status = http.status;
 			reply.error = http.error;
 			sessionId = http.sessionId;
-			if(message.is_null()) message = Json::parse(http.body, nullptr, false);
+			if(message.IsNull()) message = Json::Parse(http.body).value_or(Json());
 		}
 		if(!reply.error.empty()) return reply;
 		const bool matched = IsResponse(message, id);
 		const auto& error = Field(message, "error");
 		const auto& code = Field(error, "code");
-		if(code.is_number_integer() && (matched || (reply.status == 400 && Field(message, "id").is_null() && Text(message, "jsonrpc") == "2.0"))){
+		if(code.IsInteger() && (matched || (reply.status == 400 && Field(message, "id").IsNull() && Text(message, "jsonrpc") == "2.0"))){
 			reply.rpcError = true;
-			reply.code = code.get<int>();
+			reply.code = code.Int();
 			reply.details = Field(error, "data");
 			reply.error = Text(error, "message");
 			if(reply.error.empty()) reply.error = "MCP returned JSON-RPC error " + std::to_string(reply.code) + ".";
 		} else if(reply.status && (reply.status < 200 || reply.status >= 300)){ reply.error = "MCP HTTP request failed with status " + std::to_string(reply.status) + "."; } else if(!matched || !Field(message, "result").
-			is_object()){ reply.error = "MCP did not return a matching JSON-RPC result."; } else{
+			IsObject()){ reply.error = "MCP did not return a matching JSON-RPC result."; } else{
 			reply.data = std::move(message["result"]);
 			if(std::strcmp(method, "initialize") == 0) server.binding.sessionId = std::move(sessionId);
 		}
@@ -598,19 +597,22 @@ namespace{
 		else if(reply.status < 200 || reply.status >= 300) error = "MCP notification failed with HTTP status " + std::to_string(reply.status) + ".";
 		return error.empty();
 	}
-	bool Supports(const Json& versions, const std::string& version){ return versions.is_array() && std::find(versions.begin(), versions.end(), Json(version)) != versions.end(); }
+	bool Supports(const Json& versions, const std::string& version){
+		const auto& items = versions.Elements();
+		return std::find(items.begin(), items.end(), Json(version)) != items.end();
+	}
 	bool IsLegacyVersion(const std::string& version, const Transport transport){ return version == kLegacyVersion || version == "2025-06-18" || version == "2025-03-26" || (version == "2024-11-05" && transport == Transport::Stdio); }
 	void SetCapabilities(Server& server, const Json& result, const Json& info){
 		const auto& tools = Field(Field(result, "capabilities"), "tools");
-		server.hasTools = tools.is_object();
-		server.listChanged = Field(tools, "listChanged") == true;
+		server.hasTools = tools.IsObject();
+		server.listChanged = Field(tools, "listChanged").IsTrue();
 		server.name = Text(info, "title");
 		if(server.name.empty()) server.name = Text(info, "name");
 	}
 	bool InitializeLegacy(Server& server, const std::string& offered, const Deadline deadline, std::string& error){
 		server.binding = {offered, ""};
 		++server.bindingRevision;
-		const auto reply = Call(server, "initialize", {{"protocolVersion", offered}, {"capabilities", Json::object()}, {"clientInfo", kClientInfo}}, deadline);
+		const auto reply = Call(server, "initialize", {{"protocolVersion", offered}, {"capabilities", Json::Object()}, {"clientInfo", kClientInfo}}, deadline);
 		if(!reply){
 			error = "MCP initialize failed: " + reply.error;
 			return false;
@@ -622,10 +624,10 @@ namespace{
 		}
 		server.binding.version = selected;
 		SetCapabilities(server, reply.data, Field(reply.data, "serverInfo"));
-		return Notify(server, Request(server.binding, "notifications/initialized", Json::object()), deadline, error);
+		return Notify(server, Request(server.binding, "notifications/initialized", Json::Object()), deadline, error);
 	}
 	bool Discover(Server& server, std::string& error){
-		const auto probe = Call(server, "server/discover", Json::object(), Until(server.timeout));
+		const auto probe = Call(server, "server/discover", Json::Object(), Until(server.timeout));
 		if(probe){
 			if(!Supports(Field(probe.data, "supportedVersions"), kModernVersion)){
 				error = "The MCP server has no compatible stateless protocol version.";
@@ -646,26 +648,28 @@ namespace{
 		return false;
 	}
 	bool HasAnnotation(const Json& node){
-		if(node.is_object() && node.contains("x-mcp-header")) return true;
-		return (node.is_object() || node.is_array()) && std::any_of(node.begin(), node.end(), HasAnnotation);
+		if(node.Find("x-mcp-header")) return true;
+		for(const auto& field : node.Properties()) if(HasAnnotation(field.second)) return true;
+		return std::any_of(node.Elements().begin(), node.Elements().end(), HasAnnotation);
 	}
 	bool ReadAnnotations(const Json& node, std::vector<std::string>& path, std::vector<MirroredParameter>& headers, std::set<std::string>& names){
-		if(!node.is_object()) return !HasAnnotation(node);
-		if(node.contains("x-mcp-header")){
+		if(!node.IsObject()) return !HasAnnotation(node);
+		if(node.Find("x-mcp-header")){
 			const auto name = Text(node, "x-mcp-header");
 			const auto type = Text(node, "type");
 			if(path.empty() || !HeaderToken(name) || (type != "string" && type != "integer" && type != "boolean") || !names.insert(Lower(name)).second) return false;
 			headers.push_back({path, "Mcp-Param-" + name, type});
 		}
-		for(auto property = node.begin(); property != node.end(); ++property){
-			const auto& key = property.key();
-			if(key == "properties" && property->is_object()){
-				for(auto it = property->begin(); it != property->end(); ++it){
-					path.push_back(it.key());
-					if(!ReadAnnotations(*it, path, headers, names)) return false;
+		for(const auto& property : node.Properties()){
+			const auto& key = property.first;
+			const auto& value = property.second;
+			if(key == "properties" && value.IsObject()){
+				for(const auto& field : value.Properties()){
+					path.push_back(field.first);
+					if(!ReadAnnotations(field.second, path, headers, names)) return false;
 					path.pop_back();
 				}
-			} else if(key != "default" && key != "examples" && key != "enum" && key != "const" && HasAnnotation(*property)) return false;
+			} else if(key != "default" && key != "examples" && key != "enum" && key != "const" && HasAnnotation(value)) return false;
 		}
 		return true;
 	}
@@ -673,12 +677,12 @@ namespace{
 		for(const auto& field : tool.headers){
 			const Json* value = &arguments;
 			for(const auto& part : field.path) value = &Field(*value, part);
-			if(value->is_null()) continue;
+			if(value->IsNull()) continue;
 			std::string text;
-			if(field.type == "string" && value->is_string()) text = value->get<std::string>();
-			else if(field.type == "boolean" && value->is_boolean()) text = value->dump();
-			else if(field.type == "integer" && value->is_number()){
-				const double number = value->get<double>();
+			if(field.type == "string" && value->IsString()) text = value->String();
+			else if(field.type == "boolean" && value->IsBoolean()) text = value->IsTrue() ? "true" : "false";
+			else if(field.type == "integer" && value->IsNumber()){
+				const double number = value->Number();
 				constexpr double maxSafe = 9007199254740991.0;
 				if(std::abs(number) <= maxSafe && std::floor(number) == number) text = std::to_string(static_cast<int64_t>(number));
 				else{
@@ -709,7 +713,7 @@ namespace{
 	bool IsExpired(const Server& server, const Reply& reply){ return reply.status == 404 && !server.binding.sessionId.empty(); }
 	bool LoadTools(Server& server, const Deadline deadline, std::vector<Tool>& catalog, bool& expired, std::string& error){
 		if(!server.hasTools) return true;
-		Json params = Json::object();
+		Json params = Json::Object();
 		std::set<std::string> cursors;
 		std::set<std::string> names;
 		for(;;){
@@ -720,15 +724,15 @@ namespace{
 				return false;
 			}
 			const auto& tools = Field(reply.data, "tools");
-			if(!tools.is_array()){
+			if(!tools.IsArray()){
 				error = "MCP tools/list did not return a tools array.";
 				return false;
 			}
-			for(const auto& item : tools){
+			for(const auto& item : tools.Elements()){
 				const auto name = Text(item, "name");
 				if(name.empty() || !names.insert(name).second) continue;
 				Tool tool{name, Alias(server.id, name), Text(item, "description"), Field(item, "inputSchema"), {}};
-				if(!tool.schema.is_object()) tool.schema = {{"type", "object"}};
+				if(!tool.schema.IsObject()) tool.schema = {{"type", "object"}};
 				if(server.transport == Transport::Http && IsModern(server.binding)){
 					std::vector<std::string> path;
 					std::set<std::string> headers;
@@ -740,8 +744,8 @@ namespace{
 				catalog.push_back(std::move(tool));
 			}
 			const auto& cursor = Field(reply.data, "nextCursor");
-			if(cursor.is_null()) return true;
-			if(!cursor.is_string() || !cursors.insert(cursor.get<std::string>()).second){
+			if(cursor.IsNull()) return true;
+			if(!cursor.IsString() || !cursors.insert(cursor.String()).second){
 				error = "Invalid or repeated cursor in MCP tools/list.";
 				return false;
 			}
@@ -838,7 +842,7 @@ namespace{
 					} else{
 						if(ToolsChanged(event)) server.refresh = true;
 						const auto response = ServerReply(event);
-						if(!response.is_null()) ExchangeHttp(server, binding, "POST", response, Until(std::min(server.timeout, 1000)));
+						if(!response.IsNull()) ExchangeHttp(server, binding, "POST", response, Until(std::min(server.timeout, 1000)));
 					}
 					return true;
 				}, {}, true, false, revision);
@@ -943,8 +947,8 @@ namespace{
 		const auto& structured = Field(data, "structuredContent");
 		std::string text;
 		bool nonText = false;
-		if(content.is_array()){
-			for(const auto& item : content){
+		if(content.IsArray()){
+			for(const auto& item : content.Elements()){
 				if(Text(item, "type") != "text"){
 					nonText = true;
 					continue;
@@ -953,15 +957,15 @@ namespace{
 				text += Text(item, "text");
 			}
 		}
-		const bool failed = Field(data, "isError") == true;
-		const bool differentText = !text.empty() && !structured.is_null() && Json::parse(text, nullptr, false) != structured;
+		const bool failed = Field(data, "isError").IsTrue();
+		const bool differentText = !text.empty() && !structured.IsNull() && !(Json::Parse(text).value_or(Json()) == structured);
 		if(!failed && !nonText && !differentText){
-			if(!structured.is_null()) return Dump(structured);
+			if(!structured.IsNull()) return Dump(structured);
 			if(!text.empty()) return text;
 		}
-		Json result = Json::object();
-		if(!structured.is_null()) result["structuredContent"] = structured;
-		if(content.is_array()) result["content"] = content;
+		Json result = Json::Object();
+		if(!structured.IsNull()) result["structuredContent"] = structured;
+		if(content.IsArray()) result["content"] = content;
 		if(failed){
 			if(text.empty()) text = Text(structured, "message");
 			result["isError"] = true;
@@ -1067,10 +1071,10 @@ bool MCPIsConnected(const char* serverId){
 }
 char* MCPBuildToolsJson(){
 	try{
-		Json tools = Json::array();
+		Json tools = Json::Array();
 		{
 			std::lock_guard<std::mutex> lock(serversMutex);
-			ForAvailableTools([&](const Server& server, const Tool& tool){ tools.push_back({{"type", "function"}, {"function", {{"name", tool.alias}, {"description", Description(server, tool)}, {"parameters", tool.schema}}}}); });
+			ForAvailableTools([&](const Server& server, const Tool& tool){ tools.Append({{"type", "function"}, {"function", {{"name", tool.alias}, {"description", Description(server, tool)}, {"parameters", tool.schema}}}}); });
 		}
 		return Copy(Dump(tools));
 	} catch(const std::exception& ex){ return Copy(Error(ex.what())); }
@@ -1096,22 +1100,22 @@ char* MCPExecuteTool(const char* exposedName, const char* argumentsJson){
 		const auto server = exposedName ? FindTool(Lower(exposedName), &tool) : nullptr;
 		if(!server) return Copy(Error("Unknown MCP tool."));
 		const auto raw = Trim(argumentsJson ? argumentsJson : "");
-		const auto args = raw.empty() ? Json::object() : Json::parse(raw, nullptr, false);
-		if(!args.is_object()) return Copy(Error("MCP tool arguments must be a JSON object."));
+		const auto args = raw.empty() ? Json::Object() : Json::Parse(raw).value_or(Json());
+		if(!args.IsObject()) return Copy(Error("MCP tool arguments must be a JSON object."));
 		return Copy(ExecuteTool(*server, std::move(tool), args));
 	} catch(const std::exception& ex){ return Copy(Error(ex.what())); }
 }
 char* MCPListServers(){
 	try{
-		Json list = Json::array();
+		Json list = Json::Array();
 		{
 			std::lock_guard<std::mutex> lock(serversMutex);
 			for(const auto& pair : servers){
 				const auto& server = *pair.second;
 				const auto& catalog = server.catalog;
-				Json tools = Json::array();
-				for(const auto& tool : catalog.tools) tools.push_back(tool.alias);
-				list.push_back({
+				Json tools = Json::Array();
+				for(const auto& tool : catalog.tools) tools.Append(tool.alias);
+				list.Append({
 					{"id", server.id},
 					{"initialized", catalog.ready && !server.cancelled},
 					{"protocol_version", catalog.version},

@@ -676,7 +676,7 @@
     <value>0, 3, 0, 0</value>
   </data>
   <data name="comboSlotsEditSource.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
+    <value>Top, Left, Right</value>
   </data>
   <data name="comboSlotsEditSource.Items" xml:space="preserve">
     <value>Local</value>
@@ -717,6 +717,147 @@
   <data name="comboTabSlotSources.TabIndex" type="System.Int32, mscorlib">
     <value>6</value>
   </data>
+  <data name="comboSlotsEditLocalDevices.AccessibleName" xml:space="preserve">
+    <value>Devices</value>
+  </data>
+  <data name="comboSlotsEditLocalDevices.Items" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="comboSlotsEditLocalDevices.Items1" xml:space="preserve">
+    <value>Selected devices</value>
+  </data>
+  <data name="comboSlotsEditLocalDevices.Items2" xml:space="preserve">
+    <value>No model offload</value>
+  </data>
+  <data name="comboSlotsEditLocalDevices.ToolTip" xml:space="preserve">
+    <value>Choose the devices for model offload. Applies the next time the slot loads.</value>
+  </data>
+  <data name="comboSlotsEditLocalDevices.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Left, Right</value>
+  </data>
+  <data name="comboSlotsEditLocalDevices.Location" type="System.Drawing.Point, System.Drawing">
+    <value>94, 76</value>
+  </data>
+  <data name="comboSlotsEditLocalDevices.Size" type="System.Drawing.Size, System.Drawing">
+    <value>280, 21</value>
+  </data>
+  <data name="comboSlotsEditLocalDevices.TabIndex" type="System.Int32, mscorlib">
+    <value>6</value>
+  </data>
+  <data name="comboSlotsEditLocalDevices.Text" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="&gt;&gt;comboSlotsEditLocalDevices.Name" xml:space="preserve">
+    <value>comboSlotsEditLocalDevices</value>
+  </data>
+  <data name="&gt;&gt;comboSlotsEditLocalDevices.Type" xml:space="preserve">
+    <value>System.Windows.Forms.ComboBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;comboSlotsEditLocalDevices.Parent" xml:space="preserve">
+    <value>pageSlotLocal</value>
+  </data>
+  <data name="&gt;&gt;comboSlotsEditLocalDevices.ZOrder" xml:space="preserve">
+    <value>0</value>
+  </data>
+  <data name="label37.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
+    <value>NoControl</value>
+  </data>
+  <data name="label37.Location" type="System.Drawing.Point, System.Drawing">
+    <value>0, 79</value>
+  </data>
+  <data name="label37.Size" type="System.Drawing.Size, System.Drawing">
+    <value>88, 13</value>
+  </data>
+  <data name="label37.TabIndex" type="System.Int32, mscorlib">
+    <value>5</value>
+  </data>
+  <data name="label37.Text" xml:space="preserve">
+    <value>Devices:</value>
+  </data>
+  <data name="label37.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
+  </data>
+  <data name="&gt;&gt;label37.Name" xml:space="preserve">
+    <value>label37</value>
+  </data>
+  <data name="&gt;&gt;label37.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;label37.Parent" xml:space="preserve">
+    <value>pageSlotLocal</value>
+  </data>
+  <data name="&gt;&gt;label37.ZOrder" xml:space="preserve">
+    <value>1</value>
+  </data>
+  <data name="flowSlotsEditLocalDevices.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Bottom, Left, Right</value>
+  </data>
+  <data name="flowSlotsEditLocalDevices.Location" type="System.Drawing.Point, System.Drawing">
+    <value>0, 100</value>
+  </data>
+  <data name="flowSlotsEditLocalDevices.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
+    <value>0, 0, 0, 0</value>
+  </data>
+  <data name="flowSlotsEditLocalDevices.Size" type="System.Drawing.Size, System.Drawing">
+    <value>374, 105</value>
+  </data>
+  <data name="flowSlotsEditLocalDevices.TabIndex" type="System.Int32, mscorlib">
+    <value>7</value>
+  </data>
+  <data name="&gt;&gt;flowSlotsEditLocalDevices.Name" xml:space="preserve">
+    <value>flowSlotsEditLocalDevices</value>
+  </data>
+  <data name="&gt;&gt;flowSlotsEditLocalDevices.Type" xml:space="preserve">
+    <value>System.Windows.Forms.FlowLayoutPanel, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;flowSlotsEditLocalDevices.Parent" xml:space="preserve">
+    <value>pageSlotLocal</value>
+  </data>
+  <data name="&gt;&gt;flowSlotsEditLocalDevices.ZOrder" xml:space="preserve">
+    <value>2</value>
+  </data>
+  <data name="labelSlotsEditLocalDevicesEmpty.AutoSize" type="System.Boolean, mscorlib">
+    <value>True</value>
+  </data>
+  <data name="labelSlotsEditLocalDevicesEmpty.Location" type="System.Drawing.Point, System.Drawing">
+    <value>3, 0</value>
+  </data>
+  <data name="labelSlotsEditLocalDevicesEmpty.Size" type="System.Drawing.Size, System.Drawing">
+    <value>142, 13</value>
+  </data>
+  <data name="labelSlotsEditLocalDevicesEmpty.TabIndex" type="System.Int32, mscorlib">
+    <value>0</value>
+  </data>
+  <data name="labelSlotsEditLocalDevicesEmpty.Text" xml:space="preserve">
+    <value>No offload devices detected.</value>
+  </data>
+  <data name="&gt;&gt;labelSlotsEditLocalDevicesEmpty.Name" xml:space="preserve">
+    <value>labelSlotsEditLocalDevicesEmpty</value>
+  </data>
+  <data name="&gt;&gt;labelSlotsEditLocalDevicesEmpty.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;labelSlotsEditLocalDevicesEmpty.Parent" xml:space="preserve">
+    <value>flowSlotsEditLocalDevices</value>
+  </data>
+  <data name="&gt;&gt;labelSlotsEditLocalDevicesEmpty.ZOrder" xml:space="preserve">
+    <value>0</value>
+  </data>
+  <data name="comboSlotsEditLocalModel.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Left, Right</value>
+  </data>
+  <data name="comboSlotsEditLocalModel.Location" type="System.Drawing.Point, System.Drawing">
+    <value>94, 0</value>
+  </data>
+  <data name="comboSlotsEditLocalModel.Size" type="System.Drawing.Size, System.Drawing">
+    <value>280, 21</value>
+  </data>
+  <data name="comboSlotsEditLocalModel.TabIndex" type="System.Int32, mscorlib">
+    <value>1</value>
+  </data>
+  <data name="comboSlotsEditLocalModel.ToolTip" xml:space="preserve">
+    <value>The local model to use.</value>
+  </data>
   <data name="&gt;&gt;comboSlotsEditLocalModel.Name" xml:space="preserve">
     <value>comboSlotsEditLocalModel</value>
   </data>
@@ -727,7 +868,25 @@
     <value>pageSlotLocal</value>
   </data>
   <data name="&gt;&gt;comboSlotsEditLocalModel.ZOrder" xml:space="preserve">
+    <value>3</value>
+  </data>
+  <data name="label44.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
+    <value>NoControl</value>
+  </data>
+  <data name="label44.Location" type="System.Drawing.Point, System.Drawing">
+    <value>0, 3</value>
+  </data>
+  <data name="label44.Size" type="System.Drawing.Size, System.Drawing">
+    <value>88, 13</value>
+  </data>
+  <data name="label44.TabIndex" type="System.Int32, mscorlib">
     <value>0</value>
+  </data>
+  <data name="label44.Text" xml:space="preserve">
+    <value>Local Model:</value>
+  </data>
+  <data name="label44.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
   </data>
   <data name="&gt;&gt;label44.Name" xml:space="preserve">
     <value>label44</value>
@@ -739,7 +898,31 @@
     <value>pageSlotLocal</value>
   </data>
   <data name="&gt;&gt;label44.ZOrder" xml:space="preserve">
-    <value>1</value>
+    <value>4</value>
+  </data>
+  <data name="butSlotsEditUseSelectedModel.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="butSlotsEditUseSelectedModel.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
+    <value>NoControl</value>
+  </data>
+  <data name="butSlotsEditUseSelectedModel.Location" type="System.Drawing.Point, System.Drawing">
+    <value>258, 24</value>
+  </data>
+  <data name="butSlotsEditUseSelectedModel.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
+    <value>0, 0, 0, 0</value>
+  </data>
+  <data name="butSlotsEditUseSelectedModel.Size" type="System.Drawing.Size, System.Drawing">
+    <value>116, 23</value>
+  </data>
+  <data name="butSlotsEditUseSelectedModel.TabIndex" type="System.Int32, mscorlib">
+    <value>2</value>
+  </data>
+  <data name="butSlotsEditUseSelectedModel.Text" xml:space="preserve">
+    <value>Use Selected Model</value>
+  </data>
+  <data name="butSlotsEditUseSelectedModel.ToolTip" xml:space="preserve">
+    <value>Use the selected model from the model list for this slot.</value>
   </data>
   <data name="&gt;&gt;butSlotsEditUseSelectedModel.Name" xml:space="preserve">
     <value>butSlotsEditUseSelectedModel</value>
@@ -751,7 +934,22 @@
     <value>pageSlotLocal</value>
   </data>
   <data name="&gt;&gt;butSlotsEditUseSelectedModel.ZOrder" xml:space="preserve">
-    <value>2</value>
+    <value>5</value>
+  </data>
+  <data name="textSlotsEditLocalToolName.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Left, Right</value>
+  </data>
+  <data name="textSlotsEditLocalToolName.Location" type="System.Drawing.Point, System.Drawing">
+    <value>94, 50</value>
+  </data>
+  <data name="textSlotsEditLocalToolName.Size" type="System.Drawing.Size, System.Drawing">
+    <value>280, 20</value>
+  </data>
+  <data name="textSlotsEditLocalToolName.TabIndex" type="System.Int32, mscorlib">
+    <value>4</value>
+  </data>
+  <data name="textSlotsEditLocalToolName.ToolTip" xml:space="preserve">
+    <value>Function name exposed to models when this local slot is enabled as a tool.</value>
   </data>
   <data name="&gt;&gt;textSlotsEditLocalToolName.Name" xml:space="preserve">
     <value>textSlotsEditLocalToolName</value>
@@ -763,7 +961,25 @@
     <value>pageSlotLocal</value>
   </data>
   <data name="&gt;&gt;textSlotsEditLocalToolName.ZOrder" xml:space="preserve">
+    <value>6</value>
+  </data>
+  <data name="label54.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
+    <value>NoControl</value>
+  </data>
+  <data name="label54.Location" type="System.Drawing.Point, System.Drawing">
+    <value>0, 53</value>
+  </data>
+  <data name="label54.Size" type="System.Drawing.Size, System.Drawing">
+    <value>88, 13</value>
+  </data>
+  <data name="label54.TabIndex" type="System.Int32, mscorlib">
     <value>3</value>
+  </data>
+  <data name="label54.Text" xml:space="preserve">
+    <value>Tool Name:</value>
+  </data>
+  <data name="label54.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
   </data>
   <data name="&gt;&gt;label54.Name" xml:space="preserve">
     <value>label54</value>
@@ -775,7 +991,34 @@
     <value>pageSlotLocal</value>
   </data>
   <data name="&gt;&gt;label54.ZOrder" xml:space="preserve">
-    <value>4</value>
+    <value>7</value>
+  </data>
+  <data name="checkSlotsEditLocalOverride.AutoSize" type="System.Boolean, mscorlib">
+    <value>True</value>
+  </data>
+  <data name="checkSlotsEditLocalOverride.CheckAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
+  </data>
+  <data name="checkSlotsEditLocalOverride.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
+    <value>NoControl</value>
+  </data>
+  <data name="checkSlotsEditLocalOverride.Location" type="System.Drawing.Point, System.Drawing">
+    <value>22, 232</value>
+  </data>
+  <data name="checkSlotsEditLocalOverride.Size" type="System.Drawing.Size, System.Drawing">
+    <value>66, 17</value>
+  </data>
+  <data name="checkSlotsEditLocalOverride.TabIndex" type="System.Int32, mscorlib">
+    <value>9</value>
+  </data>
+  <data name="checkSlotsEditLocalOverride.Text" xml:space="preserve">
+    <value>Override</value>
+  </data>
+  <data name="checkSlotsEditLocalOverride.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
+  </data>
+  <data name="checkSlotsEditLocalOverride.ToolTip" xml:space="preserve">
+    <value>Use a system prompt just for this slot. When unchecked, the slot inherits the model prompt, then the global prompt.</value>
   </data>
   <data name="&gt;&gt;checkSlotsEditLocalOverride.Name" xml:space="preserve">
     <value>checkSlotsEditLocalOverride</value>
@@ -787,7 +1030,28 @@
     <value>pageSlotLocal</value>
   </data>
   <data name="&gt;&gt;checkSlotsEditLocalOverride.ZOrder" xml:space="preserve">
-    <value>5</value>
+    <value>8</value>
+  </data>
+  <data name="textSlotsEditSystemPrompt.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Bottom, Left, Right</value>
+  </data>
+  <data name="textSlotsEditSystemPrompt.Location" type="System.Drawing.Point, System.Drawing">
+    <value>94, 208</value>
+  </data>
+  <data name="textSlotsEditSystemPrompt.Multiline" type="System.Boolean, mscorlib">
+    <value>True</value>
+  </data>
+  <data name="textSlotsEditSystemPrompt.ScrollBars" type="System.Windows.Forms.ScrollBars, System.Windows.Forms">
+    <value>Both</value>
+  </data>
+  <data name="textSlotsEditSystemPrompt.Size" type="System.Drawing.Size, System.Drawing">
+    <value>280, 90</value>
+  </data>
+  <data name="textSlotsEditSystemPrompt.TabIndex" type="System.Int32, mscorlib">
+    <value>10</value>
+  </data>
+  <data name="textSlotsEditSystemPrompt.ToolTip" xml:space="preserve">
+    <value>The effective system prompt. Enable the override to edit it for this slot.</value>
   </data>
   <data name="&gt;&gt;textSlotsEditSystemPrompt.Name" xml:space="preserve">
     <value>textSlotsEditSystemPrompt</value>
@@ -799,7 +1063,25 @@
     <value>pageSlotLocal</value>
   </data>
   <data name="&gt;&gt;textSlotsEditSystemPrompt.ZOrder" xml:space="preserve">
-    <value>6</value>
+    <value>9</value>
+  </data>
+  <data name="label48.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
+    <value>NoControl</value>
+  </data>
+  <data name="label48.Location" type="System.Drawing.Point, System.Drawing">
+    <value>0, 211</value>
+  </data>
+  <data name="label48.Size" type="System.Drawing.Size, System.Drawing">
+    <value>88, 13</value>
+  </data>
+  <data name="label48.TabIndex" type="System.Int32, mscorlib">
+    <value>8</value>
+  </data>
+  <data name="label48.Text" xml:space="preserve">
+    <value>System Prompt:</value>
+  </data>
+  <data name="label48.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
   </data>
   <data name="&gt;&gt;label48.Name" xml:space="preserve">
     <value>label48</value>
@@ -811,13 +1093,16 @@
     <value>pageSlotLocal</value>
   </data>
   <data name="&gt;&gt;label48.ZOrder" xml:space="preserve">
-    <value>7</value>
+    <value>10</value>
   </data>
   <data name="pageSlotLocal.Dock" type="System.Windows.Forms.DockStyle, System.Windows.Forms">
     <value>Fill</value>
   </data>
   <data name="pageSlotLocal.Location" type="System.Drawing.Point, System.Drawing">
     <value>0, 0</value>
+  </data>
+  <data name="pageSlotLocal.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
+    <value>0, 0, 0, 0</value>
   </data>
   <data name="pageSlotLocal.Size" type="System.Drawing.Size, System.Drawing">
     <value>374, 300</value>
@@ -1059,27 +1344,6 @@
   <data name="&gt;&gt;pageSlotApi.Type" xml:space="preserve">
     <value>LMStud.ComboTabPage, LM Stud, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null</value>
   </data>
-  <data name="comboSlotsEditMcpTransport.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="comboSlotsEditMcpTransport.Items" xml:space="preserve">
-    <value>Streamable HTTP</value>
-  </data>
-  <data name="comboSlotsEditMcpTransport.Items1" xml:space="preserve">
-    <value>Standard I/O (stdio)</value>
-  </data>
-  <data name="comboSlotsEditMcpTransport.Location" type="System.Drawing.Point, System.Drawing">
-    <value>94, 0</value>
-  </data>
-  <data name="comboSlotsEditMcpTransport.Size" type="System.Drawing.Size, System.Drawing">
-    <value>280, 21</value>
-  </data>
-  <data name="comboSlotsEditMcpTransport.TabIndex" type="System.Int32, mscorlib">
-    <value>1</value>
-  </data>
-  <data name="comboSlotsEditMcpTransport.ToolTip" xml:space="preserve">
-    <value>Choose an HTTP endpoint or launch a local server command.</value>
-  </data>
   <data name="&gt;&gt;comboSlotsEditMcpTransport.Name" xml:space="preserve">
     <value>comboSlotsEditMcpTransport</value>
   </data>
@@ -1091,27 +1355,6 @@
   </data>
   <data name="&gt;&gt;comboSlotsEditMcpTransport.ZOrder" xml:space="preserve">
     <value>0</value>
-  </data>
-  <data name="label40.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="label40.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
-    <value>NoControl</value>
-  </data>
-  <data name="label40.Location" type="System.Drawing.Point, System.Drawing">
-    <value>3, 0</value>
-  </data>
-  <data name="label40.Size" type="System.Drawing.Size, System.Drawing">
-    <value>85, 21</value>
-  </data>
-  <data name="label40.TabIndex" type="System.Int32, mscorlib">
-    <value>0</value>
-  </data>
-  <data name="label40.Text" xml:space="preserve">
-    <value>Transport:</value>
-  </data>
-  <data name="label40.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
-    <value>MiddleRight</value>
   </data>
   <data name="&gt;&gt;label40.Name" xml:space="preserve">
     <value>label40</value>
@@ -1125,159 +1368,6 @@
   <data name="&gt;&gt;label40.ZOrder" xml:space="preserve">
     <value>1</value>
   </data>
-  <data name="comboTabMcpTransport.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Left, Right</value>
-  </data>
-  <data name="comboTabMcpTransport.Location" type="System.Drawing.Point, System.Drawing">
-    <value>0, 25</value>
-  </data>
-  <data name="comboTabMcpTransport.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
-    <value>0, 0, 0, 0</value>
-  </data>
-  <data name="comboTabMcpTransport.Size" type="System.Drawing.Size, System.Drawing">
-    <value>374, 54</value>
-  </data>
-  <data name="comboTabMcpTransport.TabIndex" type="System.Int32, mscorlib">
-    <value>2</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditMcpUrl.Name" xml:space="preserve">
-    <value>textSlotsEditMcpUrl</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditMcpUrl.Type" xml:space="preserve">
-    <value>System.Windows.Forms.TextBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditMcpUrl.Parent" xml:space="preserve">
-    <value>pageMcpHttp</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditMcpUrl.ZOrder" xml:space="preserve">
-    <value>0</value>
-  </data>
-  <data name="&gt;&gt;label41.Name" xml:space="preserve">
-    <value>label41</value>
-  </data>
-  <data name="&gt;&gt;label41.Type" xml:space="preserve">
-    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;label41.Parent" xml:space="preserve">
-    <value>pageMcpHttp</value>
-  </data>
-  <data name="&gt;&gt;label41.ZOrder" xml:space="preserve">
-    <value>1</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditMcpHeader.Name" xml:space="preserve">
-    <value>textSlotsEditMcpHeader</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditMcpHeader.Type" xml:space="preserve">
-    <value>System.Windows.Forms.TextBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditMcpHeader.Parent" xml:space="preserve">
-    <value>pageMcpHttp</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditMcpHeader.ZOrder" xml:space="preserve">
-    <value>2</value>
-  </data>
-  <data name="&gt;&gt;label45.Name" xml:space="preserve">
-    <value>label45</value>
-  </data>
-  <data name="&gt;&gt;label45.Type" xml:space="preserve">
-    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;label45.Parent" xml:space="preserve">
-    <value>pageMcpHttp</value>
-  </data>
-  <data name="&gt;&gt;label45.ZOrder" xml:space="preserve">
-    <value>3</value>
-  </data>
-  <data name="pageMcpHttp.Dock" type="System.Windows.Forms.DockStyle, System.Windows.Forms">
-    <value>Fill</value>
-  </data>
-  <data name="pageMcpHttp.Location" type="System.Drawing.Point, System.Drawing">
-    <value>0, 0</value>
-  </data>
-  <data name="pageMcpHttp.Size" type="System.Drawing.Size, System.Drawing">
-    <value>374, 54</value>
-  </data>
-  <data name="pageMcpHttp.TabIndex" type="System.Int32, mscorlib">
-    <value>0</value>
-  </data>
-  <data name="pageMcpHttp.Text" xml:space="preserve">
-    <value>Streamable HTTP</value>
-  </data>
-  <data name="&gt;&gt;pageMcpHttp.Name" xml:space="preserve">
-    <value>pageMcpHttp</value>
-  </data>
-  <data name="&gt;&gt;pageMcpHttp.Type" xml:space="preserve">
-    <value>LMStud.ComboTabPage, LM Stud, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditMcpCommand.Name" xml:space="preserve">
-    <value>textSlotsEditMcpCommand</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditMcpCommand.Type" xml:space="preserve">
-    <value>System.Windows.Forms.TextBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditMcpCommand.Parent" xml:space="preserve">
-    <value>pageMcpStdio</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditMcpCommand.ZOrder" xml:space="preserve">
-    <value>0</value>
-  </data>
-  <data name="&gt;&gt;labelMcpCommand.Name" xml:space="preserve">
-    <value>labelMcpCommand</value>
-  </data>
-  <data name="&gt;&gt;labelMcpCommand.Type" xml:space="preserve">
-    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;labelMcpCommand.Parent" xml:space="preserve">
-    <value>pageMcpStdio</value>
-  </data>
-  <data name="&gt;&gt;labelMcpCommand.ZOrder" xml:space="preserve">
-    <value>1</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditMcpDirectory.Name" xml:space="preserve">
-    <value>textSlotsEditMcpDirectory</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditMcpDirectory.Type" xml:space="preserve">
-    <value>System.Windows.Forms.TextBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditMcpDirectory.Parent" xml:space="preserve">
-    <value>pageMcpStdio</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditMcpDirectory.ZOrder" xml:space="preserve">
-    <value>2</value>
-  </data>
-  <data name="&gt;&gt;labelMcpDirectory.Name" xml:space="preserve">
-    <value>labelMcpDirectory</value>
-  </data>
-  <data name="&gt;&gt;labelMcpDirectory.Type" xml:space="preserve">
-    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;labelMcpDirectory.Parent" xml:space="preserve">
-    <value>pageMcpStdio</value>
-  </data>
-  <data name="&gt;&gt;labelMcpDirectory.ZOrder" xml:space="preserve">
-    <value>3</value>
-  </data>
-  <data name="pageMcpStdio.Dock" type="System.Windows.Forms.DockStyle, System.Windows.Forms">
-    <value>Fill</value>
-  </data>
-  <data name="pageMcpStdio.Location" type="System.Drawing.Point, System.Drawing">
-    <value>0, 0</value>
-  </data>
-  <data name="pageMcpStdio.Size" type="System.Drawing.Size, System.Drawing">
-    <value>374, 54</value>
-  </data>
-  <data name="pageMcpStdio.TabIndex" type="System.Int32, mscorlib">
-    <value>1</value>
-  </data>
-  <data name="pageMcpStdio.Text" xml:space="preserve">
-    <value>Standard I/O (stdio)</value>
-  </data>
-  <data name="&gt;&gt;pageMcpStdio.Name" xml:space="preserve">
-    <value>pageMcpStdio</value>
-  </data>
-  <data name="&gt;&gt;pageMcpStdio.Type" xml:space="preserve">
-    <value>LMStud.ComboTabPage, LM Stud, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null</value>
-  </data>
   <data name="&gt;&gt;comboTabMcpTransport.Name" xml:space="preserve">
     <value>comboTabMcpTransport</value>
   </data>
@@ -1289,21 +1379,6 @@
   </data>
   <data name="&gt;&gt;comboTabMcpTransport.ZOrder" xml:space="preserve">
     <value>2</value>
-  </data>
-  <data name="numMcpTimeout.Location" type="System.Drawing.Point, System.Drawing">
-    <value>280, 82</value>
-  </data>
-  <data name="numMcpTimeout.Size" type="System.Drawing.Size, System.Drawing">
-    <value>94, 20</value>
-  </data>
-  <data name="numMcpTimeout.TabIndex" type="System.Int32, mscorlib">
-    <value>4</value>
-  </data>
-  <data name="numMcpTimeout.ThousandsSeparator" type="System.Boolean, mscorlib">
-    <value>True</value>
-  </data>
-  <data name="numMcpTimeout.ToolTip" xml:space="preserve">
-    <value>How long to wait for an MCP request, in milliseconds.</value>
   </data>
   <data name="&gt;&gt;numMcpTimeout.Name" xml:space="preserve">
     <value>numMcpTimeout</value>
@@ -1317,21 +1392,6 @@
   <data name="&gt;&gt;numMcpTimeout.ZOrder" xml:space="preserve">
     <value>3</value>
   </data>
-  <data name="labelMcpTimeout.Location" type="System.Drawing.Point, System.Drawing">
-    <value>186, 82</value>
-  </data>
-  <data name="labelMcpTimeout.Size" type="System.Drawing.Size, System.Drawing">
-    <value>88, 20</value>
-  </data>
-  <data name="labelMcpTimeout.TabIndex" type="System.Int32, mscorlib">
-    <value>3</value>
-  </data>
-  <data name="labelMcpTimeout.Text" xml:space="preserve">
-    <value>Timeout (ms):</value>
-  </data>
-  <data name="labelMcpTimeout.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
-    <value>MiddleRight</value>
-  </data>
   <data name="&gt;&gt;labelMcpTimeout.Name" xml:space="preserve">
     <value>labelMcpTimeout</value>
   </data>
@@ -1343,24 +1403,6 @@
   </data>
   <data name="&gt;&gt;labelMcpTimeout.ZOrder" xml:space="preserve">
     <value>4</value>
-  </data>
-  <data name="labelMcpStatus.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Left, Right</value>
-  </data>
-  <data name="labelMcpStatus.Location" type="System.Drawing.Point, System.Drawing">
-    <value>3, 108</value>
-  </data>
-  <data name="labelMcpStatus.Size" type="System.Drawing.Size, System.Drawing">
-    <value>290, 23</value>
-  </data>
-  <data name="labelMcpStatus.TabIndex" type="System.Int32, mscorlib">
-    <value>5</value>
-  </data>
-  <data name="labelMcpStatus.Text" xml:space="preserve">
-    <value>Disconnected</value>
-  </data>
-  <data name="labelMcpStatus.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
-    <value>MiddleCenter</value>
   </data>
   <data name="&gt;&gt;labelMcpStatus.Name" xml:space="preserve">
     <value>labelMcpStatus</value>
@@ -1374,27 +1416,6 @@
   <data name="&gt;&gt;labelMcpStatus.ZOrder" xml:space="preserve">
     <value>5</value>
   </data>
-  <data name="butRefreshMcpTools.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="butRefreshMcpTools.Enabled" type="System.Boolean, mscorlib">
-    <value>False</value>
-  </data>
-  <data name="butRefreshMcpTools.Location" type="System.Drawing.Point, System.Drawing">
-    <value>299, 108</value>
-  </data>
-  <data name="butRefreshMcpTools.Size" type="System.Drawing.Size, System.Drawing">
-    <value>75, 23</value>
-  </data>
-  <data name="butRefreshMcpTools.TabIndex" type="System.Int32, mscorlib">
-    <value>6</value>
-  </data>
-  <data name="butRefreshMcpTools.Text" xml:space="preserve">
-    <value>Refresh tools</value>
-  </data>
-  <data name="butRefreshMcpTools.ToolTip" xml:space="preserve">
-    <value>Reload the tool list from this connected server.</value>
-  </data>
   <data name="&gt;&gt;butRefreshMcpTools.Name" xml:space="preserve">
     <value>butRefreshMcpTools</value>
   </data>
@@ -1407,30 +1428,6 @@
   <data name="&gt;&gt;butRefreshMcpTools.ZOrder" xml:space="preserve">
     <value>6</value>
   </data>
-  <data name="listMcpTools.AccessibleName" xml:space="preserve">
-    <value>MCP tool names</value>
-  </data>
-  <data name="listMcpTools.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Bottom, Left, Right</value>
-  </data>
-  <data name="listMcpTools.HorizontalScrollbar" type="System.Boolean, mscorlib">
-    <value>True</value>
-  </data>
-  <data name="listMcpTools.IntegralHeight" type="System.Boolean, mscorlib">
-    <value>False</value>
-  </data>
-  <data name="listMcpTools.Location" type="System.Drawing.Point, System.Drawing">
-    <value>94, 137</value>
-  </data>
-  <data name="listMcpTools.Size" type="System.Drawing.Size, System.Drawing">
-    <value>280, 161</value>
-  </data>
-  <data name="listMcpTools.TabIndex" type="System.Int32, mscorlib">
-    <value>8</value>
-  </data>
-  <data name="listMcpTools.ToolTip" xml:space="preserve">
-    <value>Names the model can use to call tools from this server.</value>
-  </data>
   <data name="&gt;&gt;listMcpTools.Name" xml:space="preserve">
     <value>listMcpTools</value>
   </data>
@@ -1442,21 +1439,6 @@
   </data>
   <data name="&gt;&gt;listMcpTools.ZOrder" xml:space="preserve">
     <value>7</value>
-  </data>
-  <data name="labelMcpTools.Location" type="System.Drawing.Point, System.Drawing">
-    <value>3, 137</value>
-  </data>
-  <data name="labelMcpTools.Size" type="System.Drawing.Size, System.Drawing">
-    <value>85, 23</value>
-  </data>
-  <data name="labelMcpTools.TabIndex" type="System.Int32, mscorlib">
-    <value>7</value>
-  </data>
-  <data name="labelMcpTools.Text" xml:space="preserve">
-    <value>Tool names:</value>
-  </data>
-  <data name="labelMcpTools.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
-    <value>MiddleRight</value>
   </data>
   <data name="&gt;&gt;labelMcpTools.Name" xml:space="preserve">
     <value>labelMcpTools</value>
@@ -1507,10 +1489,10 @@
     <value>NoControl</value>
   </data>
   <data name="label50.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 375</value>
+    <value>6, 380</value>
   </data>
   <data name="label50.Size" type="System.Drawing.Size, System.Drawing">
-    <value>88, 23</value>
+    <value>88, 13</value>
   </data>
   <data name="label50.TabIndex" type="System.Int32, mscorlib">
     <value>25</value>
@@ -1534,7 +1516,7 @@
     <value>1</value>
   </data>
   <data name="textSlotsEditName.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
+    <value>Top, Left, Right</value>
   </data>
   <data name="textSlotsEditName.Location" type="System.Drawing.Point, System.Drawing">
     <value>100, 19</value>
@@ -1632,17 +1614,14 @@
   <data name="&gt;&gt;butSlotsAdd.ZOrder" xml:space="preserve">
     <value>5</value>
   </data>
-  <data name="label43.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
   <data name="label43.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
     <value>NoControl</value>
   </data>
   <data name="label43.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 46</value>
+    <value>6, 49</value>
   </data>
   <data name="label43.Size" type="System.Drawing.Size, System.Drawing">
-    <value>88, 21</value>
+    <value>88, 13</value>
   </data>
   <data name="label43.TabIndex" type="System.Int32, mscorlib">
     <value>17</value>
@@ -1707,17 +1686,14 @@
   <data name="&gt;&gt;checkSlotsEditChat.ZOrder" xml:space="preserve">
     <value>7</value>
   </data>
-  <data name="label42.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
   <data name="label42.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
     <value>NoControl</value>
   </data>
   <data name="label42.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 19</value>
+    <value>6, 22</value>
   </data>
   <data name="label42.Size" type="System.Drawing.Size, System.Drawing">
-    <value>88, 20</value>
+    <value>88, 13</value>
   </data>
   <data name="label42.TabIndex" type="System.Int32, mscorlib">
     <value>16</value>
@@ -3321,272 +3297,8 @@
   <data name="columnHeader4.Width" type="System.Int32, mscorlib">
     <value>746</value>
   </data>
-  <data name="comboSlotsEditLocalModel.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="comboSlotsEditLocalModel.Location" type="System.Drawing.Point, System.Drawing">
-    <value>94, 0</value>
-  </data>
-  <data name="comboSlotsEditLocalModel.Size" type="System.Drawing.Size, System.Drawing">
-    <value>280, 21</value>
-  </data>
-  <data name="comboSlotsEditLocalModel.TabIndex" type="System.Int32, mscorlib">
-    <value>1</value>
-  </data>
-  <data name="comboSlotsEditLocalModel.ToolTip" xml:space="preserve">
-    <value>The local model to use.</value>
-  </data>
-  <data name="&gt;&gt;comboSlotsEditLocalModel.Name" xml:space="preserve">
-    <value>comboSlotsEditLocalModel</value>
-  </data>
-  <data name="&gt;&gt;comboSlotsEditLocalModel.Type" xml:space="preserve">
-    <value>System.Windows.Forms.ComboBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;comboSlotsEditLocalModel.Parent" xml:space="preserve">
-    <value>pageSlotLocal</value>
-  </data>
-  <data name="&gt;&gt;comboSlotsEditLocalModel.ZOrder" xml:space="preserve">
-    <value>0</value>
-  </data>
-  <data name="label44.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="label44.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
-    <value>NoControl</value>
-  </data>
-  <data name="label44.Location" type="System.Drawing.Point, System.Drawing">
-    <value>0, 0</value>
-  </data>
-  <data name="label44.Size" type="System.Drawing.Size, System.Drawing">
-    <value>88, 23</value>
-  </data>
-  <data name="label44.TabIndex" type="System.Int32, mscorlib">
-    <value>0</value>
-  </data>
-  <data name="label44.Text" xml:space="preserve">
-    <value>Local Model:</value>
-  </data>
-  <data name="label44.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
-    <value>MiddleRight</value>
-  </data>
-  <data name="&gt;&gt;label44.Name" xml:space="preserve">
-    <value>label44</value>
-  </data>
-  <data name="&gt;&gt;label44.Type" xml:space="preserve">
-    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;label44.Parent" xml:space="preserve">
-    <value>pageSlotLocal</value>
-  </data>
-  <data name="&gt;&gt;label44.ZOrder" xml:space="preserve">
-    <value>1</value>
-  </data>
-  <data name="butSlotsEditUseSelectedModel.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="butSlotsEditUseSelectedModel.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
-    <value>NoControl</value>
-  </data>
-  <data name="butSlotsEditUseSelectedModel.Location" type="System.Drawing.Point, System.Drawing">
-    <value>258, 25</value>
-  </data>
-  <data name="butSlotsEditUseSelectedModel.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
-    <value>0, 0, 0, 0</value>
-  </data>
-  <data name="butSlotsEditUseSelectedModel.Size" type="System.Drawing.Size, System.Drawing">
-    <value>116, 23</value>
-  </data>
-  <data name="butSlotsEditUseSelectedModel.TabIndex" type="System.Int32, mscorlib">
-    <value>2</value>
-  </data>
-  <data name="butSlotsEditUseSelectedModel.Text" xml:space="preserve">
-    <value>Use Selected Model</value>
-  </data>
-  <data name="butSlotsEditUseSelectedModel.ToolTip" xml:space="preserve">
-    <value>Use the selected model from the model list for this slot.</value>
-  </data>
-  <data name="&gt;&gt;butSlotsEditUseSelectedModel.Name" xml:space="preserve">
-    <value>butSlotsEditUseSelectedModel</value>
-  </data>
-  <data name="&gt;&gt;butSlotsEditUseSelectedModel.Type" xml:space="preserve">
-    <value>System.Windows.Forms.Button, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;butSlotsEditUseSelectedModel.Parent" xml:space="preserve">
-    <value>pageSlotLocal</value>
-  </data>
-  <data name="&gt;&gt;butSlotsEditUseSelectedModel.ZOrder" xml:space="preserve">
-    <value>2</value>
-  </data>
-  <data name="textSlotsEditLocalToolName.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="textSlotsEditLocalToolName.Location" type="System.Drawing.Point, System.Drawing">
-    <value>94, 55</value>
-  </data>
-  <data name="textSlotsEditLocalToolName.Size" type="System.Drawing.Size, System.Drawing">
-    <value>280, 20</value>
-  </data>
-  <data name="textSlotsEditLocalToolName.TabIndex" type="System.Int32, mscorlib">
-    <value>4</value>
-  </data>
-  <data name="textSlotsEditLocalToolName.ToolTip" xml:space="preserve">
-    <value>Function name exposed to models when this local slot is enabled as a tool.</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditLocalToolName.Name" xml:space="preserve">
-    <value>textSlotsEditLocalToolName</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditLocalToolName.Type" xml:space="preserve">
-    <value>System.Windows.Forms.TextBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditLocalToolName.Parent" xml:space="preserve">
-    <value>pageSlotLocal</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditLocalToolName.ZOrder" xml:space="preserve">
-    <value>3</value>
-  </data>
-  <data name="label54.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="label54.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
-    <value>NoControl</value>
-  </data>
-  <data name="label54.Location" type="System.Drawing.Point, System.Drawing">
-    <value>0, 53</value>
-  </data>
-  <data name="label54.Size" type="System.Drawing.Size, System.Drawing">
-    <value>88, 23</value>
-  </data>
-  <data name="label54.TabIndex" type="System.Int32, mscorlib">
-    <value>3</value>
-  </data>
-  <data name="label54.Text" xml:space="preserve">
-    <value>Tool Name:</value>
-  </data>
-  <data name="label54.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
-    <value>MiddleRight</value>
-  </data>
-  <data name="&gt;&gt;label54.Name" xml:space="preserve">
-    <value>label54</value>
-  </data>
-  <data name="&gt;&gt;label54.Type" xml:space="preserve">
-    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;label54.Parent" xml:space="preserve">
-    <value>pageSlotLocal</value>
-  </data>
-  <data name="&gt;&gt;label54.ZOrder" xml:space="preserve">
-    <value>4</value>
-  </data>
-  <data name="checkSlotsEditLocalOverride.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="checkSlotsEditLocalOverride.AutoSize" type="System.Boolean, mscorlib">
-    <value>True</value>
-  </data>
-  <data name="checkSlotsEditLocalOverride.CheckAlign" type="System.Drawing.ContentAlignment, System.Drawing">
-    <value>MiddleRight</value>
-  </data>
-  <data name="checkSlotsEditLocalOverride.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
-    <value>NoControl</value>
-  </data>
-  <data name="checkSlotsEditLocalOverride.Location" type="System.Drawing.Point, System.Drawing">
-    <value>238, 83</value>
-  </data>
-  <data name="checkSlotsEditLocalOverride.Size" type="System.Drawing.Size, System.Drawing">
-    <value>136, 17</value>
-  </data>
-  <data name="checkSlotsEditLocalOverride.TabIndex" type="System.Int32, mscorlib">
-    <value>5</value>
-  </data>
-  <data name="checkSlotsEditLocalOverride.Text" xml:space="preserve">
-    <value>Override system prompt</value>
-  </data>
-  <data name="checkSlotsEditLocalOverride.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
-    <value>MiddleRight</value>
-  </data>
-  <data name="checkSlotsEditLocalOverride.ToolTip" xml:space="preserve">
-    <value>Use a system prompt just for this slot. When unchecked, the slot inherits the model prompt, then the global prompt.</value>
-  </data>
-  <data name="&gt;&gt;checkSlotsEditLocalOverride.Name" xml:space="preserve">
-    <value>checkSlotsEditLocalOverride</value>
-  </data>
-  <data name="&gt;&gt;checkSlotsEditLocalOverride.Type" xml:space="preserve">
-    <value>System.Windows.Forms.CheckBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;checkSlotsEditLocalOverride.Parent" xml:space="preserve">
-    <value>pageSlotLocal</value>
-  </data>
-  <data name="&gt;&gt;checkSlotsEditLocalOverride.ZOrder" xml:space="preserve">
-    <value>5</value>
-  </data>
-  <data name="textSlotsEditSystemPrompt.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Bottom, Left, Right</value>
-  </data>
-  <data name="textSlotsEditSystemPrompt.Location" type="System.Drawing.Point, System.Drawing">
-    <value>94, 105</value>
-  </data>
-  <data name="textSlotsEditSystemPrompt.Multiline" type="System.Boolean, mscorlib">
-    <value>True</value>
-  </data>
-  <data name="textSlotsEditSystemPrompt.ScrollBars" type="System.Windows.Forms.ScrollBars, System.Windows.Forms">
-    <value>Both</value>
-  </data>
-  <data name="textSlotsEditSystemPrompt.Size" type="System.Drawing.Size, System.Drawing">
-    <value>280, 193</value>
-  </data>
-  <data name="textSlotsEditSystemPrompt.TabIndex" type="System.Int32, mscorlib">
-    <value>7</value>
-  </data>
-  <data name="textSlotsEditSystemPrompt.ToolTip" xml:space="preserve">
-    <value>The effective system prompt. Enable the override to edit it for this slot.</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditSystemPrompt.Name" xml:space="preserve">
-    <value>textSlotsEditSystemPrompt</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditSystemPrompt.Type" xml:space="preserve">
-    <value>System.Windows.Forms.TextBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditSystemPrompt.Parent" xml:space="preserve">
-    <value>pageSlotLocal</value>
-  </data>
-  <data name="&gt;&gt;textSlotsEditSystemPrompt.ZOrder" xml:space="preserve">
-    <value>6</value>
-  </data>
-  <data name="label48.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
-  <data name="label48.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
-    <value>NoControl</value>
-  </data>
-  <data name="label48.Location" type="System.Drawing.Point, System.Drawing">
-    <value>0, 103</value>
-  </data>
-  <data name="label48.Size" type="System.Drawing.Size, System.Drawing">
-    <value>88, 23</value>
-  </data>
-  <data name="label48.TabIndex" type="System.Int32, mscorlib">
-    <value>6</value>
-  </data>
-  <data name="label48.Text" xml:space="preserve">
-    <value>System Prompt:</value>
-  </data>
-  <data name="label48.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
-    <value>MiddleRight</value>
-  </data>
-  <data name="&gt;&gt;label48.Name" xml:space="preserve">
-    <value>label48</value>
-  </data>
-  <data name="&gt;&gt;label48.Type" xml:space="preserve">
-    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;label48.Parent" xml:space="preserve">
-    <value>pageSlotLocal</value>
-  </data>
-  <data name="&gt;&gt;label48.ZOrder" xml:space="preserve">
-    <value>7</value>
-  </data>
   <data name="textSlotsEditApiUrl.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
+    <value>Top, Left, Right</value>
   </data>
   <data name="textSlotsEditApiUrl.Location" type="System.Drawing.Point, System.Drawing">
     <value>94, 0</value>
@@ -3611,9 +3323,6 @@
   </data>
   <data name="&gt;&gt;textSlotsEditApiUrl.ZOrder" xml:space="preserve">
     <value>0</value>
-  </data>
-  <data name="label53.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
   </data>
   <data name="label53.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
     <value>NoControl</value>
@@ -3644,9 +3353,6 @@
   </data>
   <data name="&gt;&gt;label53.ZOrder" xml:space="preserve">
     <value>1</value>
-  </data>
-  <data name="label52.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
   </data>
   <data name="label52.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
     <value>NoControl</value>
@@ -3679,7 +3385,7 @@
     <value>2</value>
   </data>
   <data name="textSlotsEditApiKey.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
+    <value>Top, Left, Right</value>
   </data>
   <data name="textSlotsEditApiKey.Location" type="System.Drawing.Point, System.Drawing">
     <value>94, 26</value>
@@ -3704,9 +3410,6 @@
   </data>
   <data name="&gt;&gt;textSlotsEditApiKey.ZOrder" xml:space="preserve">
     <value>3</value>
-  </data>
-  <data name="label51.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
   </data>
   <data name="label51.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
     <value>NoControl</value>
@@ -3739,7 +3442,7 @@
     <value>4</value>
   </data>
   <data name="comboSlotsEditApiModel.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
+    <value>Top, Left, Right</value>
   </data>
   <data name="comboSlotsEditApiModel.Location" type="System.Drawing.Point, System.Drawing">
     <value>94, 52</value>
@@ -3766,7 +3469,7 @@
     <value>5</value>
   </data>
   <data name="comboSlotEditReasonSummary.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
+    <value>Top, Left, Right</value>
   </data>
   <data name="comboSlotEditReasonSummary.Items" xml:space="preserve">
     <value>not specified</value>
@@ -3804,9 +3507,6 @@
   <data name="&gt;&gt;comboSlotEditReasonSummary.ZOrder" xml:space="preserve">
     <value>6</value>
   </data>
-  <data name="label46.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
   <data name="label46.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
     <value>NoControl</value>
   </data>
@@ -3836,9 +3536,6 @@
   </data>
   <data name="&gt;&gt;label46.ZOrder" xml:space="preserve">
     <value>7</value>
-  </data>
-  <data name="label49.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
   </data>
   <data name="label49.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
     <value>NoControl</value>
@@ -3871,7 +3568,7 @@
     <value>8</value>
   </data>
   <data name="comboSlotEditReasonEffort.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
+    <value>Top, Left, Right</value>
   </data>
   <data name="comboSlotEditReasonEffort.Items" xml:space="preserve">
     <value>not specified</value>
@@ -3914,9 +3611,6 @@
   </data>
   <data name="&gt;&gt;comboSlotEditReasonEffort.ZOrder" xml:space="preserve">
     <value>9</value>
-  </data>
-  <data name="label47.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
   </data>
   <data name="label47.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
     <value>NoControl</value>
@@ -3990,9 +3684,6 @@
   <data name="&gt;&gt;checkSlotsEditStore.ZOrder" xml:space="preserve">
     <value>11</value>
   </data>
-  <data name="labelSlotsEditApiMode.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
-  </data>
   <data name="labelSlotsEditApiMode.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
     <value>NoControl</value>
   </data>
@@ -4032,6 +3723,9 @@
   <data name="comboSlotsEditApiMode.Items2" xml:space="preserve">
     <value>Chat Completions</value>
   </data>
+  <data name="comboSlotsEditApiMode.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Left, Right</value>
+  </data>
   <data name="comboSlotsEditApiMode.Location" type="System.Drawing.Point, System.Drawing">
     <value>194, 159</value>
   </data>
@@ -4057,7 +3751,7 @@
     <value>13</value>
   </data>
   <data name="textSlotsEditApiToolName.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
-    <value>Top, Right</value>
+    <value>Top, Left, Right</value>
   </data>
   <data name="textSlotsEditApiToolName.Location" type="System.Drawing.Point, System.Drawing">
     <value>94, 79</value>
@@ -4142,6 +3836,234 @@
   </data>
   <data name="&gt;&gt;labelApiSystemPrompt.ZOrder" xml:space="preserve">
     <value>16</value>
+  </data>
+  <data name="comboSlotsEditMcpTransport.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Left, Right</value>
+  </data>
+  <data name="comboSlotsEditMcpTransport.Items" xml:space="preserve">
+    <value>Streamable HTTP</value>
+  </data>
+  <data name="comboSlotsEditMcpTransport.Items1" xml:space="preserve">
+    <value>Standard I/O (stdio)</value>
+  </data>
+  <data name="comboSlotsEditMcpTransport.Location" type="System.Drawing.Point, System.Drawing">
+    <value>94, 0</value>
+  </data>
+  <data name="comboSlotsEditMcpTransport.Size" type="System.Drawing.Size, System.Drawing">
+    <value>280, 21</value>
+  </data>
+  <data name="comboSlotsEditMcpTransport.TabIndex" type="System.Int32, mscorlib">
+    <value>1</value>
+  </data>
+  <data name="comboSlotsEditMcpTransport.ToolTip" xml:space="preserve">
+    <value>Choose an HTTP endpoint or launch a local server command.</value>
+  </data>
+  <data name="&gt;&gt;comboSlotsEditMcpTransport.Name" xml:space="preserve">
+    <value>comboSlotsEditMcpTransport</value>
+  </data>
+  <data name="&gt;&gt;comboSlotsEditMcpTransport.Type" xml:space="preserve">
+    <value>System.Windows.Forms.ComboBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;comboSlotsEditMcpTransport.Parent" xml:space="preserve">
+    <value>pageSlotMcp</value>
+  </data>
+  <data name="&gt;&gt;comboSlotsEditMcpTransport.ZOrder" xml:space="preserve">
+    <value>0</value>
+  </data>
+  <data name="label40.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
+    <value>NoControl</value>
+  </data>
+  <data name="label40.Location" type="System.Drawing.Point, System.Drawing">
+    <value>3, 0</value>
+  </data>
+  <data name="label40.Size" type="System.Drawing.Size, System.Drawing">
+    <value>85, 21</value>
+  </data>
+  <data name="label40.TabIndex" type="System.Int32, mscorlib">
+    <value>0</value>
+  </data>
+  <data name="label40.Text" xml:space="preserve">
+    <value>Transport:</value>
+  </data>
+  <data name="label40.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
+  </data>
+  <data name="&gt;&gt;label40.Name" xml:space="preserve">
+    <value>label40</value>
+  </data>
+  <data name="&gt;&gt;label40.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;label40.Parent" xml:space="preserve">
+    <value>pageSlotMcp</value>
+  </data>
+  <data name="&gt;&gt;label40.ZOrder" xml:space="preserve">
+    <value>1</value>
+  </data>
+  <data name="comboTabMcpTransport.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Left, Right</value>
+  </data>
+  <data name="comboTabMcpTransport.Location" type="System.Drawing.Point, System.Drawing">
+    <value>0, 25</value>
+  </data>
+  <data name="comboTabMcpTransport.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
+    <value>0, 0, 0, 0</value>
+  </data>
+  <data name="comboTabMcpTransport.Size" type="System.Drawing.Size, System.Drawing">
+    <value>374, 54</value>
+  </data>
+  <data name="comboTabMcpTransport.TabIndex" type="System.Int32, mscorlib">
+    <value>2</value>
+  </data>
+  <data name="&gt;&gt;textSlotsEditMcpUrl.Name" xml:space="preserve">
+    <value>textSlotsEditMcpUrl</value>
+  </data>
+  <data name="&gt;&gt;textSlotsEditMcpUrl.Type" xml:space="preserve">
+    <value>System.Windows.Forms.TextBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;textSlotsEditMcpUrl.Parent" xml:space="preserve">
+    <value>pageMcpHttp</value>
+  </data>
+  <data name="&gt;&gt;textSlotsEditMcpUrl.ZOrder" xml:space="preserve">
+    <value>0</value>
+  </data>
+  <data name="&gt;&gt;label41.Name" xml:space="preserve">
+    <value>label41</value>
+  </data>
+  <data name="&gt;&gt;label41.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;label41.Parent" xml:space="preserve">
+    <value>pageMcpHttp</value>
+  </data>
+  <data name="&gt;&gt;label41.ZOrder" xml:space="preserve">
+    <value>1</value>
+  </data>
+  <data name="&gt;&gt;textSlotsEditMcpHeader.Name" xml:space="preserve">
+    <value>textSlotsEditMcpHeader</value>
+  </data>
+  <data name="&gt;&gt;textSlotsEditMcpHeader.Type" xml:space="preserve">
+    <value>System.Windows.Forms.TextBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;textSlotsEditMcpHeader.Parent" xml:space="preserve">
+    <value>pageMcpHttp</value>
+  </data>
+  <data name="&gt;&gt;textSlotsEditMcpHeader.ZOrder" xml:space="preserve">
+    <value>2</value>
+  </data>
+  <data name="&gt;&gt;label45.Name" xml:space="preserve">
+    <value>label45</value>
+  </data>
+  <data name="&gt;&gt;label45.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;label45.Parent" xml:space="preserve">
+    <value>pageMcpHttp</value>
+  </data>
+  <data name="&gt;&gt;label45.ZOrder" xml:space="preserve">
+    <value>3</value>
+  </data>
+  <data name="pageMcpHttp.Dock" type="System.Windows.Forms.DockStyle, System.Windows.Forms">
+    <value>Fill</value>
+  </data>
+  <data name="pageMcpHttp.Location" type="System.Drawing.Point, System.Drawing">
+    <value>0, 0</value>
+  </data>
+  <data name="pageMcpHttp.Size" type="System.Drawing.Size, System.Drawing">
+    <value>374, 54</value>
+  </data>
+  <data name="pageMcpHttp.TabIndex" type="System.Int32, mscorlib">
+    <value>0</value>
+  </data>
+  <data name="pageMcpHttp.Text" xml:space="preserve">
+    <value>Streamable HTTP</value>
+  </data>
+  <data name="&gt;&gt;pageMcpHttp.Name" xml:space="preserve">
+    <value>pageMcpHttp</value>
+  </data>
+  <data name="&gt;&gt;pageMcpHttp.Type" xml:space="preserve">
+    <value>LMStud.ComboTabPage, LM Stud, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null</value>
+  </data>
+  <data name="&gt;&gt;textSlotsEditMcpCommand.Name" xml:space="preserve">
+    <value>textSlotsEditMcpCommand</value>
+  </data>
+  <data name="&gt;&gt;textSlotsEditMcpCommand.Type" xml:space="preserve">
+    <value>System.Windows.Forms.TextBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;textSlotsEditMcpCommand.Parent" xml:space="preserve">
+    <value>pageMcpStdio</value>
+  </data>
+  <data name="&gt;&gt;textSlotsEditMcpCommand.ZOrder" xml:space="preserve">
+    <value>0</value>
+  </data>
+  <data name="&gt;&gt;labelMcpCommand.Name" xml:space="preserve">
+    <value>labelMcpCommand</value>
+  </data>
+  <data name="&gt;&gt;labelMcpCommand.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;labelMcpCommand.Parent" xml:space="preserve">
+    <value>pageMcpStdio</value>
+  </data>
+  <data name="&gt;&gt;labelMcpCommand.ZOrder" xml:space="preserve">
+    <value>1</value>
+  </data>
+  <data name="&gt;&gt;textSlotsEditMcpDirectory.Name" xml:space="preserve">
+    <value>textSlotsEditMcpDirectory</value>
+  </data>
+  <data name="&gt;&gt;textSlotsEditMcpDirectory.Type" xml:space="preserve">
+    <value>System.Windows.Forms.TextBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;textSlotsEditMcpDirectory.Parent" xml:space="preserve">
+    <value>pageMcpStdio</value>
+  </data>
+  <data name="&gt;&gt;textSlotsEditMcpDirectory.ZOrder" xml:space="preserve">
+    <value>2</value>
+  </data>
+  <data name="&gt;&gt;labelMcpDirectory.Name" xml:space="preserve">
+    <value>labelMcpDirectory</value>
+  </data>
+  <data name="&gt;&gt;labelMcpDirectory.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;labelMcpDirectory.Parent" xml:space="preserve">
+    <value>pageMcpStdio</value>
+  </data>
+  <data name="&gt;&gt;labelMcpDirectory.ZOrder" xml:space="preserve">
+    <value>3</value>
+  </data>
+  <data name="pageMcpStdio.Dock" type="System.Windows.Forms.DockStyle, System.Windows.Forms">
+    <value>Fill</value>
+  </data>
+  <data name="pageMcpStdio.Location" type="System.Drawing.Point, System.Drawing">
+    <value>0, 0</value>
+  </data>
+  <data name="pageMcpStdio.Size" type="System.Drawing.Size, System.Drawing">
+    <value>374, 54</value>
+  </data>
+  <data name="pageMcpStdio.TabIndex" type="System.Int32, mscorlib">
+    <value>1</value>
+  </data>
+  <data name="pageMcpStdio.Text" xml:space="preserve">
+    <value>Standard I/O (stdio)</value>
+  </data>
+  <data name="&gt;&gt;pageMcpStdio.Name" xml:space="preserve">
+    <value>pageMcpStdio</value>
+  </data>
+  <data name="&gt;&gt;pageMcpStdio.Type" xml:space="preserve">
+    <value>LMStud.ComboTabPage, LM Stud, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null</value>
+  </data>
+  <data name="&gt;&gt;comboTabMcpTransport.Name" xml:space="preserve">
+    <value>comboTabMcpTransport</value>
+  </data>
+  <data name="&gt;&gt;comboTabMcpTransport.Type" xml:space="preserve">
+    <value>LMStud.ComboTabControl, LM Stud, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null</value>
+  </data>
+  <data name="&gt;&gt;comboTabMcpTransport.Parent" xml:space="preserve">
+    <value>pageSlotMcp</value>
+  </data>
+  <data name="&gt;&gt;comboTabMcpTransport.ZOrder" xml:space="preserve">
+    <value>2</value>
   </data>
   <data name="textSlotsEditMcpUrl.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Left, Right</value>
@@ -4364,6 +4286,192 @@
   </data>
   <data name="&gt;&gt;labelMcpDirectory.ZOrder" xml:space="preserve">
     <value>3</value>
+  </data>
+  <data name="numMcpTimeout.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="numMcpTimeout.Location" type="System.Drawing.Point, System.Drawing">
+    <value>280, 82</value>
+  </data>
+  <data name="numMcpTimeout.Size" type="System.Drawing.Size, System.Drawing">
+    <value>94, 20</value>
+  </data>
+  <data name="numMcpTimeout.TabIndex" type="System.Int32, mscorlib">
+    <value>4</value>
+  </data>
+  <data name="numMcpTimeout.ThousandsSeparator" type="System.Boolean, mscorlib">
+    <value>True</value>
+  </data>
+  <data name="numMcpTimeout.ToolTip" xml:space="preserve">
+    <value>How long to wait for an MCP request, in milliseconds.</value>
+  </data>
+  <data name="&gt;&gt;numMcpTimeout.Name" xml:space="preserve">
+    <value>numMcpTimeout</value>
+  </data>
+  <data name="&gt;&gt;numMcpTimeout.Type" xml:space="preserve">
+    <value>System.Windows.Forms.NumericUpDown, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;numMcpTimeout.Parent" xml:space="preserve">
+    <value>pageSlotMcp</value>
+  </data>
+  <data name="&gt;&gt;numMcpTimeout.ZOrder" xml:space="preserve">
+    <value>3</value>
+  </data>
+  <data name="labelMcpTimeout.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="labelMcpTimeout.Location" type="System.Drawing.Point, System.Drawing">
+    <value>186, 82</value>
+  </data>
+  <data name="labelMcpTimeout.Size" type="System.Drawing.Size, System.Drawing">
+    <value>88, 20</value>
+  </data>
+  <data name="labelMcpTimeout.TabIndex" type="System.Int32, mscorlib">
+    <value>3</value>
+  </data>
+  <data name="labelMcpTimeout.Text" xml:space="preserve">
+    <value>Timeout (ms):</value>
+  </data>
+  <data name="labelMcpTimeout.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
+  </data>
+  <data name="&gt;&gt;labelMcpTimeout.Name" xml:space="preserve">
+    <value>labelMcpTimeout</value>
+  </data>
+  <data name="&gt;&gt;labelMcpTimeout.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;labelMcpTimeout.Parent" xml:space="preserve">
+    <value>pageSlotMcp</value>
+  </data>
+  <data name="&gt;&gt;labelMcpTimeout.ZOrder" xml:space="preserve">
+    <value>4</value>
+  </data>
+  <data name="labelMcpStatus.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Left, Right</value>
+  </data>
+  <data name="labelMcpStatus.Location" type="System.Drawing.Point, System.Drawing">
+    <value>3, 108</value>
+  </data>
+  <data name="labelMcpStatus.Size" type="System.Drawing.Size, System.Drawing">
+    <value>290, 23</value>
+  </data>
+  <data name="labelMcpStatus.TabIndex" type="System.Int32, mscorlib">
+    <value>5</value>
+  </data>
+  <data name="labelMcpStatus.Text" xml:space="preserve">
+    <value>Disconnected</value>
+  </data>
+  <data name="labelMcpStatus.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleCenter</value>
+  </data>
+  <data name="&gt;&gt;labelMcpStatus.Name" xml:space="preserve">
+    <value>labelMcpStatus</value>
+  </data>
+  <data name="&gt;&gt;labelMcpStatus.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;labelMcpStatus.Parent" xml:space="preserve">
+    <value>pageSlotMcp</value>
+  </data>
+  <data name="&gt;&gt;labelMcpStatus.ZOrder" xml:space="preserve">
+    <value>5</value>
+  </data>
+  <data name="butRefreshMcpTools.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="butRefreshMcpTools.Enabled" type="System.Boolean, mscorlib">
+    <value>False</value>
+  </data>
+  <data name="butRefreshMcpTools.Location" type="System.Drawing.Point, System.Drawing">
+    <value>299, 108</value>
+  </data>
+  <data name="butRefreshMcpTools.Size" type="System.Drawing.Size, System.Drawing">
+    <value>75, 23</value>
+  </data>
+  <data name="butRefreshMcpTools.TabIndex" type="System.Int32, mscorlib">
+    <value>6</value>
+  </data>
+  <data name="butRefreshMcpTools.Text" xml:space="preserve">
+    <value>Refresh tools</value>
+  </data>
+  <data name="butRefreshMcpTools.ToolTip" xml:space="preserve">
+    <value>Reload the tool list from this connected server.</value>
+  </data>
+  <data name="&gt;&gt;butRefreshMcpTools.Name" xml:space="preserve">
+    <value>butRefreshMcpTools</value>
+  </data>
+  <data name="&gt;&gt;butRefreshMcpTools.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Button, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;butRefreshMcpTools.Parent" xml:space="preserve">
+    <value>pageSlotMcp</value>
+  </data>
+  <data name="&gt;&gt;butRefreshMcpTools.ZOrder" xml:space="preserve">
+    <value>6</value>
+  </data>
+  <data name="listMcpTools.AccessibleName" xml:space="preserve">
+    <value>MCP tool names</value>
+  </data>
+  <data name="listMcpTools.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Bottom, Left, Right</value>
+  </data>
+  <data name="listMcpTools.HorizontalScrollbar" type="System.Boolean, mscorlib">
+    <value>True</value>
+  </data>
+  <data name="listMcpTools.IntegralHeight" type="System.Boolean, mscorlib">
+    <value>False</value>
+  </data>
+  <data name="listMcpTools.Location" type="System.Drawing.Point, System.Drawing">
+    <value>94, 137</value>
+  </data>
+  <data name="listMcpTools.Size" type="System.Drawing.Size, System.Drawing">
+    <value>280, 161</value>
+  </data>
+  <data name="listMcpTools.TabIndex" type="System.Int32, mscorlib">
+    <value>8</value>
+  </data>
+  <data name="listMcpTools.ToolTip" xml:space="preserve">
+    <value>Names the model can use to call tools from this server.</value>
+  </data>
+  <data name="&gt;&gt;listMcpTools.Name" xml:space="preserve">
+    <value>listMcpTools</value>
+  </data>
+  <data name="&gt;&gt;listMcpTools.Type" xml:space="preserve">
+    <value>System.Windows.Forms.ListBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;listMcpTools.Parent" xml:space="preserve">
+    <value>pageSlotMcp</value>
+  </data>
+  <data name="&gt;&gt;listMcpTools.ZOrder" xml:space="preserve">
+    <value>7</value>
+  </data>
+  <data name="labelMcpTools.Location" type="System.Drawing.Point, System.Drawing">
+    <value>3, 137</value>
+  </data>
+  <data name="labelMcpTools.Size" type="System.Drawing.Size, System.Drawing">
+    <value>85, 23</value>
+  </data>
+  <data name="labelMcpTools.TabIndex" type="System.Int32, mscorlib">
+    <value>7</value>
+  </data>
+  <data name="labelMcpTools.Text" xml:space="preserve">
+    <value>Tool names:</value>
+  </data>
+  <data name="labelMcpTools.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
+  </data>
+  <data name="&gt;&gt;labelMcpTools.Name" xml:space="preserve">
+    <value>labelMcpTools</value>
+  </data>
+  <data name="&gt;&gt;labelMcpTools.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;labelMcpTools.Parent" xml:space="preserve">
+    <value>pageSlotMcp</value>
+  </data>
+  <data name="&gt;&gt;labelMcpTools.ZOrder" xml:space="preserve">
+    <value>8</value>
   </data>
   <data name="columnSlotsName.Text" xml:space="preserve">
     <value>Name</value>
@@ -9619,14 +9727,20 @@ An empty path enables full filesystem access with absolute paths.</value>
   <data name="chatToolStripMenuItem.Text" xml:space="preserve">
     <value>&amp;Chat</value>
   </data>
+  <data name="compactReasoningToolStripMenuItem.Size" type="System.Drawing.Size, System.Drawing">
+    <value>166, 22</value>
+  </data>
+  <data name="compactReasoningToolStripMenuItem.Text" xml:space="preserve">
+    <value>Compact reasoning</value>
+  </data>
   <data name="exportChatToolStripMenuItem.Size" type="System.Drawing.Size, System.Drawing">
-    <value>150, 22</value>
+    <value>166, 22</value>
   </data>
   <data name="exportChatToolStripMenuItem.Text" xml:space="preserve">
     <value>&amp;Export Chat...</value>
   </data>
   <data name="restoreChatToolStripMenuItem.Size" type="System.Drawing.Size, System.Drawing">
-    <value>150, 22</value>
+    <value>166, 22</value>
   </data>
   <data name="restoreChatToolStripMenuItem.Text" xml:space="preserve">
     <value>&amp;Restore Chat...</value>
@@ -9982,6 +10096,12 @@ An empty path enables full filesystem access with absolute paths.</value>
   <data name="&gt;&gt;chatToolStripMenuItem.Type" xml:space="preserve">
     <value>System.Windows.Forms.ToolStripMenuItem, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
+  <data name="&gt;&gt;compactReasoningToolStripMenuItem.Name" xml:space="preserve">
+    <value>compactReasoningToolStripMenuItem</value>
+  </data>
+  <data name="&gt;&gt;compactReasoningToolStripMenuItem.Type" xml:space="preserve">
+    <value>System.Windows.Forms.ToolStripMenuItem, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
   <data name="&gt;&gt;exportChatToolStripMenuItem.Name" xml:space="preserve">
     <value>exportChatToolStripMenuItem</value>
   </data>
@@ -10101,8 +10221,5 @@ An empty path enables full filesystem access with absolute paths.</value>
   </data>
   <data name="&gt;&gt;$this.Type" xml:space="preserve">
     <value>System.Windows.Forms.Form, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="compactReasoningToolStripMenuItem.Text" xml:space="preserve">
-    <value>Compact reasoning</value>
   </data>
 </root>

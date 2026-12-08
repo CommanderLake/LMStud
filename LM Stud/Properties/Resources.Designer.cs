@@ -1587,5 +1587,23 @@ namespace LMStud.Properties {
                 return ResourceManager.GetString("McpSaveToConnect", resourceCulture);
             }
         }
+
+        internal static string LocalSlotDevicesRequired {
+            get {
+                return ResourceManager.GetString("LocalSlotDevicesRequired", resourceCulture);
+            }
+        }
+
+        internal static string LocalSlotDeviceMemory {
+            get {
+                return ResourceManager.GetString("LocalSlotDeviceMemory", resourceCulture);
+            }
+        }
+
+        internal static string LocalSlotDeviceUnavailable {
+            get {
+                return ResourceManager.GetString("LocalSlotDeviceUnavailable", resourceCulture);
+            }
+        }
     }
 }

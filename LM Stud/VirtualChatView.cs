@@ -7,12 +7,10 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using System.Windows.Forms.VisualStyles;
 namespace LMStud{
-	[DesignerCategory("Code")]
-	internal sealed partial class VirtualChatView : Control{
+	public partial class VirtualChatView : UserControl{
 		private const int RowInset = 2;
 		private const int BodyPadding = 5;
 		private const int RowGap = 1;
-		private const int RefreshInterval = 100;
 		private const int ScrollBarLimit = 1000000000;
 		private const int LayoutCacheSize = 48;
 		private static readonly bool LimitLiveResizeRefreshRate = false;
@@ -20,19 +18,17 @@ namespace LMStud{
 		private static readonly ChatMessageAction[] MessageActions ={ ChatMessageAction.Regenerate, ChatMessageAction.Edit, ChatMessageAction.Delete };
 		private static readonly ChatMessageAction[] EditActions ={ ChatMessageAction.Apply, ChatMessageAction.Cancel, ChatMessageAction.Delete };
 		private readonly Dictionary<ChatMessageAction, Image> _actionIcons = new Dictionary<ChatMessageAction, Image>();
+		private readonly int _baseRefreshInterval;
 		private readonly Font _defaultTextFont = (Font)Resources.GetObject("ChatFont");
-		private readonly RichTextBox _editor;
-		private readonly Font _editorFont = (Font)Resources.GetObject("EditorFont");
+		private readonly Font _editorFont;
 		private readonly ChatHeightIndex _heights = new ChatHeightIndex();
 		private readonly List<HScrollBar> _horizontalBars = new List<HScrollBar>();
 		private readonly Dictionary<string, HashSet<ChatMessage>> _imageRows = new Dictionary<string, HashSet<ChatMessage>>(StringComparer.OrdinalIgnoreCase);
 		private readonly Dictionary<ChatMessage, RowLayout> _layouts = new Dictionary<ChatMessage, RowLayout>();
 		private readonly List<ChatMessage> _messages = new List<ChatMessage>();
 		private readonly LinkedList<ChatMessage> _recentLayouts = new LinkedList<ChatMessage>();
-		private readonly Timer _refreshTimer;
 		private readonly Font _roleFont = (Font)Resources.GetObject("RoleFont");
 		private readonly string _thinkText = Resources.GetString("Reasoning");
-		private readonly VScrollBar _verticalBar;
 		private long _barMaximum;
 		private int _barRange;
 		private int _editorContentHeight;
@@ -54,54 +50,18 @@ namespace LMStud{
 		private bool _wordWrap = true;
 		public VirtualChatView(){
 			SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.Selectable, true);
-			TabStop = true;
-			AccessibleName = Resources.GetString("Transcript");
-			AccessibleRole = AccessibleRole.Pane;
-			_verticalBar = new VScrollBar{ Name = "chatScrollBar", TabStop = false, Enabled = false };
-			_verticalBar.Scroll += VerticalBarOnScroll;
-			_verticalBar.MouseCaptureChanged += (sender, e) => {
-				if(!_thumbTracking || _verticalBar.Capture) return;
-				_thumbTracking = false;
-				QueueRefresh();
-			};
-			Controls.Add(_verticalBar);
-			_editor = new RichTextBox{
-				Name = "chatMessageEditor",
-				AccessibleName = ActionText(ChatMessageAction.Edit),
-				Visible = false,
-				BorderStyle = BorderStyle.None,
-				Font = _editorFont ?? _defaultTextFont,
-				ScrollBars = RichTextBoxScrollBars.Vertical,
-				MaxLength = int.MaxValue
-			};
-			_editor.ContentsResized += (sender, e) => {
-				if(EditingMessage == null) return;
-				_editorContentHeight = e.NewRectangle.Height;
-				QueueRefresh();
-			};
-			_editor.KeyDown += EditorOnKeyDown;
-			_editor.LinkClicked += (sender, e) => OpenLink(e.LinkText, false);
-			Controls.Add(_editor);
-			_refreshTimer = new Timer{ Interval = RefreshInterval };
-			_refreshTimer.Tick += RefreshLayout;
+			InitializeComponent();
+			_editorFont = chatMessageEditor.Font;
+			_baseRefreshInterval = refreshTimer.Interval;
 			_images = new MarkdownImageLoader(ImageLoaded);
 			foreach(var action in MessageActions) _actionIcons.Add(action, (Image)Resources.GetObject(action + "Icon"));
 			_actionIcons.Add(ChatMessageAction.Apply, (Image)Resources.GetObject("ApplyIcon"));
 			_actionIcons.Add(ChatMessageAction.Cancel, (Image)Resources.GetObject("CancelIcon"));
-			InitializeInput();
 			ResizeViewport();
-		}
-		protected override CreateParams CreateParams{
-			get{
-				const int clientEdge = 0x0200;
-				var parameters = base.CreateParams;
-				parameters.ExStyle |= clientEdge;
-				return parameters;
-			}
 		}
 		internal IReadOnlyList<ChatMessage> Messages => _messages;
 		internal ChatMessage EditingMessage{get; private set;}
-		internal string EditorText => _editor.Text;
+		internal string EditorText => chatMessageEditor.Text;
 		internal long ScrollOffset{get; private set;}
 		internal bool AutoScrollEnable{get; set;} = true;
 		internal bool Generating{
@@ -116,8 +76,8 @@ namespace LMStud{
 			set{
 				if(_wordWrap == value) return;
 				_wordWrap = value;
-				_editor.WordWrap = value;
-				_editor.ScrollBars = value ? RichTextBoxScrollBars.Vertical : RichTextBoxScrollBars.Both;
+				chatMessageEditor.WordWrap = value;
+				chatMessageEditor.ScrollBars = value ? RichTextBoxScrollBars.Vertical : RichTextBoxScrollBars.Both;
 				Reflow();
 			}
 		}
@@ -131,11 +91,22 @@ namespace LMStud{
 		private long MaximumOffset => Math.Max(0, _heights.Total - PageHeight);
 		private bool FollowsTail => AutoScrollEnable && _followTail && EditingMessage == null && !_thumbTracking;
 		private bool ResizeFrameNeedsRefresh => _resizeFrame == null || _resizeFrameBounds.Width != _viewWidth || _resizeFrameBounds.Height != PageHeight;
-		internal event Action<ChatMessage, ChatMessageAction> MessageAction;
+		private void VerticalBarOnMouseCaptureChanged(object sender, EventArgs e){
+			if(!_thumbTracking || chatScrollBar.Capture) return;
+			_thumbTracking = false;
+			QueueRefresh();
+		}
+		private void EditorOnContentsResized(object sender, ContentsResizedEventArgs e){
+			if(EditingMessage == null) return;
+			_editorContentHeight = e.NewRectangle.Height;
+			QueueRefresh();
+		}
+		private void EditorOnLinkClicked(object sender, LinkClickedEventArgs e){OpenLink(e.LinkText, false);}
+		[Category("Action")] public event EventHandler<ChatMessageActionEventArgs> MessageAction;
 		internal void SetTextFontSize(int size){
 			var previous = _textFont;
 			_textFont = size == 0 ? null : new Font(_defaultTextFont.FontFamily, size, _defaultTextFont.Style);
-			_editor.Font = _textFont ?? _editorFont ?? _defaultTextFont;
+			chatMessageEditor.Font = _textFont ?? _editorFont ?? _defaultTextFont;
 			previous?.Dispose();
 			Reflow();
 		}
@@ -186,7 +157,7 @@ namespace LMStud{
 			_measureNext = Math.Min(index, _measureNext);
 			ScrollOffset = anchor != null && anchor.ViewIndex >= 0 ? MessageTop(anchor) + inset : _heights.OffsetOf(index);
 			if(_messages.Count != 0){ QueueRefresh(); } else{
-				_refreshTimer.Stop();
+				refreshTimer.Stop();
 				DisposeResizeBuffer();
 				SetMessagePainting(false);
 				UpdateVerticalBar();
@@ -257,11 +228,11 @@ namespace LMStud{
 			_barRange = (int)Math.Min(_barMaximum, ScrollBarLimit);
 			var scale = _barMaximum == 0 ? 1 : _barRange/(double)_barMaximum;
 			var page = _barRange == 0 ? 1 : Math.Max(1, (int)Math.Round(PageHeight*scale));
-			_verticalBar.Maximum = _barRange + page - 1;
-			_verticalBar.LargeChange = page;
-			_verticalBar.SmallChange = Math.Max(1, (int)Math.Round(TextFont.Height*scale));
-			_verticalBar.Value = Math.Min(_barRange, (int)Math.Round(ScrollOffset*scale));
-			_verticalBar.Enabled = _barRange > 0;
+			chatScrollBar.Maximum = _barRange + page - 1;
+			chatScrollBar.LargeChange = page;
+			chatScrollBar.SmallChange = Math.Max(1, (int)Math.Round(TextFont.Height*scale));
+			chatScrollBar.Value = Math.Min(_barRange, (int)Math.Round(ScrollOffset*scale));
+			chatScrollBar.Enabled = _barRange > 0;
 		}
 		protected override void OnHandleCreated(EventArgs e){
 			base.OnHandleCreated(e);
@@ -288,13 +259,13 @@ namespace LMStud{
 		internal void BeginViewportResize(){
 			if(_resizingViewport) return;
 			_resizingViewport = true;
-			_refreshTimer.Stop();
+			refreshTimer.Stop();
 			if(_messages.Count != 0 && Visible && IsHandleCreated && _viewWidth > 0 && PageHeight > 0) CaptureResizeFrame();
 			SetMessagePainting(_messages.Count != 0);
 		}
 		internal void EndViewportResize(){
-			_refreshTimer.Stop();
-			_refreshTimer.Interval = RefreshInterval;
+			refreshTimer.Stop();
+			refreshTimer.Interval = _baseRefreshInterval;
 			_resizingViewport = false;
 			DisposeResizeBuffer();
 			SetMessagePainting(_messages.Count != 0);
@@ -334,13 +305,13 @@ namespace LMStud{
 			}
 		}
 		private void ResizeViewport(){
-			if(_verticalBar == null) return;
+			if(chatScrollBar == null) return;
 			var barWidth = SystemInformation.VerticalScrollBarWidth;
 			_viewWidth = Math.Max(0, ClientSize.Width - barWidth);
-			_verticalBar.SetBounds(_viewWidth, 0, barWidth, PageHeight);
+			chatScrollBar.SetBounds(_viewWidth, 0, barWidth, PageHeight);
 			if(_resizingViewport && _messages.Count != 0){
 				if(Visible && IsHandleCreated && _viewWidth > 0 && PageHeight > 0 && ResizeFrameNeedsRefresh){
-					if(LimitLiveResizeRefreshRate) _refreshTimer.Start();
+					if(LimitLiveResizeRefreshRate) refreshTimer.Start();
 					else RefreshResizeFrame();
 				}
 				return;
@@ -369,10 +340,10 @@ namespace LMStud{
 			if(_layouts.TryGetValue(message, out var layout)) layout.Version = -1;
 		}
 		private void QueueRefresh(){
-			if(!_resizingViewport && _messages.Count != 0 && _refreshTimer != null && IsHandleCreated && Visible && !IsDisposed && !Disposing) _refreshTimer.Start();
+			if(!_resizingViewport && _messages.Count != 0 && refreshTimer != null && IsHandleCreated && Visible && !IsDisposed && !Disposing) refreshTimer.Start();
 		}
 		private void RefreshLayout(object sender, EventArgs e){
-			_refreshTimer.Stop();
+			refreshTimer.Stop();
 			if(_messages.Count == 0 || !IsHandleCreated || !Visible || PageHeight <= 0 || _viewWidth <= 0) return;
 			if(_resizingViewport){
 				if(ResizeFrameNeedsRefresh) RefreshResizeFrame();
@@ -387,7 +358,7 @@ namespace LMStud{
 				MeasureMessage(message, _measurementRenderer, false);
 			}
 			Invalidate();
-			if(!_thumbTracking && _measureNext < _messages.Count) _refreshTimer.Start();
+			if(!_thumbTracking && _measureNext < _messages.Count) refreshTimer.Start();
 		}
 		private void RefreshResizeFrame(){
 			var frameTime = LimitLiveResizeRefreshRate ? Stopwatch.StartNew() : null;
@@ -395,7 +366,7 @@ namespace LMStud{
 			PrepareViewport(true);
 			CaptureResizeFrame();
 			SetMessagePainting(true);
-			if(frameTime != null) _refreshTimer.Interval = (int)Math.Max(RefreshInterval, Math.Min(200, frameTime.ElapsedMilliseconds*2));
+			if(frameTime != null) refreshTimer.Interval = (int)Math.Max(_baseRefreshInterval, Math.Min(200, frameTime.ElapsedMilliseconds*2));
 			Invalidate();
 		}
 		private long MessageTop(ChatMessage message){return _heights.OffsetOf(message.ViewIndex);}
@@ -508,20 +479,20 @@ namespace LMStud{
 			if(EditingMessage != null) EndEdit(EditingMessage);
 			EditingMessage = message;
 			_editorContentHeight = (int)Math.Min(PageHeight, message.ViewHeight - HeaderHeight);
-			_editor.Text = message.DisplayText;
+			chatMessageEditor.Text = message.DisplayText;
 			SelectMessage(null);
 			var top = MessageTop(message);
 			if(top < ScrollOffset || top + HeaderHeight + MinimumBodyHeight > ScrollOffset + PageHeight) ScrollTo(top);
 			PrepareViewport();
-			_editor.Focus();
+			chatMessageEditor.Focus();
 			Invalidate();
 		}
 		internal void EndEdit(ChatMessage message){
 			if(message == null || EditingMessage != message) return;
 			EditingMessage = null;
-			if(_editor.Focused) Focus();
-			_editor.Visible = false;
-			_editor.Clear();
+			if(chatMessageEditor.Focused) Focus();
+			chatMessageEditor.Visible = false;
+			chatMessageEditor.Clear();
 			InvalidateMeasurement(message);
 			QueueRefresh();
 		}
@@ -535,13 +506,14 @@ namespace LMStud{
 				var bottom = top + message.ViewHeight - RowGap;
 				if(message == EditingMessage){
 					editorVisible = bottom > 0 && top + HeaderHeight < PageHeight;
-					if(editorVisible) _editor.SetBounds(RowInset + 1, (int)(top + HeaderHeight + 1), Math.Max(0, _viewWidth - (RowInset + 1)*2), (int)(message.ViewHeight - HeaderHeight - RowGap - 2));
+					if(editorVisible)
+						chatMessageEditor.SetBounds(RowInset + 1, (int)(top + HeaderHeight + 1), Math.Max(0, _viewWidth - (RowInset + 1)*2), (int)(message.ViewHeight - HeaderHeight - RowGap - 2));
 				} else if(_layouts.TryGetValue(message, out var layout) && HorizontalRange(layout.Renderer) > 0 && bottom - HorizontalBarHeight - 1 < PageHeight){
 					PositionHorizontalBar(usedBars++, message, layout.Renderer, (int)bottom - HorizontalBarHeight - 1);
 				}
 				top += message.ViewHeight;
 			}
-			_editor.Visible = editorVisible;
+			chatMessageEditor.Visible = editorVisible;
 			for(var i = usedBars; i < _horizontalBars.Count; i++){
 				_horizontalBars[i].Visible = false;
 				_horizontalBars[i].Tag = null;
@@ -706,9 +678,8 @@ namespace LMStud{
 		}
 		protected override void Dispose(bool disposing){
 			if(disposing){
-				_refreshTimer?.Dispose();
+				components?.Dispose();
 				DisposeResizeBuffer();
-				DisposeInput();
 				foreach(var message in _messages) message.Changed -= MessageChanged;
 				foreach(var layout in _layouts.Values) layout.Renderer.Dispose();
 				_layouts.Clear();
@@ -728,7 +699,7 @@ namespace LMStud{
 			internal RowLayout(LinkedListNode<ChatMessage> node){Node = node;}
 		}
 	}
-	internal enum ChatMessageAction{
+	public enum ChatMessageAction{
 		None,
 		Reasoning,
 		Regenerate,
@@ -736,6 +707,14 @@ namespace LMStud{
 		Delete,
 		Apply,
 		Cancel
+	}
+	public sealed class ChatMessageActionEventArgs : EventArgs{
+		internal ChatMessageActionEventArgs(ChatMessage message, ChatMessageAction action){
+			Message = message;
+			Action = action;
+		}
+		public ChatMessageAction Action{get;}
+		internal ChatMessage Message{get;}
 	}
 	internal sealed class ChatHeightIndex{
 		private readonly List<long> _sums = new List<long>{ 0 };

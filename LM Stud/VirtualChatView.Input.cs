@@ -1,15 +1,15 @@
 using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 namespace LMStud{
-	internal sealed partial class VirtualChatView{
+	public partial class VirtualChatView{
 		private int _anchor;
 		private int _caret;
 		private ChatMessage _contextMessage;
 		private string _hoverText;
-		private ContextMenuStrip _messageMenu;
 		private Point _mouseDown;
 		private float _preferredCaretX = float.NaN;
 		private ChatMessageAction _pressedAction;
@@ -19,40 +19,30 @@ namespace LMStud{
 		private bool _selectedWord;
 		private bool _selecting;
 		private bool _selectionMoved;
-		private ToolTip _toolTip;
 		private int _wheelRemainder;
 		private int SelectionStart => Math.Min(_anchor, _caret);
 		private int SelectionLength => Math.Abs(_caret - _anchor);
-		private void InitializeInput(){
-			_toolTip = new ToolTip();
-			_messageMenu = new ContextMenuStrip();
-			var copy = new ToolStripMenuItem(Resources.GetString("Copy"), null, (sender, args) => CopySelection());
-			var selectAll = new ToolStripMenuItem(Resources.GetString("SelectAll"), null, (sender, args) => SelectAll(_contextMessage));
-			_messageMenu.Items.AddRange(new ToolStripItem[]{ copy, selectAll, new ToolStripSeparator() });
-			var actions = new[]{ ChatMessageAction.Reasoning, ChatMessageAction.Regenerate, ChatMessageAction.Edit, ChatMessageAction.Delete, ChatMessageAction.Apply, ChatMessageAction.Cancel };
-			foreach(var action in actions) _messageMenu.Items.Add(new ToolStripMenuItem(ActionText(action), null, (sender, args) => InvokeAction(_contextMessage, action)){ Tag = action });
-			_messageMenu.Opening += (sender, args) => {
-				var message = _rightClickedMessage ?? (IsInViewport(_selected) ? _selected : MessageAt(0));
-				_rightClickedMessage = null;
-				_contextMessage = message;
-				if(message == null){
-					args.Cancel = true;
-					return;
-				}
-				copy.Enabled = message == _selected && SelectionLength > 0;
-				selectAll.Enabled = message != EditingMessage;
-				foreach(ToolStripItem item in _messageMenu.Items){
-					if(!(item.Tag is ChatMessageAction action)) continue;
-					item.Visible = !ActionBounds(message, action, 0).IsEmpty;
-					item.Enabled = CanInvoke(message, action);
-					if(action == ChatMessageAction.Reasoning) ((ToolStripMenuItem)item).Checked = message.ShowReasoning;
-				}
-			};
-			ContextMenuStrip = _messageMenu;
+		private void MessageMenuOpening(object sender, CancelEventArgs e){
+			var message = _rightClickedMessage ?? (IsInViewport(_selected) ? _selected : MessageAt(0));
+			_rightClickedMessage = null;
+			_contextMessage = message;
+			if(message == null){
+				e.Cancel = true;
+				return;
+			}
+			copyMenuItem.Enabled = message == _selected && SelectionLength > 0;
+			selectAllMenuItem.Enabled = message != EditingMessage;
+			foreach(ToolStripItem menuItem in messageMenu.Items){
+				if(!(menuItem is ToolStripMenuItem item) || !Enum.TryParse(item.Tag as string, out ChatMessageAction action)) continue;
+				item.Visible = !ActionBounds(message, action, 0).IsEmpty;
+				item.Enabled = CanInvoke(message, action);
+				if(action == ChatMessageAction.Reasoning) item.Checked = message.ShowReasoning;
+			}
 		}
-		private void DisposeInput(){
-			_messageMenu?.Dispose();
-			_toolTip?.Dispose();
+		private void CopyMenuItemClick(object sender, EventArgs e){CopySelection();}
+		private void SelectAllMenuItemClick(object sender, EventArgs e){SelectAll(_contextMessage);}
+		private void MessageActionMenuItemClick(object sender, EventArgs e){
+			if(sender is ToolStripMenuItem item && Enum.TryParse(item.Tag as string, out ChatMessageAction action)) InvokeAction(_contextMessage, action);
 		}
 		private static string ActionText(ChatMessageAction action){return Resources.GetString(action.ToString());}
 		private void InvokeAction(ChatMessage message, ChatMessageAction action){
@@ -60,7 +50,7 @@ namespace LMStud{
 			if(action == ChatMessageAction.Reasoning){
 				if(_selected == message) SelectMessage(null);
 				message.ShowReasoning = !message.ShowReasoning;
-			} else{ MessageAction?.Invoke(message, action); }
+			} else{ MessageAction?.Invoke(this, new ChatMessageActionEventArgs(message, action)); }
 		}
 		private void EditorOnKeyDown(object sender, KeyEventArgs e){
 			if(e.KeyCode == Keys.Escape && e.Modifiers == Keys.None) InvokeAction(EditingMessage, ChatMessageAction.Cancel);
@@ -154,7 +144,7 @@ namespace LMStud{
 			var tip = action == ChatMessageAction.None ? body ? null : message?.Detail ?? message?.Speaker : ActionText(action);
 			if(_hoverText == tip) return;
 			_hoverText = tip;
-			_toolTip.SetToolTip(this, tip);
+			messageToolTip.SetToolTip(this, tip);
 		}
 		protected override void OnMouseUp(MouseEventArgs e){
 			base.OnMouseUp(e);

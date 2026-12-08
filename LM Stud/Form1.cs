@@ -35,7 +35,6 @@ namespace LMStud{
 			_huggingFaceUrl = huggingFaceUrl.TrimEnd('/');
 			_showDownloadNotification = downloadNotification ?? ((message, icon) => MessageBox.Show(this, message, Resources.LM_Stud, MessageBoxButtons.OK, icon));
 			InitializeComponent();
-			panelChat.MessageAction += OnChatMessageAction;
 			_defaultInputFont = textInput.Font;
 			InitTextViewSettings();
 			Icon = Resources.LM_Stud_256;
@@ -66,6 +65,7 @@ namespace LMStud{
 			PopulateModels();
 			PopulateWhisperModels(true, true);
 			NativeMethods.BackendInit();
+			PopulateSlotEditorFromSelection();
 			StartMcpServers();
 			Tools.RegisterToolsForAllSlots();
 			SetModelStatus();
@@ -95,7 +95,7 @@ namespace LMStud{
 				SortDataType.Integer,// Likes
 				SortDataType.Integer,// Downloads
 				SortDataType.Double,// Trending
-				SortDataType.DateTime,// Created
+				SortDataType.DateTime// Created
 			};
 			var columnDataTypesHugFiles = new[]{
 				SortDataType.String,// FileName
@@ -350,8 +350,9 @@ namespace LMStud{
 		private void TextInput_MouseDown(object sender, MouseEventArgs e){
 			if(checkVoiceInput.CheckState != CheckState.Unchecked && !IsEditing) StartEditing();
 		}
-		private void OnChatMessageAction(ChatMessage message, ChatMessageAction action){
-			switch(action){
+		private void OnChatMessageAction(object sender, ChatMessageActionEventArgs e){
+			var message = e.Message;
+			switch(e.Action){
 				case ChatMessageAction.Delete:
 					DeleteChatMessage(message);
 					break;

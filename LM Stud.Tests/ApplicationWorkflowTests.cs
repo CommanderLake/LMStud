@@ -241,6 +241,18 @@ namespace LM_Stud.Tests{
 			}
 		}
 		[TestMethod]
+		public void NativeApiDecoderValidatesJsonAndPreservesToolArguments(){
+			var reply = APIClient.ParseResponseBody("{\"CONTENT\":[{\"type\":\"text\",\"text\":\"\\uD83D\\uDE80\"},"
+													+ "{\"type\":\"tool_use\",\"id\":\"call_1\",\"name\":\"lookup\",\"input\":{\"z\":18446744073709551615,\"a\":true}}]}");
+			Assert.AreEqual("\U0001F680", reply.Content);
+			Assert.AreEqual("{\"z\":18446744073709551615,\"a\":true}", reply.ToolCalls.Single().Arguments);
+			const string prefix = "{\"content\":[{\"type\":\"text\",\"text\":\"Reply\"}],\"extra\":";
+			foreach(var invalid in new[]{ "1e400}", "[0,]}", "\"\\q\"}" }){
+				var error = Assert.ThrowsExactly<InvalidOperationException>(() => APIClient.ParseResponseBody(prefix + invalid));
+				Assert.AreEqual("Invalid JSON.", error.Message);
+			}
+		}
+		[TestMethod]
 		public void StreamEditRegenerateAndReopenAConversation(){
 			const string original = "Original question";
 			const string edited = "Corrected question";
@@ -622,6 +634,34 @@ namespace LM_Stud.Tests{
 			Assert.AreEqual("example-server", saved.GetString("McpCommandLine"));
 			Assert.AreEqual(startFolder, saved.GetString("McpWorkingDirectory"));
 			Assert.AreEqual(8123, saved.GetInt("McpTimeoutMs"));
+		}
+		[TestMethod]
+		public void LocalSlotsPersistModelOffloadMode(){
+			const string name = "workflow-devices";
+			OnForm(() => {
+				Control<TabControl>("tabControlMain").SelectTab("tabPageModels");
+				Control<TabControl>("tabControlModelStuff").SelectTab("tabPageSlots");
+				Control<ComboBox>("comboSlotsEditSource").SelectedIndex = 0;
+				var mode = Control<ComboBox>("comboSlotsEditLocalDevices");
+				mode.SelectedIndex = 1;
+				var devices = Json.Parse(NativeMethods.ReadUtf8AndFreeOptional(NativeMethods.GetLocalOffloadDevices()) ?? "[]");
+				var panel = Control<FlowLayoutPanel>("flowSlotsEditLocalDevices");
+				CollectionAssert.AreEqual(devices.Select(device => device.GetString("id")).ToArray(), panel.Controls.OfType<CheckBox>().Select(checkbox => (string)checkbox.Tag).ToArray());
+				Control<TextBox>("textSlotsEditName").Text = name;
+				Control<CheckBox>("checkSlotsEditChat").Checked = false;
+				mode.SelectedIndex = 2;
+				Control<Button>("butSlotsAdd").PerformClick();
+				Assert.AreEqual(2, mode.SelectedIndex);
+				var saved = Json.Parse(File.ReadAllText(Path.Combine(_profile, "ModelSlots.json")))["Slots"].Single(slot => slot.GetString("Name") == name);
+				Assert.IsTrue(saved["LocalOffloadDevices"].IsArray);
+				Assert.AreEqual(0, saved["LocalOffloadDevices"].Count);
+				var noOffload = ModelSlotManager.GetSlot(name);
+				mode.SelectedIndex = 0;
+				Control<Button>("butSlotsSave").PerformClick();
+				var automatic = ModelSlotManager.GetSlot(name);
+				Assert.IsNull(automatic.LocalOffloadDevices);
+				Assert.IsTrue(Form1.SlotEditInvalidatesLoadedLocalSlot(noOffload, automatic, null));
+			});
 		}
 		private static void AddMcpSlot(string name, string url){
 			OnForm(() => {

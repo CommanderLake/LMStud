@@ -10,6 +10,7 @@ namespace LMStud{
 	public partial class Form1{
 		private int _apiModelListRequest;
 		private bool _populatingSlotEditor;
+		private JsonNode _slotDeviceCatalog = JsonNode.Missing;
 		private string _slotEditorAutoToolName;
 		private string _slotLoadButtonText;
 		private bool _slotSelectionChanged;
@@ -159,6 +160,53 @@ namespace LMStud{
 			ComboSlotsEditSource_SelectedIndexChanged(null, null);
 			UpdateSlotButtons();
 		}
+		private void ComboSlotsEditLocalDevices_SelectedIndexChanged(object sender, EventArgs e){
+			if(!_populatingSlotEditor) UpdateSlotDeviceChoices(null);
+		}
+		private void PopulateSlotDeviceEditor(string[] selected){
+			foreach(var checkbox in flowSlotsEditLocalDevices.Controls.OfType<CheckBox>().ToArray()) checkbox.Dispose();
+			var mode = selected == null ? SlotDeviceMode.Automatic : selected.Length == 0 ? SlotDeviceMode.NoOffload : SlotDeviceMode.SelectedDevices;
+			comboSlotsEditLocalDevices.SelectedIndex = (int)mode;
+			UpdateSlotDeviceChoices(selected);
+		}
+		private void UpdateSlotDeviceChoices(string[] selected){
+			var manual = comboSlotsEditLocalDevices.SelectedIndex == (int)SlotDeviceMode.SelectedDevices;
+			var checkboxes = flowSlotsEditLocalDevices.Controls.OfType<CheckBox>();
+			flowSlotsEditLocalDevices.SuspendLayout();
+			try{
+				if(manual && !checkboxes.Any()){
+					if(!_slotDeviceCatalog.Exists) _slotDeviceCatalog = Json.Parse(NativeMethods.ReadUtf8AndFreeOptional(NativeMethods.GetLocalOffloadDevices()) ?? "[]");
+					var pending = new HashSet<string>(selected ?? Array.Empty<string>(), StringComparer.Ordinal);
+					foreach(var device in _slotDeviceCatalog){
+						var id = device.GetString("id");
+						var name = device.GetString("name");
+						var description = device.GetString("description");
+						var title = string.IsNullOrEmpty(description) || description == name ? name : description + " (" + name + ")";
+						var memory = device.GetLong("memory") ?? 0;
+						var tooltip = memory > 0 ? title + Environment.NewLine + string.Format(Resources.LocalSlotDeviceMemory, memory/(1024d*1024*1024)) : title;
+						AddSlotDeviceCheckbox(id, title, pending.Remove(id), tooltip);
+					}
+					foreach(var id in selected ?? Array.Empty<string>())
+						if(pending.Remove(id))
+							AddSlotDeviceCheckbox(id, string.Format(Resources.LocalSlotDeviceUnavailable, id), true, null);
+				}
+				foreach(var checkbox in checkboxes) checkbox.Visible = manual;
+				labelSlotsEditLocalDevicesEmpty.Visible = manual && !checkboxes.Any();
+			} finally{ flowSlotsEditLocalDevices.ResumeLayout(); }
+		}
+		private void AddSlotDeviceCheckbox(string id, string title, bool isChecked, string tooltip){
+			var checkbox = new CheckBox{
+				Tag = id,
+				Text = title,
+				Checked = isChecked,
+				AutoSize = true,
+				MaximumSize = new Size(Math.Max(1, flowSlotsEditLocalDevices.ClientSize.Width - SystemInformation.VerticalScrollBarWidth - 6), 0),
+				UseVisualStyleBackColor = true,
+				TabIndex = flowSlotsEditLocalDevices.Controls.Count
+			};
+			toolTip1.SetToolTip(checkbox, tooltip ?? title);
+			flowSlotsEditLocalDevices.Controls.Add(checkbox);
+		}
 		private void PopulateSlotsList(){
 			if(listViewSlots == null) return;
 			var selectedName = listViewSlots.SelectedItems.Count == 1 ? ((ModelSlot)listViewSlots.SelectedItems[0].Tag).Name : null;
@@ -198,6 +246,7 @@ namespace LMStud{
 				textSlotsEditMcpDirectory.Text = mcp ? slot.McpWorkingDirectory ?? "" : "";
 				numMcpTimeout.Value = mcp && slot.McpTimeoutMs > 0 ? slot.McpTimeoutMs : McpServerManager.DefaultTimeoutMs;
 				SetSlotsEditLocalModel(slot.Source == ModelSlotSource.Local ? slot.LocalPath ?? "" : "");
+				PopulateSlotDeviceEditor(slot.LocalOffloadDevices);
 				textSlotsEditApiUrl.Text = slot.Source == ModelSlotSource.Api ? slot.ApiBaseUrl ?? "" : "";
 				textSlotsEditApiKey.Text = slot.Source == ModelSlotSource.Api ? slot.ApiKey ?? "" : "";
 				comboSlotsEditApiModel.Text = slot.Source == ModelSlotSource.Api ? slot.ApiModel ?? "" : "";
@@ -260,14 +309,15 @@ namespace LMStud{
 		}
 		internal static bool SlotEditInvalidatesLoadedLocalSlot(ModelSlot original, ModelSlot updated, ListViewItem loadedModel){
 			if(original == null || updated == null) return false;
-			if(loadedModel != null && loadedModel.SubItems.Count >= 2)
-				return updated.Source != ModelSlotSource.Local
-						|| !string.Equals(original.Name, updated.Name, StringComparison.OrdinalIgnoreCase)
-						|| !SameModelPath(loadedModel.SubItems[1].Text, updated.ResolveLocalPath());
-			if(original.Source != ModelSlotSource.Local) return false;
+			var path = loadedModel?.SubItems.Count >= 2 ? loadedModel.SubItems[1].Text : null;
+			if(path == null && original.Source != ModelSlotSource.Local) return false;
+			var previousDevices = original.LocalOffloadDevices;
+			var updatedDevices = updated.LocalOffloadDevices;
+			var devicesChanged = previousDevices == null ? updatedDevices != null : updatedDevices == null || !previousDevices.SequenceEqual(updatedDevices, StringComparer.Ordinal);
 			return updated.Source != ModelSlotSource.Local
 					|| !string.Equals(original.Name, updated.Name, StringComparison.OrdinalIgnoreCase)
-					|| !SameModelPath(original.ResolveLocalPath(), updated.ResolveLocalPath());
+					|| devicesChanged
+					|| !SameModelPath(path ?? original.ResolveLocalPath(), updated.ResolveLocalPath());
 		}
 		private static bool SlotHasLoadedLocalModel(string slotName){
 			return !string.IsNullOrWhiteSpace(slotName) && (Common.LoadedLocalSlots.ContainsKey(slotName) || NativeMethods.IsModelSlotLoaded(slotName));
@@ -302,6 +352,19 @@ namespace LMStud{
 			if(source == ModelSlotSource.Local && checkSlotsEditDialectic.Checked) use |= ModelSlotUse.Dialectic;
 			if(checkSlotsEditTool.Checked) use |= ModelSlotUse.Tool;
 			if(source != ModelSlotSource.Mcp && checkSlotsEditServer.Checked) use |= ModelSlotUse.Server;
+			string[] offloadDevices = null;
+			if(source == ModelSlotSource.Local)
+				switch((SlotDeviceMode)comboSlotsEditLocalDevices.SelectedIndex){
+					case SlotDeviceMode.NoOffload:
+						offloadDevices = Array.Empty<string>();
+						break;
+					case SlotDeviceMode.SelectedDevices:
+						offloadDevices = flowSlotsEditLocalDevices.Controls.OfType<CheckBox>().Where(checkbox => checkbox.Checked).Select(checkbox => (string)checkbox.Tag).ToArray();
+						if(offloadDevices.Length != 0) break;
+						MessageBox.Show(this, Resources.LocalSlotDevicesRequired, Resources.LM_Stud, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+						comboSlotsEditLocalDevices.Focus();
+						return false;
+				}
 			var mcpTransport = GetMcpEditorTransport();
 			var localModel = GetSlotsEditLocalModelPath();
 			var apiBaseUrl = textSlotsEditApiUrl.Text.Trim();
@@ -322,6 +385,7 @@ namespace LMStud{
 			slot = new ModelSlot{
 				Name = name,
 				Source = source,
+				LocalOffloadDevices = offloadDevices,
 				LocalPath = source == ModelSlotSource.Local ? localModel : "",
 				ApiBaseUrl = source == ModelSlotSource.Api ? apiBaseUrl : "",
 				ApiKey = source == ModelSlotSource.Api ? textSlotsEditApiKey.Text.Trim() : "",
@@ -463,6 +527,11 @@ namespace LMStud{
 				case ModelSlotSource.Mcp: return Resources.MCP;
 				default: return Resources.Local;
 			}
+		}
+		private enum SlotDeviceMode{
+			Automatic,
+			SelectedDevices,
+			NoOffload
 		}
 	}
 }

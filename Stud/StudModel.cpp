@@ -1,3 +1,4 @@
+#include "JSONCommon.h"
 #include "StudInternal.h"
 #include "StudGguf.h"
 #include <algorithm>
@@ -13,6 +14,53 @@ static constexpr int DraftTokensMax = 62;
 static constexpr int RepeatPenaltyWindow = 128;
 static constexpr int VisionImageMaxTokens = 1024;
 static std::atomic<uint64_t> nextContextEpoch{1};
+struct OffloadDevice{
+	ggml_backend_dev_t device;
+	ggml_backend_dev_props info;
+	std::string id;
+};
+static std::vector<OffloadDevice> ListOffloadDevices(){
+	std::vector<OffloadDevice> devices;
+	for(size_t i = 0; i < ggml_backend_dev_count(); ++i){
+		const auto device = ggml_backend_dev_get(i);
+		if(ggml_backend_dev_type(device) == GGML_BACKEND_DEVICE_TYPE_CPU) continue;
+		ggml_backend_dev_props info{};
+		ggml_backend_dev_get_props(device, &info);
+		const auto backend = ggml_backend_reg_name(ggml_backend_dev_backend_reg(device));
+		const bool hasId = info.device_id && *info.device_id;
+		std::string id = std::string(backend) + (hasId ? "/id/" : "/name/") + (hasId ? info.device_id : info.name);
+		devices.push_back({device, info, std::move(id)});
+	}
+	std::unordered_map<std::string, size_t> counts;
+	for(const auto& entry : devices) ++counts[entry.id];
+	for(auto& entry : devices) if(counts[entry.id] > 1) entry.id += "/" + std::string(entry.info.name);
+	return devices;
+}
+char* GetLocalOffloadDevices(){
+	try{
+		auto result = Stud::Json::Array();
+		for(const auto& entry : ListOffloadDevices()){ result.Append({{"id", entry.id}, {"name", entry.info.name}, {"description", entry.info.description}, {"memory", entry.info.memory_total}}); }
+		return _strdup(result.Dump(Stud::Json::KeyOrder::Sorted).c_str());
+	} catch(...){ return nullptr; }
+}
+static std::vector<ggml_backend_dev_t> ResolveOffloadDevices(const char* devicesJson){
+	if(!devicesJson) return {};
+	const auto ids = Stud::Json::Parse(devicesJson);
+	if(!ids || !ids->IsArray()) throw std::invalid_argument("Expected an array of model offload device IDs.");
+	std::vector<ggml_backend_dev_t> devices;
+	if(!ids->Empty()){
+		const auto available = ListOffloadDevices();
+		for(const auto& item : ids->Elements()){
+			if(!item.IsString()) throw std::invalid_argument("Expected an array of model offload device IDs.");
+			const auto& id = item.String();
+			const auto found = std::find_if(available.begin(), available.end(), [&](const OffloadDevice& entry){ return entry.id == id; });
+			if(found == available.end()) throw std::invalid_argument("Model offload device unavailable: " + id + ". Select an available device or choose Automatic in the slot editor.");
+			if(std::find(devices.begin(), devices.end(), found->device) == devices.end()) devices.push_back(found->device);
+		}
+	}
+	devices.push_back(nullptr);
+	return devices;
+}
 static std::string NormalizeModelPathKey(const char* filename){
 	if(!filename || filename[0] == '\0') return std::string();
 	const std::filesystem::path path = std::filesystem::u8path(filename);
@@ -28,28 +76,33 @@ static std::string NormalizeModelPathKey(const char* filename){
 	std::transform(key.begin(), key.end(), key.begin(), [](unsigned char ch){ return static_cast<char>(std::tolower(ch)); });
 	return key;
 }
-static std::string BuildSharedModelCacheKey(const char* filename, const int nGpuLayers, const bool memoryMap, const bool memoryLock, const ggml_numa_strategy numaStrategy){
+static std::string BuildSharedModelCacheKey(const char* filename, const int nGpuLayers, const bool memoryMap, const bool memoryLock, const ggml_numa_strategy numaStrategy, const std::vector<ggml_backend_dev_t>& devices){
 	std::string key = NormalizeModelPathKey(filename);
 	key += "|gpu=" + std::to_string(nGpuLayers);
 	key += "|mmap=" + std::to_string(memoryMap ? 1 : 0);
 	key += "|mlock=" + std::to_string(memoryLock ? 1 : 0);
 	key += "|numa=" + std::to_string(numaStrategy);
+	key += "|devices=";
+	for(const auto device : devices) key += std::to_string(reinterpret_cast<uintptr_t>(device)) + ",";
 	return key;
 }
-static std::shared_ptr<Stud::StudSharedModel> LoadOrReuseSharedModel(const char* filename, const int nGpuLayers, const bool memoryMap, const bool memoryLock, const ggml_numa_strategy numaStrategy){
+static std::shared_ptr<Stud::StudSharedModel> LoadOrReuseSharedModel(const char* filename, const int nGpuLayers, const bool memoryMap, const bool memoryLock, const ggml_numa_strategy numaStrategy, std::vector<ggml_backend_dev_t> devices){
 	auto& errorMessage = Stud::Internal::LastErrorMessage();
 	if(!filename || filename[0] == '\0'){
 		errorMessage = "Model filename is empty.";
 		return nullptr;
 	}
-	const auto key = BuildSharedModelCacheKey(filename, nGpuLayers, memoryMap, memoryLock, numaStrategy);
+	const auto key = BuildSharedModelCacheKey(filename, nGpuLayers, memoryMap, memoryLock, numaStrategy, devices);
 	std::lock_guard<std::mutex> cacheLock(Stud::sharedModelsMutex);
 	const auto it = Stud::sharedModels.find(key);
 	if(it != Stud::sharedModels.end()){
 		if(auto shared = it->second.lock()) return shared;
 		Stud::sharedModels.erase(it);
 	}
+	auto shared = std::make_shared<Stud::StudSharedModel>();
+	shared->offloadDevices = std::move(devices);
 	auto params = llama_model_default_params();
+	params.devices = shared->offloadDevices.empty() ? nullptr : shared->offloadDevices.data();
 	params.n_gpu_layers = nGpuLayers;
 	params.load_mode = memoryMap ? (memoryLock ? LLAMA_LOAD_MODE_MMAP_MLOCK : LLAMA_LOAD_MODE_MMAP) : (memoryLock ? LLAMA_LOAD_MODE_MLOCK : LLAMA_LOAD_MODE_NONE);
 	params.load_mtp = true;
@@ -63,7 +116,6 @@ static std::shared_ptr<Stud::StudSharedModel> LoadOrReuseSharedModel(const char*
 		llama_log_set(nullptr, nullptr);
 	}
 	if(!llamaModel) return nullptr;
-	auto shared = std::make_shared<Stud::StudSharedModel>();
 	shared->llModel = llamaModel;
 	shared->gpuLayers = nGpuLayers;
 	shared->cacheKey = key;
@@ -153,6 +205,7 @@ static void LoadExternalDraft(Stud::StudModel& model){
 static llama_model_ptr LoadExternalDraftModel(const char* filename, const Stud::StudModel& model){
 	if(Stud::InspectGgufKind(filename) != Stud::GgufKind::ExternalDraft) throw std::runtime_error("Select a DSpark or DFlash2 draft GGUF.");
 	auto params = llama_model_default_params();
+	params.devices = model.sharedModel->offloadDevices.empty() ? nullptr : model.sharedModel->offloadDevices.data();
 	params.n_gpu_layers = model.sharedModel->gpuLayers == 0 ? 0 : -1;
 	llama_model_ptr draft(llama_model_load_from_file(filename, params));
 	if(!draft) throw std::runtime_error("llama.cpp could not load the external draft GGUF.");
@@ -514,7 +567,7 @@ void FreeAllModelSlots(){
 	}
 	modelsToFree.clear();
 }
-StudError LoadModel(const char* slotName, const char* filename, const char* jinjaTemplate, const int nGPULayers, const bool mMap, const bool mLock, const ggml_numa_strategy numaStrategy){
+static StudError LoadModelForDevices(const char* slotName, const char* filename, const char* jinjaTemplate, const int nGPULayers, const bool mMap, const bool mLock, const ggml_numa_strategy numaStrategy, std::vector<ggml_backend_dev_t> devices){
 	const auto model = GetModel(slotName);
 	std::lock_guard<std::recursive_mutex> lock(model->runtimeMutex);
 	auto& errorMessage = Stud::Internal::LastErrorMessage();
@@ -545,7 +598,7 @@ StudError LoadModel(const char* slotName, const char* filename, const char* jinj
 		default: break;
 	}
 	if(model->llModel || model->sharedModel) FreeModel(slotName);
-	model->sharedModel = LoadOrReuseSharedModel(filename, nGPULayers, mMap, mLock, numaStrategy);
+	model->sharedModel = LoadOrReuseSharedModel(filename, nGPULayers, mMap, mLock, numaStrategy, std::move(devices));
 	model->llModel = model->sharedModel ? model->sharedModel->llModel : nullptr;
 	if(!model->llModel) return Stud::Internal::GpuOomDetected() ? StudError::GpuOutOfMemory : StudError::CantLoadModel;
 	model->session.vocab = llama_model_get_vocab(model->llModel);
@@ -581,6 +634,7 @@ StudError LoadModel(const char* slotName, const char* filename, const char* jinj
 	}
 	return StudError::Success;
 }
+StudError LoadModel(const char* slotName, const char* filename, const char* jinjaTemplate, const int nGPULayers, const bool mMap, const bool mLock, const ggml_numa_strategy numaStrategy){ return LoadModelForDevices(slotName, filename, jinjaTemplate, nGPULayers, mMap, mLock, numaStrategy, {}); }
 StudError LoadVisionProjector(const char* slotName, const char* filename, const bool useGPU, const int nThreads, const unsigned int flashAttn){
 	const auto model = GetModel(slotName);
 	std::lock_guard<std::recursive_mutex> lock(model->runtimeMutex);
@@ -598,6 +652,7 @@ StudError LoadVisionProjector(const char* slotName, const char* filename, const 
 	if(!filename || filename[0] == '\0') return StudError::Success;
 	mtmd_context_params params = mtmd_context_params_default();
 	params.use_gpu = useGPU;
+	if(useGPU && model->sharedModel && !model->sharedModel->offloadDevices.empty()) params.device = model->sharedModel->offloadDevices.front();
 	params.print_timings = false;
 	params.n_threads = std::max(1, nThreads);
 	params.image_max_tokens = VisionImageMaxTokens;
@@ -655,6 +710,18 @@ static bool ValidateLocalContext(const Stud::LocalContextOptions& context, Local
 	return ValidContextSize(context.contextSize, context.batchSize, context.threads, context.batchThreads);
 }
 StudError LoadLocalSlot(const char* slotName, const char* filename, const char* jinjaTemplate, const char* draftPath, const Stud::LocalModelOptions* modelOptions, const Stud::LocalContextOptions* contextOptions, const Stud::SamplingOptions* sampling, Stud::LocalSlotStage* stage, char** detail){
+	return LoadLocalSlotWithDevices(slotName, filename, jinjaTemplate, draftPath, nullptr, modelOptions, contextOptions, sampling, stage, detail);
+}
+StudError LoadLocalSlotWithDevices(const char* slotName,
+									const char* filename,
+									const char* jinjaTemplate,
+									const char* draftPath,
+									const char* devicesJson,
+									const Stud::LocalModelOptions* modelOptions,
+									const Stud::LocalContextOptions* contextOptions,
+									const Stud::SamplingOptions* sampling,
+									Stud::LocalSlotStage* stage,
+									char** detail){
 	LocalSlotResult report(stage, detail);
 	if(!modelOptions || !contextOptions || !sampling) return StudError::Generic;
 	report.SetStage(Stud::LocalSlotStage::Sampler);
@@ -667,11 +734,13 @@ StudError LoadLocalSlot(const char* slotName, const char* filename, const char* 
 	bool replaced = false;
 	try{
 		report.SetStage(Stud::LocalSlotStage::Model);
-		auto result = LoadModel(slotName, filename, jinjaTemplate, modelOptions->gpuLayers, modelOptions->memoryMap != 0, modelOptions->memoryLock != 0, static_cast<ggml_numa_strategy>(modelOptions->numaStrategy));
+		auto devices = ResolveOffloadDevices(devicesJson);
+		const auto gpuLayers = !devices.empty() && !devices.front() ? 0 : modelOptions->gpuLayers;
+		auto result = LoadModelForDevices(slotName, filename, jinjaTemplate, gpuLayers, modelOptions->memoryMap != 0, modelOptions->memoryLock != 0, static_cast<ggml_numa_strategy>(modelOptions->numaStrategy), std::move(devices));
 		if(result != StudError::Success) return result;
 		replaced = true;
 		const auto projector = Stud::FindGgufVisionProjector(model->modelPath);
-		if(!projector.empty()) result = LoadVisionProjector(slotName, projector.c_str(), modelOptions->gpuLayers != 0, contextOptions->threads, contextOptions->flashAttn);
+		if(!projector.empty()) result = LoadVisionProjector(slotName, projector.c_str(), gpuLayers != 0, contextOptions->threads, contextOptions->flashAttn);
 		if(result == StudError::Success){
 			report.SetStage(Stud::LocalSlotStage::Context);
 			result = ConfigureContext(slotName, *contextOptions, draftPath);

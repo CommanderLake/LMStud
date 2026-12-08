@@ -48,6 +48,7 @@ extern "C" {
 	EXPORT void DestroySession(const char* slotName);
 	EXPORT StudError ResetChat(const char* slotName);
 	EXPORT bool IsModelSlotLoaded(const char* slotName);
+	EXPORT char* GetLocalOffloadDevices();
 	EXPORT char* GetLoadedLocalModelPath(const char* slotName);
 	EXPORT int GetLocalSlotContextLength(const char* slotName);
 	EXPORT StudError LoadLocalSlot(const char* slotName,
@@ -59,6 +60,16 @@ extern "C" {
 									const Stud::SamplingOptions* sampling,
 									Stud::LocalSlotStage* stage,
 									char** detail);
+	EXPORT StudError LoadLocalSlotWithDevices(const char* slotName,
+											const char* filename,
+											const char* jinjaTemplate,
+											const char* draftPath,
+											const char* devicesJson,
+											const Stud::LocalModelOptions* modelOptions,
+											const Stud::LocalContextOptions* contextOptions,
+											const Stud::SamplingOptions* sampling,
+											Stud::LocalSlotStage* stage,
+											char** detail);
 	EXPORT StudError UpdateLocalSlot(const char* slotName, const char* draftPath, const Stud::LocalContextOptions* contextOptions, const Stud::SamplingOptions* sampling, Stud::LocalSlotStage* stage, char** detail);
 	EXPORT void FreeModel(const char* slotName);
 	EXPORT void FreeModelSlot(const char* slotName);

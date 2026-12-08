@@ -667,4 +667,13 @@ state is null</value>
   <data name="ReasoningCompactedNoSavings" xml:space="preserve">
     <value>No context tokens freed</value>
   </data>
+  <data name="LocalSlotDevicesRequired" xml:space="preserve">
+    <value>Select at least one device, or choose Automatic or No model offload.</value>
+  </data>
+  <data name="LocalSlotDeviceMemory" xml:space="preserve">
+    <value>Reported device memory {0:N1} GiB</value>
+  </data>
+  <data name="LocalSlotDeviceUnavailable" xml:space="preserve">
+    <value>Unavailable ({0})</value>
+  </data>
 </root>

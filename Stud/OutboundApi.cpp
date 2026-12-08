@@ -11,6 +11,7 @@
 #include <utility>
 namespace{
 	using namespace Stud::Api;
+	using Stud::Json;
 	using Clock = std::chrono::steady_clock;
 	using namespace std::chrono_literals;
 	using Event = Stud::OutboundApiEvent;
@@ -28,48 +29,48 @@ namespace{
 	bool EndsWith(const std::string& text, const std::string& suffix){ return text.size() >= suffix.size() && text.compare(text.size() - suffix.size(), suffix.size(), suffix) == 0; }
 	int Index(const Json& root, const char* key){
 		const auto value = Integer(Field(root, key));
-		return value.is_null() ? 0 : value.get<int>();
+		return value.IsNull() ? 0 : value.Int();
 	}
 	Json ConvertContent(const Json& content){
-		if(!content.is_array()) return content;
-		auto parts = Json::array();
-		for(const auto& part : content){
-			if(!part.is_object()) continue;
+		if(!content.IsArray()) return content;
+		auto parts = Json::Array();
+		for(const auto& part : content.Elements()){
+			if(!part.IsObject()) continue;
 			const auto type = Text(part, "type");
-			if(type == "input_text" || type == "output_text"){ parts.push_back({{"type", "text"}, {"text", Text(part, "text")}}); } else if(type == "input_image"){
+			if(type == "input_text" || type == "output_text"){ parts.Append({{"type", "text"}, {"text", Text(part, "text")}}); } else if(type == "input_image"){
 				const auto url = Text(part, "image_url");
 				if(Blank(url)) throw std::runtime_error("Chat Completions requires an image URL for this image input.");
 				Json image = {{"url", url}};
-				if(part.contains("detail")) image["detail"] = Field(part, "detail");
-				parts.push_back({{"type", "image_url"}, {"image_url", std::move(image)}});
-			} else{ parts.push_back(part); }
+				if(const auto detail = part.Find("detail")) image["detail"] = *detail;
+				parts.Append({{"type", "image_url"}, {"image_url", std::move(image)}});
+			} else{ parts.Append(part); }
 		}
 		return parts;
 	}
 	Json ChatMessages(const Json& history){
-		auto messages = Json::array();
+		auto messages = Json::Array();
 		Json assistant;
 		const auto flush = [&]{
-			if(assistant.is_null()) return;
-			messages.push_back(std::move(assistant));
+			if(assistant.IsNull()) return;
+			messages.Append(std::move(assistant));
 			assistant = nullptr;
 		};
-		for(const auto& item : Items(history)){
+		for(const auto& item : history.Elements()){
 			const auto type = Text(item, "type");
 			if(type == "reasoning") continue;
 			if(type == "function_call"){
-				if(assistant.is_null()) assistant = {{"role", "assistant"}, {"content", nullptr}};
+				if(assistant.IsNull()) assistant = {{"role", "assistant"}, {"content", nullptr}};
 				const Json function = {{"name", Field(item, "name")}, {"arguments", Text(item, "arguments")}};
-				assistant["tool_calls"].push_back({{"id", Field(item, "call_id")}, {"type", "function"}, {"function", function}});
+				assistant["tool_calls"].Append({{"id", Field(item, "call_id")}, {"type", "function"}, {"function", function}});
 				continue;
 			}
 			const auto role = Text(item, "role");
 			if(type != "function_call_output" && Blank(role)) continue;
 			flush();
-			if(type == "function_call_output"){ messages.push_back({{"role", "tool"}, {"tool_call_id", Field(item, "call_id")}, {"content", ConvertContent(Field(item, "output"))}}); } else{
+			if(type == "function_call_output"){ messages.Append({{"role", "tool"}, {"tool_call_id", Field(item, "call_id")}, {"content", ConvertContent(Field(item, "output"))}}); } else{
 				Json message = {{"role", role}, {"content", ConvertContent(Field(item, "content"))}};
 				if(role == "assistant") assistant = std::move(message);
-				else messages.push_back(std::move(message));
+				else messages.Append(std::move(message));
 			}
 		}
 		flush();
@@ -77,8 +78,8 @@ namespace{
 	}
 	Json ConvertDefinition(const Json& value, const std::string& type, bool chat){
 		const auto& nested = Field(value, type.c_str());
-		auto definition = nested.is_object() ? nested : value.is_object() ? value : Json::object();
-		definition.erase("type");
+		auto definition = nested.IsObject() ? nested : value.IsObject() ? value : Json::Object();
+		definition.Erase("type");
 		if(chat) return {{"type", type}, {type, std::move(definition)}};
 		definition["type"] = type;
 		return definition;
@@ -88,23 +89,23 @@ namespace{
 		return type == "function" || type == "custom" ? ConvertDefinition(value, type, chat) : value;
 	}
 	Json ConvertTools(const Json& tools, bool chat){
-		auto converted = Json::array();
-		for(const auto& tool : Items(tools)) converted.push_back(ConvertTool(tool, chat));
+		auto converted = Json::Array();
+		for(const auto& tool : tools.Elements()) converted.Append(ConvertTool(tool, chat));
 		return converted;
 	}
 	Json ConvertChoice(const Json& choice, bool chat){
-		if(Text(choice, "type") != "allowed_tools") return choice.is_object() ? ConvertTool(choice, chat) : choice;
+		if(Text(choice, "type") != "allowed_tools") return choice.IsObject() ? ConvertTool(choice, chat) : choice;
 		const auto& nested = Field(choice, "allowed_tools");
-		const auto& options = nested.is_object() ? nested : choice;
+		const auto& options = nested.IsObject() ? nested : choice;
 		Json converted = {{"mode", Field(options, "mode")}, {"tools", ConvertTools(Field(options, "tools"), chat)}};
 		if(chat) return {{"type", "allowed_tools"}, {"allowed_tools", std::move(converted)}};
 		converted["type"] = "allowed_tools";
 		return converted;
 	}
-	bool Enabled(const Json& options, const char* key){ return Field(options, key) == true; }
+	bool Enabled(const Json& options, const char* key){ return Field(options, key).IsTrue(); }
 	void CopyOption(Json& destination, const Json& options, const char* key){
 		const auto& value = Field(options, key);
-		if(!value.is_null()) destination[key] = value;
+		if(!value.IsNull()) destination[key] = value;
 	}
 	enum class Mode{ Auto, Responses, ChatCompletions };
 	class Endpoint{
@@ -171,10 +172,13 @@ namespace{
 		}
 		if(stream) payload["stream"] = true;
 		const auto& maxTokens = Field(options, "max_tokens");
-		if(maxTokens.is_number() && maxTokens > 0) payload[chat ? (model.modernLimit ? "max_completion_tokens" : "max_tokens") : "max_output_tokens"] = maxTokens;
+		if(maxTokens.IsNumber() && maxTokens.Number() > 0) payload[chat ? (model.modernLimit ? "max_completion_tokens" : "max_tokens") : "max_output_tokens"] = maxTokens;
 		if(chat){
 			auto messages = ChatMessages(history);
-			if(!Blank(instructions)) messages.insert(messages.begin(), Json{{"role", model.ReasoningFamily() ? "developer" : "system"}, {"content", instructions}});
+			if(!Blank(instructions)){
+				auto& items = messages.EditArray();
+				items.insert(items.begin(), Json{{"role", model.ReasoningFamily() ? "developer" : "system"}, {"content", instructions}});
+			}
 			payload["messages"] = std::move(messages);
 			if(!effort.empty()) payload["reasoning_effort"] = effort;
 			if(model.openAi || store || Enabled(options, "explicit_store")) payload["store"] = store;
@@ -183,25 +187,25 @@ namespace{
 			payload["input"] = history;
 			if(!Blank(instructions)) payload["instructions"] = instructions;
 			payload["store"] = store;
-			auto reasoning = Json::object();
+			auto reasoning = Json::Object();
 			if(!effort.empty()) reasoning["effort"] = effort;
-			if(!Field(options, "reasoning_summary").is_null()) reasoning["summary"] = Field(options, "reasoning_summary");
-			if(!reasoning.empty()) payload["reasoning"] = std::move(reasoning);
-			if(model.openAi && !store && model.ReasoningFamily()) payload["include"] = Json::array({"reasoning.encrypted_content"});
+			if(!Field(options, "reasoning_summary").IsNull()) reasoning["summary"] = Field(options, "reasoning_summary");
+			if(!reasoning.Empty()) payload["reasoning"] = std::move(reasoning);
+			if(model.openAi && !store && model.ReasoningFamily()) payload["include"] = Json::Array({"reasoning.encrypted_content"});
 		}
 		const auto& format = Field(options, "text_format");
-		if(!format.is_null()){
+		if(!format.IsNull()){
 			const auto converted = Text(format, "type") == "json_schema" ? ConvertDefinition(format, "json_schema", chat) : format;
 			if(chat) payload["response_format"] = converted;
 			else payload["text"] = {{"format", converted}};
 		}
-		if(!tools.is_null()){
-			if(!tools.is_array()) throw std::runtime_error("tools must be an array.");
-			if(!tools.empty()) payload["tools"] = ConvertTools(tools, chat);
+		if(!tools.IsNull()){
+			if(!tools.IsArray()) throw std::runtime_error("tools must be an array.");
+			if(!tools.Empty()) payload["tools"] = ConvertTools(tools, chat);
 		}
 		if(!chat || !model.gpt62){
 			const auto& choice = Field(options, "tool_choice");
-			if(!choice.is_null()) payload["tool_choice"] = ConvertChoice(choice, chat);
+			if(!choice.IsNull()) payload["tool_choice"] = ConvertChoice(choice, chat);
 			CopyOption(payload, options, "parallel_tool_calls");
 		}
 		return payload;
@@ -242,42 +246,42 @@ namespace{
 			const auto& response = Field(root, "response");
 			const auto type = Text(Coalesce(Field(root, "type"), Json(event)));
 			responses |= StartsWith(type, "response.");
-			const bool forwarded = forwardEvents && callbacks.Notify(Event::Response, root.dump());
+			const bool forwarded = forwardEvents && callbacks.Notify(Event::Response, root.Dump());
 			const auto& eventId = Coalesce(Field(root, "id"), Field(response, "id"));
-			if(!eventId.is_null()) id = eventId;
+			if(!eventId.IsNull()) id = eventId;
 			if(type == "error" || type == "response.failed"){
 				const auto& message = Coalesce(Field(Field(response, "error"), "message"), Coalesce(Field(Field(root, "error"), "message"), Field(root, "message")));
-				throw std::runtime_error(message.is_null() ? "The upstream stream failed." : Text(message));
+				throw std::runtime_error(message.IsNull() ? "The upstream stream failed." : Text(message));
 			}
 			if(type == "response.completed" || type == "response.done" || type == "response.incomplete"){
-				if(Field(response, "usage").is_object()) usage = Field(response, "usage");
-				if(!Items(Field(response, "output")).empty() || Text(response, "status") == "incomplete") final = DecodeResponse(response);
+				if(Field(response, "usage").IsObject()) usage = Field(response, "usage");
+				if(!Field(response, "output").Elements().empty() || Text(response, "status") == "incomplete") final = DecodeResponse(response);
 				if(type == "response.incomplete"){
-					if(final.is_null()) final = {{"content", text}, {"reasoning", reasoning}, {"response_id", id}};
+					if(final.IsNull()) final = {{"content", text}, {"reasoning", reasoning}, {"response_id", id}};
 					final["incomplete_reason"] = Coalesce(Field(Field(response, "incomplete_details"), "reason"), Json("max_output_tokens"));
-					final.erase("tool_calls");
+					final.Erase("tool_calls");
 					ReadUsage(final, usage);
 				}
 				done = true;
 				return;
 			}
-			if(type == "response.output_item.done" && Field(root, "item").is_object()) items[Index(root, "output_index")] = Field(root, "item");
+			if(type == "response.output_item.done" && Field(root, "item").IsObject()) items[Index(root, "output_index")] = Field(root, "item");
 			if(type == "response.output_text.delta") Append(Text(root, "delta"), !forwarded);
 			if(type == "response.reasoning_text.delta" || type == "response.reasoning_summary_text.delta") reasoning += Text(root, "delta");
 			if(type == "response.refusal.delta") refusal += Text(root, "delta");
-			if(Field(root, "usage").is_object()) usage = Field(root, "usage");
-			for(const auto& choice : Items(Field(root, "choices"))){
+			if(Field(root, "usage").IsObject()) usage = Field(root, "usage");
+			for(const auto& choice : Field(root, "choices").Elements()){
 				if(Index(choice, "index") != 0) continue;
-				if(!Field(choice, "finish_reason").is_null()) finish = Field(choice, "finish_reason");
+				if(!Field(choice, "finish_reason").IsNull()) finish = Field(choice, "finish_reason");
 				const auto& delta = Field(choice, "delta");
 				Append(ContentText(Field(delta, "content")), true);
 				reasoning += Text(Coalesce(Field(delta, "reasoning_content"), Field(delta, "reasoning")));
 				refusal += Text(delta, "refusal");
-				for(const auto& tool : Items(Field(delta, "tool_calls"))){
+				for(const auto& tool : Field(delta, "tool_calls").Elements()){
 					auto& call = calls[Index(tool, "index")];
 					const auto& function = Field(tool, "function");
-					if(!Field(tool, "id").is_null()) call.id = Text(tool, "id");
-					if(!Field(function, "name").is_null()) call.name = Text(function, "name");
+					if(!Field(tool, "id").IsNull()) call.id = Text(tool, "id");
+					if(!Field(function, "name").IsNull()) call.name = Text(function, "name");
 					call.arguments += Text(function, "arguments");
 				}
 			}
@@ -317,22 +321,22 @@ namespace{
 			if(!done && !line.empty()) ReadLine();
 			if(!sawData && !Blank(body)) return DecodeResponse(ParseBody(body));
 			if(!done) Process();
-			if(!done && (responses || finish.is_null())) throw std::runtime_error("The API stream ended before a completion event.");
-			if(!final.is_null()) return std::move(final);
+			if(!done && (responses || finish.IsNull())) throw std::runtime_error("The API stream ended before a completion event.");
+			if(!final.IsNull()) return std::move(final);
 			if(!items.empty()){
-				auto output = Json::array();
-				for(auto& entry : items) output.push_back(std::move(entry.second));
+				auto output = Json::Array();
+				for(auto& entry : items) output.Append(std::move(entry.second));
 				return DecodeResponse({{"id", id}, {"output", std::move(output)}, {"usage", usage}});
 			}
 			Json result = {{"content", text}, {"reasoning", reasoning}, {"response_id", id}, {"finish_reason", finish}};
 			if(!refusal.empty()) result["refusal"] = refusal;
 			if(!Incomplete(result)){
-				auto tools = Json::array();
+				auto tools = Json::Array();
 				for(const auto& entry : calls){
 					const auto& call = entry.second;
-					if(!Blank(call.id) && !Blank(call.name)) tools.push_back({{"id", call.id}, {"name", call.name}, {"arguments", call.arguments}});
+					if(!Blank(call.id) && !Blank(call.name)) tools.Append({{"id", call.id}, {"name", call.name}, {"arguments", call.arguments}});
 				}
-				if(!tools.empty()) result["tool_calls"] = std::move(tools);
+				if(!tools.Empty()) result["tool_calls"] = std::move(tools);
 			}
 			ReadUsage(result, usage);
 			return result;
@@ -385,13 +389,12 @@ namespace{
 		}
 	};
 	HttpError ReadHttpError(long status, const std::string& body){
-		const auto root = Json::parse(body, nullptr, false);
+		const auto root = Json::Parse(body).value_or(Json());
 		const auto& error = Field(root, "error");
 		const auto code = Text(error, "code");
 		const auto trimmed = Lower(Trim(body));
-		const bool unavailable = status == 405 || status == 501 || (status == 404 && (root.contains("error") || !error.is_null() ? code == "endpoint_not_found" || code == "unsupported_endpoint" || code == "route_not_found"
-																						: trimmed.empty() || trimmed == "404 page not found" || trimmed == "not found"));
-		return {{{"kind", "http"}, {"status", status}, {"body", body}, {"code", Field(error, "code")}, {"parameter", Field(error, "param")}, {"message", Coalesce(Field(error, "message"), error.is_string() ? error : Json())}, {"endpoint_unavailable", unavailable}}, unavailable};
+		const bool unavailable = status == 405 || status == 501 || (status == 404 && (root.Find("error") || !error.IsNull() ? code == "endpoint_not_found" || code == "unsupported_endpoint" || code == "route_not_found" : trimmed.empty() || trimmed == "404 page not found" || trimmed == "not found"));
+		return {{{"kind", "http"}, {"status", status}, {"body", body}, {"code", Field(error, "code")}, {"parameter", Field(error, "param")}, {"message", Coalesce(Field(error, "message"), error.IsString() ? error : Json())}, {"endpoint_unavailable", unavailable}}, unavailable};
 	}
 	void CheckMulti(CURLMcode status){ if(status != CURLM_OK) throw TransportError{curl_multi_strerror(status), false}; }
 	CURLcode Perform(CURL* curl, const Callbacks& callbacks, const Transfer& transfer){
@@ -421,7 +424,7 @@ namespace{
 	Json Send(const Json& options, const Endpoint& endpoint, const Callbacks& callbacks, const char* resource, const Json& payload = {}, bool streamed = false, bool forwardEvents = false){
 		callbacks.Notify(Event::Poll);
 		const auto url = endpoint.Resource(resource);
-		const auto bytes = payload.is_null() ? std::string() : payload.dump();
+		const auto bytes = payload.IsNull() ? std::string() : payload.Dump();
 		const auto key = Trim(Text(options, "api_key"));
 		if(key.find_first_of("\r\n") != std::string::npos || key.find('\0') != std::string::npos) throw std::runtime_error("The API key contains an invalid header character.");
 		Headers headers;
@@ -451,8 +454,8 @@ namespace{
 		curl_easy_setopt(curl.get(), CURLOPT_HEADERFUNCTION, Transfer::ReadHeader);
 		curl_easy_setopt(curl.get(), CURLOPT_HEADERDATA, &transfer);
 		const auto& proxy = Field(options, "proxy");
-		if(endpoint.Loopback() || proxy.is_string()){
-			curl_easy_setopt(curl.get(), CURLOPT_PROXY, endpoint.Loopback() ? "" : proxy.get_ref<const std::string&>().c_str());
+		if(endpoint.Loopback() || proxy.IsString()){
+			curl_easy_setopt(curl.get(), CURLOPT_PROXY, endpoint.Loopback() ? "" : proxy.String().c_str());
 			curl_easy_setopt(curl.get(), CURLOPT_NOPROXY, "");
 		}
 		if(!bytes.empty()){
@@ -465,22 +468,22 @@ namespace{
 		if(transfer.Status() >= 300) throw ReadHttpError(transfer.Status(), transfer.body);
 		if(status != CURLE_OK && !stream.done) throw TransportError{detail[0] ? detail : curl_easy_strerror(status), status == CURLE_OPERATION_TIMEDOUT};
 		if(streamed) return stream.Result();
-		if(Blank(transfer.body) && !payload.is_null()) throw EmptyResponse{};
+		if(Blank(transfer.body) && !payload.IsNull()) throw EmptyResponse{};
 		const auto root = ParseBody(transfer.body);
-		if(!payload.is_null()) return DecodeResponse(root);
-		auto models = Json::array();
-		for(const auto& item : Items(Field(root, "data"))){
+		if(!payload.IsNull()) return DecodeResponse(root);
+		auto models = Json::Array();
+		for(const auto& item : Field(root, "data").Elements()){
 			const auto id = Text(item, "id");
-			if(!Blank(id)) models.push_back(id);
+			if(!Blank(id)) models.Append(id);
 		}
 		return models;
 	}
 	Json Complete(const Json& options, const Endpoint& endpoint, const Callbacks& callbacks, int* chatFallback){
-		if(!Field(options, "input").is_array()) throw std::runtime_error("History is not configured.");
+		if(!Field(options, "input").IsArray()) throw std::runtime_error("History is not configured.");
 		const Model model(options, endpoint);
 		const auto& tools = Field(options, "tools");
-		bool requiresResponses = model.gpt62 && !Items(tools).empty();
-		for(const auto& tool : Items(tools)) requiresResponses |= Text(Coalesce(Field(tool, "type"), Json("function"))) != "function";
+		bool requiresResponses = model.gpt62 && !tools.Elements().empty();
+		for(const auto& tool : tools.Elements()) requiresResponses |= Text(Coalesce(Field(tool, "type"), Json("function"))) != "function";
 		const bool stream = Enabled(options, "stream");
 		if(endpoint.mode != Mode::ChatCompletions && (!chatFallback || !*chatFallback || requiresResponses)){
 			try{ return Send(options, endpoint, callbacks, "responses", Payload(options, model, tools, false, stream), stream, Enabled(options, "forward_events")); } catch(const HttpError& error){
@@ -507,12 +510,13 @@ char* RequestOutboundApi(const char* request, int* chatFallback, Stud::OutboundA
 char* PrepareLocalApiHistory(const char* history){
 	using namespace Stud::Api;
 	try{
-		auto messages = Json::array();
-		auto instructions = Json::array();
-		for(auto& message : ChatMessages(ParseBody(history ? history : ""))){
+		auto messages = Json::Array();
+		auto instructions = Json::Array();
+		auto historyMessages = ChatMessages(ParseBody(history ? history : ""));
+		for(auto& message : historyMessages.EditArray()){
 			const auto role = Text(message, "role");
-			if(role == "system" || role == "developer") instructions.push_back(ContentText(Field(message, "content")));
-			else messages.push_back(std::move(message));
+			if(role == "system" || role == "developer") instructions.Append(ContentText(Field(message, "content")));
+			else messages.Append(std::move(message));
 		}
 		return CopyReply({{"result", Json{{"messages", std::move(messages)}, {"instructions", std::move(instructions)}}}});
 	} catch(const std::exception& ex){ return CopyReply({{"kind", "invalid"}, {"message", ex.what()}}); }

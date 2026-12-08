@@ -160,9 +160,15 @@
     <Compile Include="MarkdownRenderer.cs" />
     <Compile Include="McpServerManager.cs" />
     <Compile Include="ModelSlots.cs" />
-    <Compile Include="VirtualChatView.cs" />
+    <Compile Include="VirtualChatView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="VirtualChatView.Designer.cs">
+      <DependentUpon>VirtualChatView.cs</DependentUpon>
+    </Compile>
     <Compile Include="VirtualChatView.Input.cs">
       <DependentUpon>VirtualChatView.cs</DependentUpon>
+      <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="NativeChat.cs" />
     <Compile Include="NativeMethods.cs" />
