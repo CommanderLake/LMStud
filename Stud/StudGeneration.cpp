@@ -3,7 +3,6 @@
 #include "MCP.h"
 #include "tools.h"
 #include <algorithm>
-#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
@@ -100,35 +99,8 @@ private:
 	Stud::StudChatSyntax _syntaxSnapshot{};
 	bool _restored = false;
 };
-static void NormalizeXmlToolBoolParameters(common_chat_input& response){
-	auto& normalized = response.text;
-	const std::string parameterTag = "<parameter=";
-	const std::string closeTag = "</parameter>";
-	size_t searchFrom = 0;
-	while((searchFrom = normalized.find(parameterTag, searchFrom)) != std::string::npos){
-		const size_t valueStart = normalized.find('>', searchFrom + parameterTag.size());
-		if(valueStart == std::string::npos) break;
-		const size_t closeStart = normalized.find(closeTag, valueStart + 1);
-		if(closeStart == std::string::npos) break;
-		size_t trimStart = valueStart + 1;
-		size_t trimEnd = closeStart;
-		while(trimStart < trimEnd && std::isspace(static_cast<unsigned char>(normalized[trimStart]))) ++trimStart;
-		while(trimEnd > trimStart && std::isspace(static_cast<unsigned char>(normalized[trimEnd - 1]))) --trimEnd;
-		const std::string value = normalized.substr(trimStart, trimEnd - trimStart);
-		if(value == "True" || value == "False"){
-			normalized[trimStart] = value == "True" ? 't' : 'f';
-			std::fill(response.tokens.begin() + trimStart, response.tokens.begin() + trimEnd, LLAMA_TOKEN_NULL);
-		}
-		searchFrom = closeStart + closeTag.size();
-	}
-}
 static common_chat_msg ParseGeneratedMessage(const common_chat_input& response, const common_chat_parser_params& syntax, const bool isPartial, const bool toolsEnabled = false, std::string* toolParseError = nullptr){
 	try{
-		if(!isPartial && toolsEnabled && response.text.find("<parameter=") != std::string::npos){
-			auto normalized = response;
-			NormalizeXmlToolBoolParameters(normalized);
-			return common_chat_parse(normalized, false, syntax);
-		}
 		return common_chat_parse(response, isPartial, syntax);
 	} catch(const std::exception& e){
 		if(!isPartial && toolsEnabled && toolParseError) *toolParseError = e.what();
@@ -446,13 +418,13 @@ static StudError GenerateWithToolsPrompt(const char* slotName, PromptMessage inp
 	std::vector<PromptMessage> messages{std::move(input)};
 	if(model->session.tools.empty()) return Generate(slotName, messages, predictionCount, callback, message);
 	const Stud::TokenCallbackFn tokenCallback = Stud::tokenCb;
-	bool toolCalled;
-	const auto addToolResult = [&](const std::string& toolMessage){
+	const auto addToolResult = [&](const common_chat_tool_call& toolCall, std::string toolMessage){
 		if(tokenCallback) tokenCallback(slotName, nullptr, toolMessage.c_str(), 0, LlamaMemSize(slotName), 0, 1);
-		messages.push_back(PromptMessage());
-		messages.back().message.role = "tool";
-		messages.back().message.content = toolMessage;
-		toolCalled = true;
+		auto& result = messages.emplace_back().message;
+		result.role = "tool";
+		result.content = std::move(toolMessage);
+		result.tool_name = toolCall.name;
+		result.tool_call_id = toolCall.id;
 	};
 	do{
 		std::string toolParseError;
@@ -461,28 +433,30 @@ static StudError GenerateWithToolsPrompt(const char* slotName, PromptMessage inp
 		if(!model->session.lane.messages.size()) return StudError::Success;
 		messages.clear();
 		try{
-			toolCalled = false;
-			if(!toolParseError.empty()) addToolResult("{\"error\":\"Unable to parse tool call: " + JsonEscape(toolParseError) + "\"}");
-			for(common_chat_tool_call& toolCall : message.tool_calls){
+			if(!toolParseError.empty()){
+				auto& feedback = messages.emplace_back().message;
+				feedback.role = "user";
+				feedback.content = "{\"error\":\"Unable to parse tool call: " + JsonEscape(toolParseError) + "\"}";
+				if(tokenCallback) tokenCallback(slotName, nullptr, feedback.content.c_str(), 0, LlamaMemSize(slotName), 0, 4);
+			}
+			for(const auto& toolCall : message.tool_calls){
 				if(model->session.stop.load()) return StudError::Success;
 				const auto toolCallMessage = "Tool name: " + toolCall.name + "\r\nTool ID: " + toolCall.id + "\r\nTool arguments: " + toolCall.arguments;
 				if(tokenCallback) tokenCallback(slotName, nullptr, toolCallMessage.c_str(), 0, LlamaMemSize(slotName), 0, 3);
 				const auto handler = model->session.toolHandlers.find(toolCall.name);
+				std::string toolMessage;
 				if(handler != model->session.toolHandlers.end()){
-					std::string toolMessage;
 					try{ toolMessage = handler->second(slotName, toolCall.arguments.c_str()); } catch(const std::exception& e){ toolMessage = "{\"error\":\"Tool execution failed: " + JsonEscape(e.what()) + "\"}"; } catch(...){ toolMessage = "{\"error\":\"Tool execution failed\"}"; }
-					addToolResult(toolMessage);
-				} else{
-					std::string toolMessage;
-					if(TryExecuteMcpTool(toolCall, toolMessage)) addToolResult(toolMessage);
-					else if(TryExecuteManagedTool(slotName, toolCall, toolMessage)) addToolResult(toolMessage);
+				} else if(!TryExecuteMcpTool(toolCall, toolMessage) && !TryExecuteManagedTool(slotName, toolCall, toolMessage)){
+					continue;
 				}
+				addToolResult(toolCall, std::move(toolMessage));
 			}
 		} catch(const std::exception& e){
 			Stud::Internal::LastErrorMessage() = e.what();
 			return StudError::ChatParseError;
 		}
-	} while(toolCalled);
+	} while(!messages.empty());
 	return StudError::Success;
 }
 static std::string BuildApiResponseJson(const common_chat_msg& message, const ApiUsage& usage){

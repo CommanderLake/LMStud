@@ -408,15 +408,18 @@ namespace LMStud{
 		private static void TokenCallback(string slotName, string think, string message, int tokenCount, int tokensTotal, double ftTime, int tool){
 			var elapsed = SwRate.Elapsed.TotalSeconds;
 			if(elapsed >= 1.0) SwRate.Restart();
-			if(tool > 0){// 1 == tool output, 2 = CMD output stream, 3 = tool call details
+			if(tool > 0){// 1 = tool output, 2 = CMD output stream, 3 = tool call details, 4 = tool parse feedback
 				try{
 					MainForm.BeginInvoke(new MethodInvoker(() => {
-						var displayMessage = Tools.FormatToolMessageForDisplay(tool, message);
+						var parseFeedback = tool == 4;
+						var toolOutput = tool == 1 || parseFeedback;
+						var displayMessage = Tools.FormatToolMessageForDisplay(toolOutput ? 1 : tool, message);
 						if(_cntToolMsg == null){
-							_cntToolMsg = MainForm.AddMessage(MessageRole.Tool, "", displayMessage, null, null, tool == 1);
+							_cntToolMsg = MainForm.AddMessage(parseFeedback ? MessageRole.User : MessageRole.Tool, "", displayMessage, null, null, toolOutput);
 							switch(tool){
 								case 1:
 								case 2:
+								case 4:
 									_cntToolMsg.Speaker = Resources.Tool_Output;
 									break;
 								case 3:
@@ -424,10 +427,10 @@ namespace LMStud{
 									break;
 							}
 						} else{ _cntToolMsg.UpdateText("", displayMessage); }
-						if(tool == 1) _cntToolMsg.ApiContent = message ?? "";
+						if(toolOutput) _cntToolMsg.ApiContent = message ?? "";
 						_cntAssMsg = null;
 						MainForm.labelTokens.Text = FormatTokenLabel(slotName, tokensTotal);
-						if(tool == 1 || tool == 3) _cntToolMsg = null;
+						if(toolOutput || tool == 3) _cntToolMsg = null;
 					}));
 				} catch(ObjectDisposedException){}
 				return;
