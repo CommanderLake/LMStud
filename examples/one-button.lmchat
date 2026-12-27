@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "draft": "I'm deaf. I get in halfway through someone else's booking. How do I select floor seven without changing their stop?",
+  "messages": [
+    {
+      "role": 0,
+      "speaker": "Passenger",
+      "text": "Design a lift for a ten-storey building. Inside the lift there's one button, no screen and no voice control. How do I choose my floor?"
+    },
+    {
+      "role": 1,
+      "speaker": "Designer",
+      "text": "**Count the presses.**\n\nPress once for floor one, twice for floor two and so on. After three seconds of silence, the lift sets off."
+    },
+    {
+      "role": 0,
+      "speaker": "Passenger",
+      "text": "I press seven times. The doors are still open and somebody else gets in. How do they know I've finished?"
+    },
+    {
+      "role": 1,
+      "speaker": "Designer",
+      "text": "Add a bell. One short ding acknowledges each press. A long ding confirms the booking and resets the counter for the next passenger."
+    }
+  ]
+}

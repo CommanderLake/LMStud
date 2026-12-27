@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1440" height="320" viewBox="0 0 360 80" shape-rendering="crispEdges">
+  <title>LM Stud</title>
+  <desc>Two pixel-art llamas trade messages across a mountain valley at dusk.</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#0e1436"/>
+      <stop offset=".46" stop-color="#343580"/>
+      <stop offset=".78" stop-color="#9260ae"/>
+      <stop offset="1" stop-color="#ffad86"/>
+    </linearGradient>
+    <linearGradient id="ice" x2="0" y2="1">
+      <stop stop-color="#ffffff"/>
+      <stop offset=".55" stop-color="#ffffff"/>
+      <stop offset=".55" stop-color="#d6f6ff"/>
+      <stop offset="1" stop-color="#a5eeff"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff6b6"/>
+      <stop offset=".55" stop-color="#ffdf72"/>
+      <stop offset=".55" stop-color="#ffca5e"/>
+      <stop offset="1" stop-color="#ffab53"/>
+    </linearGradient>
+    <path id="spark" d="M0-2h1v2h2v1H1v2H0V1h-2V0h2z"/>
+    <path id="pine" d="M0 0h1v3h1v2h1v2H2v1h1v2h1v2H3v1h1v2h1v2H1v3H0v-3h-4v-2h1v-2h1v-1h-1v-2h1V8h1V7h-1V5h1V3h1z"/>
+    <g id="llama">
+      <!-- Wool, ears and tail -->
+      <path fill="#101833" d="M19 0h4v2h1v4h2V3h1V1h4v7h-1v2h2v3h5v2h2v6h-2v2h-8v13h-1v2h-1v7h-6v-6h-3v5h-5v-5h-2v6H5v-8H3v-9H1v-2H0v-6h4v2h2v2h11V12h1V9h2V7h-1z"/>
+      <path fill="#bdb6d9" d="M27 4h1V2h2v5h-1v2h-2zM13 36h4v6h-3zM18 37h3v6h-2v-4h-1z"/>
+      <path fill="#fff6de" d="M20 1h2v2h1v4h4v1h2v3h2v3h5v2h2v4h-2v2h-9v12h-1v3h-1v6h-3v-6H10v6H6v-7H4v-9H2v-2H1v-4h2v2h2v2h13V13h1v-3h2V7h-1z"/>
+      <path fill="#ded0df" d="M18 13h2v5h1v6h-2v3h-5v-2h4zM4 31h2v2h2v1h5v1h8v-1h5v-2h2v4h-1v1h-1v6h-2v-6h-1v-1H11v1h-1v6H8v-6H6v-2H4z"/>
+      <path fill="#fff" d="M21 8h6v1h2v2h-5v1h-4v-2h1zM7 25h5v1H7zM6 27h1v2H6z"/>
+      <!-- Face -->
+      <path fill="#f19a9b" d="M21 3h1v4h-1zM23 17h3v2h-3z"/>
+      <path fill="#edc4b9" d="M31 15h6v1h1v4h-2v1h-6v-4h1z"/>
+      <path fill="#14162f" d="M26 12h3v4h-3zM35 15h3v2h-2v1h-1zM32 19h3v1h-3zM35 18h1v1h-1z"/>
+      <path fill="#fff" d="M26 12h1v1h-1z"/>
+      <!-- Scarf, coloured by the speaker -->
+      <path fill="#111736" d="M16 20h5v1h8v6h-5v5h-6v-6h-2z"/>
+      <path d="M17 21h4v1h7v4h-5v5h-4v-6h-2z"/>
+      <path fill="#fff" opacity=".68" d="M18 22h2v1h-2zM21 23h6v1h-6zM19 28h4v1h-4z"/>
+      <path fill="#182857" opacity=".4" d="M19 25h4v2h-4zM24 25h4v1h-4z"/>
+    </g>
+    <g id="message">
+      <path fill="#131936" d="M2 0h20v2h2v12h-2v2H8v2H6v2H2v-4H0V2h2z"/>
+      <path d="M3 1h18v2h2v10h-2v2H7v2H5v1H4v-3H3v-2H1V3h2z"/>
+    </g>
+    <!-- Hand-lettered so the title needs no installed fonts. -->
+    <path id="lm" d="M0 0h3v8h5v3H0z M9 0h3v1h1v2h1v2h1V3h1V1h1V0h3v11h-3V5h-1v2h-1v1h-1V7h-1V5h-1v6H9z"/>
+    <path id="stud" fill-rule="evenodd" d="M26 0h8v2h-6v2h5v1h1v5h-1v1h-8V9h6V7h-5V6h-1V1h1z
+      M36 1h3v2h3v2h-3v4h3v2h-5v-1h-1V5h-1V3h1z
+      M43 3h3v6h2V3h3v8h-7v-1h-1z
+      M57 0h3v11h-7v-1h-1V4h1V3h4z M55 5v4h2V5z"/>
+    <g id="title"><use xlink:href="#lm"/><use xlink:href="#stud"/></g>
+  </defs>
+
+  <path fill="url(#sky)" d="M0 0h360v80H0z"/>
+  <g fill="#b5ddff">
+    <path d="M6 6h1v1H6zM14 25h1v1h-1zM32 16h1v1h-1zM52 4h1v1h-1zM86 21h1v1h-1zM117 9h1v1h-1zM147 17h1v1h-1zM167 6h1v1h-1zM192 12h1v1h-1zM225 5h1v1h-1zM258 15h1v1h-1zM300 6h1v1h-1zM322 19h1v1h-1zM347 9h1v1h-1zM355 26h1v1h-1z"/>
+    <use xlink:href="#spark" x="22" y="10"/>
+    <use xlink:href="#spark" x="94" y="8"/>
+    <use xlink:href="#spark" x="207" y="15"/>
+    <use xlink:href="#spark" x="279" y="5"/>
+    <use xlink:href="#spark" x="337" y="20"/>
+  </g>
+  <g fill="#ffdc94">
+    <use xlink:href="#spark" x="136" y="8"/>
+    <use xlink:href="#spark" x="244" y="11"/>
+    <use xlink:href="#spark" x="79" y="42"/>
+    <use xlink:href="#spark" x="284" y="38"/>
+    <path d="M46 12h1v1h-1zM84 31h1v1h-1zM175 16h1v1h-1zM270 28h1v1h-1zM315 9h1v1h-1z"/>
+  </g>
+
+  <!-- The valley -->
+  <path fill="#66549e" d="M0 34h7v3h4v4h5v3h5v4h9v7h32v-3h6v-3h4v3h4v3h4v3h9v3h14v-3h8v2h5v3h9v4h15v-2h10v2h8v3h20v-2h10v-2h15v-3h6v-3h8v3h13v-2h9v-3h7v-3h6v-2h7v3h5v2h10v-3h5v-3h5v-3h4v-3h5v3h4v2h5v3h10V40h13v-4h5v-3h7v47H0z"/>
+  <path fill="#3d3e82" d="M0 47h50v5h7v3h5v3h9v2h11v-2h7v-3h6v3h5v3h6v2h5v2h9v3h7v2h16v2h12v3h49v-2h8v-2h6v-2h10v-2h7v-1h9v-3h6v-3h5v-2h6v3h8v2h13v-3h9v-3h6v-3h9v-4h44v30H0z"/>
+  <path fill="#232e64" d="M0 42h12v5h10v7h18v4h16v2h9v2h9v2h12v2h13v2h8v3h8v1h11v2h14v2h14v2h58v-2h18v-2h9v-3h10v-2h11v-3h8v-2h10v-2h16v-4h13v-5h19v-6h15v-5h9v38H0z"/>
+  <g fill="#121d43">
+    <use xlink:href="#pine" transform="translate(3 34) scale(2)"/>
+    <use xlink:href="#pine" transform="translate(15 47) scale(1.25)"/>
+    <use xlink:href="#pine" x="69" y="55"/>
+    <use xlink:href="#pine" x="83" y="59"/>
+    <use xlink:href="#pine" x="272" y="59"/>
+    <use xlink:href="#pine" x="283" y="54"/>
+    <use xlink:href="#pine" transform="translate(347 46) scale(1.25)"/>
+    <use xlink:href="#pine" transform="translate(357 33) scale(2)"/>
+    <path d="M0 61h12v3h8v3h35v2h9v2h16v2h12v2h13v2h18v2h18v1H0zM360 61h-12v3h-8v3h-36v2h-15v2h-11v2h-10v2h-16v2h-13v2h-17v1h138z"/>
+  </g>
+  <path fill="#0b142f" d="M0 65h18v2h35v2h9v2h5v4h-5v5H0zM360 65h-18v2h-35v2h-9v2h-5v4h5v5h62z"/>
+  <path fill="#3da5a2" d="M0 64h18v2h35v2h9v2h5v2h-7v-2H49v-1H23v1h-9v-3H0zM360 64h-18v2h-35v2h-9v2h-5v2h7v-2h11v-1h26v1h9v-3h14z"/>
+  <path fill="#ffc56b" d="M9 62h2v2H9zM14 60h2v2h-2zM55 65h2v2h-2zM300 65h2v2h-2zM346 61h2v2h-2zM353 62h2v2h-2z"/>
+
+  <use xlink:href="#llama" transform="translate(20 22)" fill="#25dcd2"/>
+  <use xlink:href="#llama" transform="translate(340 22) scale(-1 1)" fill="#ff715f"/>
+  <use xlink:href="#message" x="56" y="10" fill="#87f9ed"/>
+  <use xlink:href="#message" transform="translate(304 10) scale(-1 1)" fill="#ffba9f"/>
+  <path fill="#102346" d="M62 17h3v3h-3zM67 17h3v3h-3zM72 17h3v3h-3zM286 14h3v5h-3zM286 20h3v2h-3zM292 14h5v1h1v3h-2v1h-2v-2h2v-1h-3v1h-2v-2h1zM294 20h2v2h-2z"/>
+
+  <g transform="translate(90 22) scale(3)">
+    <use xlink:href="#title" y="1" fill="#101537" stroke="#101537" stroke-width="1.5"/>
+    <use xlink:href="#title" fill="#101537" stroke="#101537" stroke-width="1.5"/>
+    <use xlink:href="#lm" y="1" fill="#4789c0"/>
+    <use xlink:href="#stud" y="1" fill="#bc5852"/>
+    <use xlink:href="#lm" fill="url(#ice)"/>
+    <use xlink:href="#stud" fill="url(#gold)"/>
+  </g>
+</svg>

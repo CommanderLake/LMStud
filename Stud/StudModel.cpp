@@ -500,11 +500,11 @@ StudError CreateContextWithDraftModel(const char* slotName,
 	}
 	return result;
 }
-StudError CreateSampler(const char* slotName, const float minP, const float topP, const int topK, const float temperature, const float repeatPenalty){
+StudError CreateSampler(const char* slotName, const float minP, const float topP, const int topK, const float temp, const float repeatPenalty){
 	const auto model = GetModel(slotName);
 	std::lock_guard<std::recursive_mutex> lock(model->runtimeMutex);
 	auto& session = model->session;
-	const Stud::SamplingOptions options{minP, topP, topK, temperature, repeatPenalty};
+	const Stud::SamplingOptions options{minP, topP, topK, temp, repeatPenalty};
 	const auto result = Stud::Internal::CreateSampler(session.vocab, options, session.lane.cachedTokens, session.lane.sampler);
 	if(result == StudError::Success) session.sampling = options;
 	return result;
