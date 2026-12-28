@@ -54,7 +54,7 @@ namespace LMStud{
 		internal static bool WebpageFetchEnable;
 		internal static string WhisperModel;
 		internal static float WhisperTemp;
-		internal static bool WhisperUseGPU;
+		internal static int SpeechGpuIndex = -1;
 		internal static readonly ConcurrentDictionary<string, ListViewItem> LoadedLocalSlots = new ConcurrentDictionary<string, ListViewItem>(StringComparer.OrdinalIgnoreCase);
 		internal static readonly string[] ReasoningEffortValues ={ null, "none", "low", "medium", "high", "xhigh" };
 		internal static readonly string[] ReasoningSummaryValues ={ null, "auto", "concise", "detailed" };

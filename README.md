@@ -63,7 +63,8 @@ Two local slots with the same GGUF and matching load settings share the weights.
 <summary><strong>Vision, voice and model settings</strong></summary>
 
 - **Vision** — Put exactly one matching `mmproj*.gguf` beside the text model. Load the model, look for `[vision]` in the status bar, then paste or drop an image into the input box. A web image link stays text for a local model.
-- **Voice** — Choose a `whisper.cpp` model under **Settings → Voice Input**. On the Chat tab, **Voice input** listens and **TTS** reads replies using Windows speech synthesis.
+- **Voice models** — Select **Speech** on the **Hugging Face** tab to browse Whisper, Parakeet and Silero VAD models. Search by name, enter an `owner/repository` or paste a repository URL. Clear the search and click **Go** to return to the suggestions.
+- **Voice input** — Under **Settings → Voice Input**, choose a Whisper or Parakeet model, select **CPU** or a GPU under **Device**, then click **Apply**. LM Stud detects the engine from the file. For Parakeet, use a GGML `.bin` from [ggml-org/parakeet-GGUF](https://huggingface.co/ggml-org/parakeet-GGUF/tree/main). Language and temperature apply only to Whisper. If the selected GPU is unavailable, transcription falls back to the CPU. Basic VAD and Silero VAD always use the CPU. On the Chat tab, **Voice input** listens and **TTS** reads replies using Windows speech synthesis.
 - **Hardware** — In **Models → Slots**, choose **Automatic**, **Selected devices** or **No model offload** for a local slot. Use **Save Selected** and reload the slot. Adjust GPU layers, context size, Flash Attention and K/V cache types in **Settings**.
 - **Per-model settings** — Select a GGUF to inspect **Metadata**, extract its Jinja template or override the global settings under **Model Settings**. LM Stud uses the slot’s prompt override first, then the model’s, then the global prompt.
 - **Speculative decoding** — For a model with an MTP head, set **MTP Draft Tokens** above zero. For a matching DSpark or DFlash2 GGUF, pick the target model first and use **Model Settings → Speculative draft model**. External drafts need a text-only context. If the draft fails to load, LM Stud reports why and continues with the target.
@@ -143,7 +144,7 @@ cmake --build build --config Release
 
 This example targets AVX2 and BMI2 CPUs. For NVIDIA offload, set `GGML_CUDA=ON` with a compatible CUDA toolkit and driver. Keep the headers, import libraries and DLLs from the same build.
 
-Build [whisper.cpp](https://github.com/ggml-org/whisper.cpp) as an x64 shared library. Stud links `whisper.lib` even when voice input is off. Install the remaining static dependencies with vcpkg.
+Build [whisper.cpp](https://github.com/ggml-org/whisper.cpp) 1.9.6 as an x64 shared library. Build both the `whisper` and `parakeet` targets. Stud links both import libraries. Install the remaining static dependencies with vcpkg.
 
 ```bat
 vcpkg install sdl2:x64-windows-static curl[openssl]:x64-windows-static
@@ -151,7 +152,7 @@ vcpkg install sdl2:x64-windows-static curl[openssl]:x64-windows-static
 
 **2. Point Stud at your builds.** Open [LM Stud.sln](./LM%20Stud.sln), restore NuGet packages for the tests and select **Release** for **x64**. Under **Stud → Properties → VC++ Directories**, replace the machine-specific include and library paths for llama.cpp (including `common`, `ggml` and `tools\mtmd`), whisper.cpp and vcpkg. Check each configuration you use. The supplied `ReleaseCUDA12` configuration looks for a `RelWithDebInfo` build of llama.cpp.
 
-**3. Build the solution.** Stud copies itself and the runtime DLLs it finds via `llama.lib` to `LM Stud\bin\x64\Release`. Copy the matching `whisper.dll` beside `LM Stud.exe`. For a custom layout, check that `llama.dll`, `llama-common.dll`, `mtmd.dll`, `ggml*.dll` and any required CUDA DLLs are there too.
+**3. Build the solution.** Stud copies itself and the runtime DLLs it finds via `llama.lib` to `LM Stud\bin\x64\Release`. Copy the matching `whisper.dll` beside `LM Stud.exe`. Include `parakeet.dll` there too for Parakeet transcription. Stud loads it only when needed. For a custom layout, check that `llama.dll`, `llama-common.dll`, `mtmd.dll`, `ggml*.dll` and any required CUDA DLLs are there too.
 
 </details>
 

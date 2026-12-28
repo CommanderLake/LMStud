@@ -28,6 +28,7 @@ namespace LMStud.Properties {
         internal static string Chat_File_Busy => ResourceManager.GetString("Chat_File_Busy", resourceCulture);
         internal static string Invalid_Chat_Archive => ResourceManager.GetString("Invalid_Chat_Archive", resourceCulture);
         internal static string Unsupported_Chat_Archive_Version => ResourceManager.GetString("Unsupported_Chat_Archive_Version", resourceCulture);
+        internal static string Download_Invalid_Speech_Model => ResourceManager.GetString("Download_Invalid_Speech_Model", resourceCulture);
         internal static string Download_Invalid_GGUF => ResourceManager.GetString("Download_Invalid_GGUF", resourceCulture);
         internal static string Download_Invalid_Path => ResourceManager.GetString("Download_Invalid_Path", resourceCulture);
         internal static string Downloaded_GGUF_Parts => ResourceManager.GetString("Downloaded_GGUF_Parts", resourceCulture);
@@ -570,6 +571,8 @@ namespace LMStud.Properties {
             }
         }
         
+        internal static string Error_loading_Parakeet_model { get { return ResourceManager.GetString("Error_loading_Parakeet_model", resourceCulture); } }
+        internal static string Parakeet_unavailable { get { return ResourceManager.GetString("Parakeet_unavailable", resourceCulture); } }
         /// <summary>
         ///   Looks up a localized string similar to Error loading Whisper model.
         /// </summary>
@@ -616,7 +619,7 @@ namespace LMStud.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Error Whisper model not found.
+        ///   Looks up a localized string similar to Speech model not found.
         /// </summary>
         internal static string Error_Whisper_model_not_found {
             get {

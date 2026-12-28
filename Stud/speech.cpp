@@ -1,352 +1,455 @@
 #define _USE_MATH_DEFINES
 #include "speech.h"
-#include "StudError.h"
-#include <windows.h>
-#include <thread>
-#include <atomic>
-#include <llama.h>
-#include <vector>
-#include <string>
-#include <regex>
-#include <sstream>
-#include <cstring>
-#include <cctype>
+#define SDL_MAIN_HANDLED
+#include "common-sdl.h"
+#include <whisper.h>
+#include <parakeet.h>
+#pragma comment(lib, "winmm.lib")
+#pragma comment(lib, "imm32.lib")
+#pragma comment(lib, "version.lib")
+#pragma comment(lib, "setupapi.lib")
+#pragma comment(lib, "cfgmgr32.lib")
+#ifdef NDEBUG
+#pragma comment(lib, "manual-link\\SDL2main.lib")
+#pragma comment(lib, "SDL2-static.lib")
+#else
+#pragma comment(lib, "manual-link\\SDL2maind.lib")
+#pragma comment(lib, "SDL2-staticd.lib")
+#endif
+#pragma comment(lib, "whisper.lib")
+#pragma comment(lib, "parakeet.lib")
+#pragma comment(lib, "delayimp.lib")
+#include <filesystem>
 #include <fstream>
-static std::mutex _committedMutex;
-static std::atomic<bool> _wakeWordDetected{false};
-static bool _gpuOomSpeech = false;
-static void WhisperLogDisable(ggml_log_level level, const char* text, void* userData){}
-static void GPUOomLogCallbackSpeech(ggml_log_level level, const char* text, void* userData){
-	fputs(text, stderr);
-	fflush(stderr);
-	if(level == GGML_LOG_LEVEL_ERROR || level == GGML_LOG_LEVEL_WARN){
-		const std::string_view msg(text);
-		if(msg.find("out of memory") != std::string_view::npos) _gpuOomSpeech = true;
-		if(msg.find("failed to allocate") != std::string_view::npos) _gpuOomSpeech = true;
+#include "StudState.h"
+#include <delayimp.h>
+#include <algorithm>
+#include <atomic>
+#include <cctype>
+#include <cmath>
+#include <cstring>
+#include <cstdio>
+#include <memory>
+#include <numeric>
+#include <sstream>
+#include <string_view>
+#include <thread>
+namespace {
+	static_assert(PARAKEET_SAMPLE_RATE == WHISPER_SAMPLE_RATE, "Both speech engines share a capture stream");
+	constexpr int stepSamples = 4 * 512;
+	constexpr int stepMs = stepSamples * 1000 / WHISPER_SAMPLE_RATE;
+	constexpr int maxSamples = WHISPER_CHUNK_SIZE * WHISPER_SAMPLE_RATE;
+	constexpr int paddingSteps = 2; // 256 ms on either side of speech.
+	constexpr int previewSteps = 4; // 512 ms between live updates.
+	constexpr int phrasePauseSteps = 10; // 1.28 seconds of silence.
+	struct SpeechSettings{
+		const char* language = "en";
+		std::string wakeCommand;
+		float wakeSimilarity = 0.8f;
+		float vadThreshold = 0.5f;
+		float freqThreshold = 100.0f;
+		float temperature = 0.0f;
+		int silenceTimeoutMs = 2000;
+	};
+	std::mutex settingsMutex;
+	SpeechSettings settings;
+	std::string committed;
+	std::atomic<WhisperCallbackFn> whisperCallback{nullptr};
+	std::atomic<SpeechEndCallbackFn> speechEndCallback{nullptr};
+
+	std::mutex modelMutex;
+	std::unique_ptr<whisper_context, decltype(&whisper_free)> whisperContext(nullptr, whisper_free);
+	std::unique_ptr<parakeet_context, decltype(&parakeet_free)> parakeetContext(nullptr, parakeet_free);
+	std::unique_ptr<whisper_vad_context, decltype(&whisper_vad_free)> vad(nullptr, whisper_vad_free);
+	std::unique_ptr<audio_async> capture;
+	whisper_full_params whisperParams{};
+	parakeet_full_params parakeetParams{};
+	std::atomic<bool> running{false};
+	std::thread worker;
+	bool LoadParakeetLibrary(){
+		__try{
+			return SUCCEEDED(__HrLoadAllImportsForDll("parakeet.dll"));
+		} __except(GetExceptionCode() == VcppException(ERROR_SEVERITY_ERROR, ERROR_MOD_NOT_FOUND)
+				|| GetExceptionCode() == VcppException(ERROR_SEVERITY_ERROR, ERROR_PROC_NOT_FOUND)
+				? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH){
+			return false;
+		}
 	}
-}
-LONG WINAPI ExceptionHandler(EXCEPTION_POINTERS* exceptionInfo){
-	if(exceptionInfo->ExceptionRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION){
-		_gpuOomSpeech = true;
-		return EXCEPTION_EXECUTE_HANDLER;
+	bool AbortSpeech(void*){ return !running.load(); }
+	std::atomic<bool> gpuOom{false};
+	void SpeechLog(ggml_log_level level, const char* text, void*){
+		if(!text || (level != GGML_LOG_LEVEL_ERROR && level != GGML_LOG_LEVEL_WARN)) return;
+		const std::string_view message(text);
+		if(message.find("out of memory") != std::string_view::npos || message.find("failed to allocate") != std::string_view::npos || message.find("cudaMalloc failed") != std::string_view::npos) gpuOom = true;
+		fputs(text, stderr);
 	}
-	return EXCEPTION_CONTINUE_SEARCH;
-}
-StudError LoadWhisperModel(const char* modelPath, const int nThreads, const bool useGPU, const bool useVAD, const char* vadModel){
-	UnloadWhisperModel();
-	whisper_context_params cparams = whisper_context_default_params();
-	cparams.use_gpu = useGPU;
-	_gpuOomSpeech = false;
-	const auto oldHandler = SetUnhandledExceptionFilter(ExceptionHandler);
-	ggml_log_set(GPUOomLogCallbackSpeech, nullptr);
-	_whisperCtx = whisper_init_from_file_with_params(modelPath, cparams);
-	ggml_log_set(nullptr, nullptr);
-	SetUnhandledExceptionFilter(oldHandler);
-	if(!_whisperCtx) return _gpuOomSpeech ? StudError::GpuOutOfMemory : StudError::CantLoadWhisperModel;
-	_wparams = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
-	_wparams.n_threads = nThreads;
-	_wparams.tdrz_enable = false;
-	_wparams.temperature = _temp;
-	_wparams.print_progress = false;
-	_wparams.print_timestamps = false;
-	_wparams.no_timestamps = true;
-	_wparams.suppress_nst = true;
-	_wparams.single_segment = true;
-	if(useVAD && vadModel && std::strlen(vadModel) > 0){
-		_wparams.vad = useVAD;
-		_vadModel = vadModel;
-		_wparams.vad_model_path = _vadModel.c_str();
-		_wparams.vad_params.max_speech_duration_s = _voiceDurationMS / 1000.0f;
-		_wparams.vad_params.threshold = _vadThreshold;
-		whisper_vad_context_params vadCParams = whisper_vad_default_context_params();
-		vadCParams.n_threads = nThreads;
-		vadCParams.use_gpu = false;
-		_vadCtx = whisper_vad_init_from_file_with_params(_vadModel.c_str(), vadCParams);
-		if(!_vadCtx) return StudError::CantLoadVADModel;
-	}
-	_audioCapture = new audio_async(_voiceDurationMS);
-	if(!_audioCapture->init(-1, WHISPER_SAMPLE_RATE)){
-		delete _audioCapture;
-		_audioCapture = nullptr;
-		return StudError::CantInitAudioCapture;
-	}
-	whisper_log_set(WhisperLogDisable, nullptr);
-	return StudError::Success;
-}
-void UnloadWhisperModel(){
-	if(_audioCapture){
-		_audioCapture->pause();
-		delete _audioCapture;
-		_audioCapture = nullptr;
-	}
-	if(_vadCtx){
-		whisper_vad_free(_vadCtx);
-		_vadCtx = nullptr;
-	}
-	if(_whisperCtx){
-		whisper_free(_whisperCtx);
-		_whisperCtx = nullptr;
-	}
-}
-void HighPassFilter(std::vector<float>& data, const float cutoff, const float sampleRate){
-	const float rc = 1.0f / (2.0f * M_PI * cutoff);
-	const float dt = 1.0f / sampleRate;
-	const float alpha = dt / (rc + dt);
-	float y = data[0];
-	for(size_t i = 1; i < data.size(); i++){
-		y = alpha * (y + data[i] - data[i - 1]);
-		data[i] = y;
-	}
-}
-float _vadEnergy;
-bool VadSimple(std::vector<float>& pcmf32, const int sampleRate){
-	const int nSamples = pcmf32.size();
-	if(nSamples == 0){
-		_vadEnergy = 0.0f;
+	struct SpeechLoadLog{
+		std::lock_guard<std::mutex> lock{Stud::llamaLogMutex};
+		ggml_log_callback previous = nullptr;
+		void* userData = nullptr;
+		explicit SpeechLoadLog(const SpeechModelKind kind){
+			ggml_log_get(&previous, &userData);
+			gpuOom = false;
+			whisper_log_set(SpeechLog, nullptr);
+			if(kind == SpeechModelKind::Parakeet) parakeet_log_set(SpeechLog, nullptr);
+		}
+		~SpeechLoadLog(){ ggml_log_set(previous, userData); }
+	};
+	struct BasicVad{
+		float previousInput = 0.0f, previousOutput = 0.0f, average = -1.0f;
+		bool Detect(const std::vector<float>& audio, const SpeechSettings& options){
+			const float alpha = 1.0f / (1.0f + 2.0f * static_cast<float>(M_PI) * options.freqThreshold / WHISPER_SAMPLE_RATE);
+			float energy = 0.0f;
+			for(const float sample : audio){
+				previousOutput = options.freqThreshold > 0.0f ? alpha * (previousOutput + sample - previousInput) : sample;
+				previousInput = sample;
+				energy += std::abs(previousOutput);
+			}
+			energy /= static_cast<float>(audio.size());
+			if(average < 0.0f) average = energy;
+			const bool speech = energy > 0.0f && energy >= options.vadThreshold * (energy + average);
+			average += 0.013f * (energy - average);
+			return speech;
+		}
+	};
+	bool DetectSpeech(const std::vector<float>& audio, const float threshold){
+		if(!whisper_vad_detect_speech_no_reset(vad.get(), audio.data(), static_cast<int>(audio.size()))) return false;
+		const float* probs = whisper_vad_probs(vad.get());
+		const int count = whisper_vad_n_probs(vad.get());
+		for(int i = 0; i < count; ++i) if(probs[i] > threshold) return true;
 		return false;
 	}
-	if(_freqThreshold > 0.0f){ HighPassFilter(pcmf32, _freqThreshold, sampleRate); }
-	float energy = 0.0f;
-	for(int i = 0; i < nSamples; ++i){ energy += fabsf(pcmf32[i]); }
-	energy /= nSamples;
-	static float energyAvg = 0.0f;
-	if(energyAvg <= 0.0f) energyAvg = energy;
-	_vadEnergy = energy;
-	const float ratio = energyAvg > 0.0f ? energy / energyAvg : 0.0f;
-	const float prob = ratio / (ratio + 1.0f);
-	OutputDebugStringA(("VadSimple prob: " + std::to_string(prob) + "\n").c_str());
-	const bool speech = prob >= std::clamp(_vadThreshold, 0.0f, 1.0f);
-	energyAvg = 0.95f * energyAvg + 0.05f * energy;
-	return speech;
-}
-float Similarity(const std::string& s0, const std::string& s1){
-	const size_t len0 = s0.size() + 1;
-	const size_t len1 = s1.size() + 1;
-	std::vector<int> col(len1, 0);
-	std::vector<int> prevCol(len1, 0);
-	for(size_t i = 0; i < len1; i++){ prevCol[i] = i; }
-	for(size_t i = 0; i < len0; i++){
-		col[0] = i;
-		for(size_t j = 1; j < len1; j++){ col[j] = std::min(std::min(1 + col[j - 1], 1 + prevCol[j]), prevCol[j - 1] + (i > 0 && s0[i - 1] == s1[j - 1] ? 0 : 1)); }
-		col.swap(prevCol);
+	float Similarity(const std::string& a, const std::string& b){
+		const size_t length = std::max(a.size(), b.size());
+		if(length == 0) return 1.0f;
+		std::vector<size_t> row(b.size() + 1);
+		std::iota(row.begin(), row.end(), size_t{0});
+		for(size_t i = 1; i <= a.size(); ++i){
+			size_t diagonal = row[0];
+			row[0] = i;
+			for(size_t j = 1; j <= b.size(); ++j){
+				const size_t above = row[j];
+				row[j] = std::min({row[j - 1] + 1, above + 1, diagonal + (a[i - 1] != b[j - 1])});
+				diagonal = above;
+			}
+		}
+		return 1.0f - static_cast<float>(row.back()) / static_cast<float>(length);
 	}
-	const float dist = prevCol[len1 - 1];
-	return 1.0f - dist / std::max(s0.size(), s1.size());
-}
-static bool SavePCMBufferToWav(const std::vector<float>& pcm, const std::string& path, const int sampleRate){
-	if(pcm.empty()) return false;
-	std::ofstream out(path, std::ios::binary);
-	if(!out.is_open()) return false;
-	const uint16_t channels = 1;
-	const uint16_t bitsPerSample = 16;
-	const uint32_t byteRate = sampleRate * channels * bitsPerSample / 8;
-	const uint16_t blockAlign = channels * bitsPerSample / 8;
-	const uint32_t dataSize = static_cast<uint32_t>(pcm.size() * sizeof(int16_t));
-	const uint32_t riffSize = 36 + dataSize;
-	out.write("RIFF", 4);
-	out.write(reinterpret_cast<const char*>(&riffSize), sizeof(riffSize));
-	out.write("WAVE", 4);
-	out.write("fmt ", 4);
-	const uint32_t fmtSize = 16;
-	const uint16_t audioFormat = 1;
-	out.write(reinterpret_cast<const char*>(&fmtSize), sizeof(fmtSize));
-	out.write(reinterpret_cast<const char*>(&audioFormat), sizeof(audioFormat));
-	out.write(reinterpret_cast<const char*>(&channels), sizeof(channels));
-	out.write(reinterpret_cast<const char*>(&sampleRate), sizeof(sampleRate));
-	out.write(reinterpret_cast<const char*>(&byteRate), sizeof(byteRate));
-	out.write(reinterpret_cast<const char*>(&blockAlign), sizeof(blockAlign));
-	out.write(reinterpret_cast<const char*>(&bitsPerSample), sizeof(bitsPerSample));
-	out.write("data", 4);
-	out.write(reinterpret_cast<const char*>(&dataSize), sizeof(dataSize));
-	for(const float sample : pcm){
-		const float clamped = std::max(-1.0f, std::min(1.0f, sample));
-		const int16_t pcm16 = static_cast<int16_t>(clamped * std::numeric_limits<int16_t>::max());
-		out.write(reinterpret_cast<const char*>(&pcm16), sizeof(pcm16));
+	std::string Normalize(const std::string& text){
+		std::string result;
+		for(const unsigned char ch : text) if(!std::ispunct(ch)) result += static_cast<char>(std::tolower(ch));
+		return result;
 	}
-	return out.good();
-}
-bool StartSpeechTranscription(){
-	if(!_whisperCtx || !_audioCapture || _transcriptionThread.joinable()){ return false; }
-	_wakeWordDetected.store(false);
-	_transcriptionRunning.store(true);
-	_transcriptionThread = std::thread([]{
-		const int stepMs = 500;
-		const int nSamplesStep = stepMs * WHISPER_SAMPLE_RATE / 1000;
-		std::vector<float> pcmBuffer;
-		std::vector<float> pcmStep;
-		auto getWords = [](const std::string& s) -> std::vector<std::string>{
-			std::istringstream iss(s);
-			std::vector<std::string> words;
-			std::string w;
-			while(iss >> w) words.push_back(w);
-			return words;
-		};
-		auto joinRange = [](const std::vector<std::string>& v, size_t a, size_t b) -> std::string{
-			std::string out;
-			for(size_t i = a; i < b; ++i){
-				if(i > a) out += ' ';
-				out += v[i];
-			}
-			return out;
-		};
-		auto trimWakeWord = [](std::string& text){
-			if(_wakeCommand.empty()) return;
-			size_t pos = 0;
-			while(pos < text.size() && std::isspace(static_cast<unsigned char>(text[pos]))) ++pos;
-			std::string lowerText = text.substr(pos);
-			std::transform(lowerText.begin(), lowerText.end(), lowerText.begin(), [](unsigned char c){ return static_cast<char>(std::tolower(c)); });
-			std::string lowerWake = _wakeCommand;
-			std::transform(lowerWake.begin(), lowerWake.end(), lowerWake.begin(), [](unsigned char c){ return static_cast<char>(std::tolower(c)); });
-			if(lowerText.rfind(lowerWake, 0) == 0){
-				pos += lowerWake.size();
-				if(pos < text.size() && text[pos] == ',') ++pos;
-				while(pos < text.size() && std::isspace(static_cast<unsigned char>(text[pos]))) ++pos;
-				text.erase(0, pos);
-				if(!text.empty()) text[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(text[0])));
-			}
-		};
-		std::string pending;
-		std::string lastOutput;
-		int debugWavIndex = 0;
-		bool speaking = false;
-		auto lastSpeech = std::chrono::steady_clock::now();
-		_audioCapture->resume();
-		_audioCapture->clear();
-		while(_transcriptionRunning.load()){
-			while(_transcriptionRunning.load()){
-				_audioCapture->get(0, pcmStep);
-				if(static_cast<int>(pcmStep.size()) > 2 * nSamplesStep){
-					_audioCapture->clear();
-					continue;
-				}
-				if(static_cast<int>(pcmStep.size()) >= nSamplesStep){
-					_audioCapture->clear();
-					break;
-				}
-				std::this_thread::sleep_for(std::chrono::milliseconds(1));
-			}
-			if(!_transcriptionRunning.load()) break;
-			pcmBuffer.insert(pcmBuffer.end(), pcmStep.begin(), pcmStep.end());
-			bool hasSpeech = false;
-			if(_vadCtx){
-				if(whisper_vad_detect_speech(_vadCtx, pcmStep.data(), pcmStep.size())){
-					const int nProbs = whisper_vad_n_probs(_vadCtx);
-					const float* probs = whisper_vad_probs(_vadCtx);
-					for(int i = 0; i < nProbs; ++i){
-						if(probs[i] > 0.1f) OutputDebugStringA(("VAD prob " + std::to_string(probs[i]) + "/" + std::to_string(_wparams.vad_params.threshold) + "\n").c_str());
-						if(probs[i] > _wparams.vad_params.threshold){
-							hasSpeech = true;
-							break;
-						}
-					}
-				}
-			} else{ hasSpeech = VadSimple(pcmStep, WHISPER_SAMPLE_RATE); }
-			auto now = std::chrono::steady_clock::now();
-			if(!hasSpeech){
-				if(speaking && !pending.empty()){
-					OutputDebugStringA("Commit and clear\n");
-					speaking = false;
-					{
-						std::lock_guard<std::mutex> lock(_committedMutex);
-						_committed += pending;
-					}
-					//SavePCMBufferToWav(pcmBuffer, "E:\\speech\\pcmBuffer_debug_" + std::to_string(debugWavIndex++) + ".wav", WHISPER_SAMPLE_RATE);
-					pending.clear();
-					lastOutput.clear();
-					pcmBuffer.clear();
-					if(_whisperCallback) _whisperCallback(_committed.c_str());
-				}
-				if(_wakeWordDetected.load() && now - lastSpeech > std::chrono::milliseconds(_silenceTimeoutMs.load())){
-					speaking = false;
-					_wakeWordDetected.exchange(false);
-					std::lock_guard<std::mutex> lock(_committedMutex);
-					if(!_committed.empty()){ if(_speechEndCallback) _speechEndCallback(); }
-				}
-				continue;
-			}
-			speaking = true;
-			lastSpeech = now;
-			_wparams.prompt_tokens = nullptr;
-			_wparams.prompt_n_tokens = 0;
-			if(whisper_full(_whisperCtx, _wparams, pcmBuffer.data(), static_cast<int>(pcmBuffer.size())) != 0){ continue; }
-			std::string transcriptionResult;
-			const int nSegs = whisper_full_n_segments(_whisperCtx);
-			for(int i = 0; i < nSegs; ++i){
-				const char* seg = whisper_full_get_segment_text(_whisperCtx, i);
-				if(seg) transcriptionResult += seg;
-			}
-			if(!_wakeCommand.empty() && !_wakeWordDetected.load()){
-				auto normalize = [](const std::string& in) -> std::string{
-					std::string out;
-					out.reserve(in.size());
-					for(const char c : in){ if(!std::ispunct(static_cast<unsigned char>(c))){ out.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c)))); } }
-					return out;
-				};
-				const std::string normTrans = normalize(transcriptionResult);
-				const std::string normWake = normalize(_wakeCommand);
-				const auto transWords = getWords(normTrans);
-				const auto wakeWords = getWords(normWake);
-				float bestSim = -1.0f;
-				size_t bestStart = 0;
-				size_t bestEnd = 0;
-				for(size_t start = 0; start < transWords.size(); ++start){
-					const size_t maxEnd = std::min(transWords.size(), start + wakeWords.size() + static_cast<size_t>(2));
-					for(size_t end = start + 1; end <= maxEnd; ++end){
-						const std::string probe = joinRange(transWords, start, end);
-						const float sim = Similarity(probe, normWake);
-						if(sim > bestSim){
-							bestSim = sim;
-							bestStart = start;
-							bestEnd = end;
-						}
-					}
-				}
-				const std::string bestPhrase = joinRange(transWords, bestStart, bestEnd);
-				{
-					std::string msg = "Wake word probe: \"" + bestPhrase + "\" sim=" + std::to_string(bestSim) + " threshold=" + std::to_string(_wakeWordSim) + "\n";
-					OutputDebugStringA(msg.c_str());
-				}
-				if(bestSim < _wakeWordSim){
-					OutputDebugStringA("Wake word not detected\n");
-					continue;
-				}
-				OutputDebugStringA("Wake word detected\n");
-				const auto origWords = getWords(transcriptionResult);
-				if(bestEnd <= origWords.size()){ transcriptionResult = joinRange(origWords, bestEnd, origWords.size()); } else{ transcriptionResult.clear(); }
-				_wakeWordDetected.store(true);
-			} else if(_wakeCommand.empty()) _wakeWordDetected.store(true);
-			if(_wakeWordDetected.load()){
-				if(_committed.empty()) trimWakeWord(transcriptionResult);
-				pending = transcriptionResult;
-				std::string combined = _committed + pending;
-				if(combined != lastOutput){
-					lastOutput = combined;
-					if(_whisperCallback) _whisperCallback(combined.c_str());
+	bool StripWakeCommand(std::string& text, const SpeechSettings& options){
+		const std::string wake = Normalize(options.wakeCommand);
+		if(wake.empty()) return false;
+		const size_t maxWords = 3 + std::count(wake.begin(), wake.end(), ' ');
+		std::istringstream stream(text);
+		std::vector<std::string> words;
+		std::string word;
+		while(stream >> word) words.push_back(word);
+		float best = -1.0f;
+		size_t end = 0;
+		for(size_t i = 0; i < words.size() && best < 1.0f; ++i){
+			std::string phrase;
+			for(size_t j = i; j < std::min(words.size(), i + maxWords); ++j){
+				if(j > i) phrase += ' ';
+				phrase += Normalize(words[j]);
+				const float score = Similarity(phrase, wake);
+				if(score > best){
+					best = score;
+					end = j + 1;
 				}
 			}
 		}
-		_audioCapture->pause();
-	});
+		if(best < options.wakeSimilarity) return false;
+		text.clear();
+		for(size_t i = end; i < words.size(); ++i){
+			if(i > end) text += ' ';
+			text += words[i];
+		}
+		return true;
+	}
+	bool HasTokenLoop(const std::vector<int32_t>& tokens){
+		for(size_t period = 1; period * 3 <= tokens.size(); ++period){
+			size_t matches = 0;
+			for(size_t i = period; i < tokens.size(); ++i){
+				matches = tokens[i] == tokens[i - period] ? matches + 1 : 0;
+				if(matches >= 2 * period && matches + period >= 12) return true;
+			}
+		}
+		return false;
+	}
+	bool DecodeParakeet(const std::vector<float>& audio, std::string& text){
+		auto* ctx = parakeetContext.get();
+		if(parakeet_full(ctx, parakeetParams, audio.data(), static_cast<int>(audio.size())) != 0 || !running) return false;
+		std::vector<int32_t> tokens;
+		const int count = parakeet_full_n_segments(ctx);
+		for(int i = 0; i < count; ++i){
+			const int n = parakeet_full_n_tokens(ctx, i);
+			for(int j = 0; j < n; ++j) tokens.push_back(parakeet_full_get_token_id(ctx, i, j));
+			const char* segment = parakeet_full_get_segment_text(ctx, i);
+			if(segment) text += segment;
+		}
+		return !HasTokenLoop(tokens);
+	}
+	bool DecodeWhisper(const std::vector<float>& audio, bool final, const SpeechSettings& options, std::string& text){
+		auto current = whisperParams;
+		current.language = whisper_is_multilingual(whisperContext.get()) ? options.language : "en";
+		current.temperature = options.temperature;
+		if(current.temperature > 1.0f) current.temperature_inc = 0.0f;
+		if(!final){
+			const int positions = (static_cast<int>(audio.size()) + 4 * WHISPER_SAMPLE_RATE) / (2 * WHISPER_HOP_LENGTH);
+			current.audio_ctx = std::min(whisper_n_audio_ctx(whisperContext.get()), std::max(512, (positions + 255) / 256 * 256));
+			current.max_tokens = 8 + static_cast<int>(audio.size()) * 8 / WHISPER_SAMPLE_RATE;
+			current.temperature_inc = 0.0f;
+			current.greedy.best_of = 1;
+		}
+		if(whisper_full(whisperContext.get(), current, audio.data(), static_cast<int>(audio.size())) != 0 || !running) return false;
+		std::vector<int32_t> tokens;
+		const int count = whisper_full_n_segments(whisperContext.get());
+		for(int i = 0; i < count; ++i){
+			const int n = whisper_full_n_tokens(whisperContext.get(), i);
+			if(!final && n >= current.max_tokens) return false;
+			for(int j = 0; j < n; ++j) tokens.push_back(whisper_full_get_token_id(whisperContext.get(), i, j));
+			const char* segment = whisper_full_get_segment_text(whisperContext.get(), i);
+			if(segment) text += segment;
+		}
+		return !HasTokenLoop(tokens);
+	}
+	struct Transcript{
+		bool awake = false;
+		bool hasText = false;
+		std::string lastOutput;
+		void Update(const std::vector<float>& audio, const bool final, const SpeechSettings& options){
+			std::string text;
+			const bool valid = parakeetContext ? DecodeParakeet(audio, text) : DecodeWhisper(audio, final, options, text);
+			if(!running || (!valid && !final)) return;
+			const bool accepted = valid && (awake || options.wakeCommand.empty() || StripWakeCommand(text, options));
+			if(!accepted) text.clear();
+			text.erase(0, text.find_first_not_of(" \t\r\n"));
+			if(final && accepted){
+				awake = true;
+				if(!text.empty()) hasText = true;
+			}
+			if(text.empty() && (!final || lastOutput.empty())) return;
+			std::string combined;
+			{
+				std::lock_guard<std::mutex> lock(settingsMutex);
+				combined = committed;
+				if(!combined.empty() && !text.empty() && !std::isspace(static_cast<unsigned char>(combined.back()))) combined += ' ';
+				combined += text;
+				if(final) committed = combined;
+			}
+			if(combined != lastOutput){
+				lastOutput = combined;
+				if(const auto callback = whisperCallback.load()) callback(combined.c_str());
+			}
+		}
+		void End(){
+			awake = false;
+			if(hasText){
+				hasText = false;
+				if(const auto callback = speechEndCallback.load()) callback();
+			}
+		}
+	};
+	void Transcribe(){
+		std::vector<float> audio, step;
+		audio.reserve(maxSamples);
+		BasicVad basic;
+		Transcript transcript;
+		int voicedSteps = 0, silentSteps = 0;
+		size_t lastPreview = 0;
+		bool caughtUp = false;
+		if(vad) whisper_vad_reset_state(vad.get());
+		while(running && capture->read(stepSamples, step, caughtUp)){
+			SpeechSettings options;
+			{
+				std::lock_guard<std::mutex> lock(settingsMutex);
+				options = settings;
+			}
+			const bool speech = vad ? DetectSpeech(step, options.vadThreshold) : basic.Detect(step, options);
+			audio.insert(audio.end(), step.begin(), step.end());
+			if(speech){
+				++voicedSteps;
+				silentSteps = 0;
+			} else if(voicedSteps || transcript.awake){
+				++silentSteps;
+			}
+			const bool timeout = !speech && static_cast<int64_t>(silentSteps) * stepMs >= options.silenceTimeoutMs;
+			if(!voicedSteps){
+				if(audio.size() > paddingSteps * stepSamples) audio.erase(audio.begin(), audio.begin() + stepSamples);
+			} else{
+				const bool final = timeout || silentSteps >= phrasePauseSteps || audio.size() + stepSamples > maxSamples;
+				const bool preview = speech && caughtUp && voicedSteps >= previewSteps && audio.size() - lastPreview >= previewSteps * stepSamples;
+				if((final || preview) && (!vad || voicedSteps >= 2)){
+					if(final && silentSteps > paddingSteps) audio.resize(audio.size() - (silentSteps - paddingSteps) * stepSamples);
+					transcript.Update(audio, final, options);
+					lastPreview = audio.size();
+				}
+				if(final){
+					audio.clear();
+					voicedSteps = 0;
+					lastPreview = 0;
+					transcript.lastOutput.clear();
+					if(vad && !speech) whisper_vad_reset_state(vad.get());
+				}
+			}
+			if(running && timeout && transcript.awake) transcript.End();
+		}
+	}
+	void StopWorker(){
+		running = false;
+		if(worker.joinable()){
+			capture->pause();
+			worker.join();
+		}
+		std::lock_guard<std::mutex> lock(settingsMutex);
+		committed.clear();
+	}
+	void ReleaseModel(){
+		if(worker.joinable()) StopWorker();
+		capture.reset();
+		vad.reset();
+		whisperContext.reset();
+		parakeetContext.reset();
+	}
+}
+SpeechModelKind GetSpeechModelKind(const char* path){
+	if(!path || !*path) return SpeechModelKind::Unknown;
+	try{
+		std::ifstream file(std::filesystem::u8path(path).c_str(), std::ios::binary);
+		uint32_t header[18]{};
+		file.read(reinterpret_cast<char*>(header), sizeof(header));
+		if(file.gcount() < 14 * sizeof(uint32_t) || header[0] != GGML_FILE_MAGIC) return SpeechModelKind::Unknown;
+		if(header[1] == 10 && std::memcmp(header + 2, "silero-16k", 10) == 0) return SpeechModelKind::Silero;
+		// Vocabulary, audio/text widths, mel bands and the following filter bank.
+		if(header[1] >= 51864 && header[1] <= 51866 && header[2] && header[3] && header[3] == header[7]
+			&& header[4] && header[5] && header[6] && header[8] && header[9]
+			&& (header[10] == 80 || header[10] == 128) && header[12] == header[10] && header[13] == WHISPER_N_FFT / 2 + 1) return SpeechModelKind::Whisper;
+		if(file.gcount() != sizeof(header)) return SpeechModelKind::Unknown;
+		constexpr uint32_t limits[] = { 8192, 5000, 1024, 8, 24, 128, 0, 512, 8, 256, 9, 640, 2, 5, 10 };
+		for(size_t i = 0; i < std::size(limits); ++i){
+			if(limits[i] && (!header[i + 1] || header[i + 1] > limits[i])) return SpeechModelKind::Unknown;
+		}
+		if(header[3] % header[4] == 0 && header[16] == header[6] && header[17] == header[8] / 2 + 1) return SpeechModelKind::Parakeet;
+	} catch(const std::exception&){}
+	return SpeechModelKind::Unknown;
+}
+const char* GetWhisperLanguage(const int id, const char** name){
+	if(id < 0 || id > whisper_lang_max_id()) return nullptr;
+	if(name) *name = whisper_lang_str_full(id);
+	return whisper_lang_str(id);
+}
+void SetWhisperLanguage(const char* language){
+	const bool automatic = language && std::string_view(language) == "auto";
+	const int id = !automatic && language && *language ? whisper_lang_id(language) : -1;
+	std::lock_guard<std::mutex> lock(settingsMutex);
+	settings.language = automatic ? "auto" : id >= 0 ? whisper_lang_str(id) : "en";
+}
+StudError LoadWhisperModel(const char* modelPath, const int nThreads, const bool useGPU, const bool useVAD, const char* vadModel){
+	return LoadSpeechModel(modelPath, nThreads, useGPU ? 0 : -1, useVAD, vadModel);
+}
+StudError LoadSpeechModel(const char* modelPath, const int nThreads, const int gpuDevice, const bool useVAD, const char* vadModel){
+	std::lock_guard<std::mutex> lock(modelMutex);
+	const bool useGPU = gpuDevice >= 0;
+	ReleaseModel();
+	const auto kind = GetSpeechModelKind(modelPath);
+	if(kind != SpeechModelKind::Whisper && kind != SpeechModelKind::Parakeet) return StudError::CantLoadWhisperModel;
+	if(useVAD && GetSpeechModelKind(vadModel) != SpeechModelKind::Silero) return StudError::CantLoadVADModel;
+	if(kind == SpeechModelKind::Parakeet && !LoadParakeetLibrary()) return StudError::ParakeetUnavailable;
+	{
+		SpeechLoadLog log(kind);
+		if(kind == SpeechModelKind::Parakeet){
+			auto config = parakeet_context_default_params();
+			config.use_gpu = useGPU;
+			if(useGPU) config.gpu_device = gpuDevice;
+			parakeetContext.reset(parakeet_init_from_file_with_params(modelPath, config));
+			if(!parakeetContext) return useGPU && gpuOom ? StudError::GpuOutOfMemory : StudError::CantLoadParakeetModel;
+			parakeetParams = parakeet_full_default_params(PARAKEET_SAMPLING_GREEDY);
+			if(nThreads > 0) parakeetParams.n_threads = nThreads;
+			// Each preview replays the entire current utterance, including its previous prefix.
+			parakeetParams.no_context = true;
+			parakeetParams.abort_callback = AbortSpeech;
+		} else{
+			auto config = whisper_context_default_params();
+			config.use_gpu = useGPU;
+			if(useGPU) config.gpu_device = gpuDevice;
+			whisperContext.reset(whisper_init_from_file_with_params(modelPath, config));
+			if(!whisperContext) return useGPU && gpuOom ? StudError::GpuOutOfMemory : StudError::CantLoadWhisperModel;
+			whisperParams = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
+			if(nThreads > 0) whisperParams.n_threads = nThreads;
+			whisperParams.print_progress = false;
+			whisperParams.print_timestamps = false;
+			whisperParams.no_timestamps = true;
+			whisperParams.suppress_nst = true;
+			whisperParams.single_segment = true;
+			whisperParams.vad = false;
+			whisperParams.abort_callback = AbortSpeech;
+		}
+		if(useVAD){
+			auto vadConfig = whisper_vad_default_context_params();
+			if(nThreads > 0) vadConfig.n_threads = std::min(nThreads, vadConfig.n_threads);
+			vadConfig.use_gpu = false;
+			vad.reset(whisper_vad_init_from_file_with_params(vadModel, vadConfig));
+			if(!vad){
+				ReleaseModel();
+				return StudError::CantLoadVADModel;
+			}
+		}
+	}
+	capture = std::make_unique<audio_async>(WHISPER_CHUNK_SIZE * 1000);
+	if(!capture->init(-1, WHISPER_SAMPLE_RATE)){
+		ReleaseModel();
+		return StudError::CantInitAudioCapture;
+	}
+	return StudError::Success;
+}
+void UnloadWhisperModel(){
+	std::lock_guard<std::mutex> lock(modelMutex);
+	ReleaseModel();
+}
+bool StartSpeechTranscription(){
+	std::lock_guard<std::mutex> lock(modelMutex);
+	if((!whisperContext && !parakeetContext) || !capture || worker.joinable() || !capture->resume()) return false;
+	running = true;
+	try{ worker = std::thread(Transcribe); }
+	catch(const std::system_error&){
+		running = false;
+		capture->pause();
+		return false;
+	}
 	return true;
 }
 void StopSpeechTranscription(){
-	_transcriptionRunning.store(false);
-	if(_transcriptionThread.joinable()){ _transcriptionThread.join(); }
-	_wakeWordDetected.store(false);
-	std::lock_guard<std::mutex> lock(_committedMutex);
-	_committed.clear();
+	std::lock_guard<std::mutex> lock(modelMutex);
+	StopWorker();
 }
-void SetWhisperCallback(const WhisperCallbackFn cb){ _whisperCallback = cb; }
-void SetSpeechEndCallback(const SpeechEndCallbackFn cb){ _speechEndCallback = cb; }
-void SetWakeCommand(const char* wakeCmd){ if(wakeCmd){ _wakeCommand = wakeCmd; } else{ _wakeCommand.clear(); } }
-void SetVADThresholds(const float vad, const float freq){
-	_wparams.vad_params.threshold = _vadThreshold = vad;
-	_freqThreshold = freq;
+void SetWhisperCallback(const WhisperCallbackFn cb){ whisperCallback = cb; }
+void SetSpeechEndCallback(const SpeechEndCallbackFn cb){ speechEndCallback = cb; }
+void SetWakeCommand(const char* wakeCmd){
+	std::lock_guard<std::mutex> lock(settingsMutex);
+	settings.wakeCommand = wakeCmd ? wakeCmd : "";
 }
-void SetWakeWordSimilarity(const float similarity){ _wakeWordSim = similarity; }
-void SetWhisperTemp(const float temp){ _temp = temp; }
-void SetSilenceTimeout(const int ms){ _silenceTimeoutMs.store(ms); }
+void SetVADThresholds(const float threshold, const float freq){
+	std::lock_guard<std::mutex> lock(settingsMutex);
+	settings.vadThreshold = std::clamp(threshold, 0.0f, 1.0f);
+	settings.freqThreshold = std::max(freq, 0.0f);
+}
+void SetWakeWordSimilarity(const float similarity){
+	std::lock_guard<std::mutex> lock(settingsMutex);
+	settings.wakeSimilarity = std::clamp(similarity, 0.0f, 1.0f);
+}
+void SetWhisperTemp(const float temp){
+	std::lock_guard<std::mutex> lock(settingsMutex);
+	settings.temperature = temp;
+}
+void SetSilenceTimeout(const int ms){
+	std::lock_guard<std::mutex> lock(settingsMutex);
+	settings.silenceTimeoutMs = std::max(ms, 0);
+}
 void SetCommittedText(const char* text){
-	std::lock_guard<std::mutex> lock(_committedMutex);
-	_committed = text;
+	std::lock_guard<std::mutex> lock(settingsMutex);
+	committed = text ? text : "";
 }

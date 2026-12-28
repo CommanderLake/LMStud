@@ -4,12 +4,27 @@ using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using LMStud.Properties;
 namespace LMStud{
 	public partial class Form1{
-		private const string Filter = "gguf";
+		private const string WhisperRepository = "ggerganov/whisper.cpp";
+		private const string ParakeetRepository = "ggml-org/parakeet-GGUF";
+		private const string VadRepository = "ggml-org/whisper-vad";
+		private static readonly string[] SpeechRepositories = {
+			WhisperRepository,
+			ParakeetRepository,
+			VadRepository,
+			"distil-whisper/distil-large-v3.5-ggml",
+			"distil-whisper/distil-large-v3-ggml",
+			"BELLE-2/Belle-whisper-large-v3-turbo-zh-ggml",
+			"kotoba-tech/kotoba-whisper-v2.0-ggml",
+			"akashmjn/tinydiarize-whisper.cpp"
+		};
+		private bool SearchingSpeech => comboHugType.SelectedIndex == 1;
 		private readonly string _huggingFaceUrl;
 		private readonly Action<string, MessageBoxIcon> _showDownloadNotification;
 		private volatile bool _cancelDownload;
@@ -39,6 +54,7 @@ namespace LMStud{
 		private bool CanCopyUrl(){return listViewHugFiles.SelectedItems.Count > 0 && !string.IsNullOrEmpty(_uploader) && !string.IsNullOrEmpty(_modelName);}
 		private void TextSearchTerm_KeyDown(object sender, KeyEventArgs e){
 			if(e.KeyCode != Keys.Enter) return;
+			e.SuppressKeyPress = true;
 			HugSearch(textSearchTerm.Text);
 		}
 		private void ButSearch_Click(object sender, EventArgs e){HugSearch(textSearchTerm.Text);}
@@ -55,46 +71,120 @@ namespace LMStud{
 			var file = listViewHugFiles.SelectedItems[0];
 			HugDownloadModel($"{_uploader}/{_modelName}", _hugRevision, file.Text, (int)file.Tag);
 		}
-		private void HugSearch(string term){
-			if(string.IsNullOrWhiteSpace(term)) return;
-			butSearch.Enabled = textSearchTerm.Enabled = false;
-			ThreadPool.QueueUserWorkItem(o => {
-				try{
-					var escapedTerm = Uri.EscapeDataString(term);
-					var url = $"{_huggingFaceUrl}/api/models?&filter={Filter}&search={escapedTerm}";
-					var json = NativeMethods.ReadUtf8AndFreeOptional(NativeMethods.PerformHttpGet(url));
-					if(json == null) throw new ArgumentNullException();
-					if(json.StartsWith("Error:") || json.StartsWith("{\"error\":")) throw new Exception(json);
-					var models = Json.Parse(json);
-					Invoke(new MethodInvoker(() => {
-						listViewHugSearch.BeginUpdate();
-						listViewHugSearch.Items.Clear();
-						listViewHugFiles.Items.Clear();
-					}));
-					var items = new List<ListViewItem>();
-					foreach(var modelToken in models){
-						if(!modelToken.IsObject) continue;
-						var id = modelToken.GetString("id");
-						if(id == null) continue;
-						var parts = id.Split('/');
-						var uploader = parts.Length > 1 ? parts[0] : "";
-						var modelName = parts.Length > 1 ? parts[1] : id;
-						items.Add(new ListViewItem(new[]{
-							modelName, uploader, modelToken.GetString("likes"), modelToken.GetString("downloads"), modelToken.GetString("trendingScore"), modelToken.GetString("createdAt")
-						}));
-					}
-					if(items.Count > 0) Invoke(new MethodInvoker(() => {listViewHugSearch.Items.AddRange(items.ToArray());}));
-				} catch(Exception ex){
-					Invoke(new MethodInvoker(() => {
-						MessageBox.Show(this, string.Format(Resources.Model_search_error___0_, ex.Message), Resources.LM_Stud, MessageBoxButtons.OK, MessageBoxIcon.Error);
-					}));
-				} finally{
-					Invoke(new MethodInvoker(() => {
-						listViewHugSearch.EndUpdate();
-						butSearch.Enabled = textSearchTerm.Enabled = true;
-					}));
+		private void ResetHugResults(){
+			++_hugFileRequest;
+			_uploader = _modelName = _hugRevision = null;
+			listViewHugSearch.Items.Clear();
+			listViewHugFiles.Items.Clear();
+			butSearch.Enabled = true;
+		}
+		private static ListViewItem RepositoryItem(string id, JsonNode model = default){
+			var parts = id.Split('/');
+			var item = new ListViewItem(new[]{ parts[1], parts[0], model.GetString("likes"), model.GetString("downloads"), model.GetString("trendingScore"), model.GetString("createdAt") });
+			item.Name = id;
+			return item;
+		}
+		private void ComboHugType_SelectedIndexChanged(object sender, EventArgs e){
+			if(SearchingSpeech) ShowSpeechRepositories();
+			else{
+				textSearchTerm.Clear();
+				ResetHugResults();
+			}
+		}
+		private void ShowSpeechRepositories(){
+			textSearchTerm.Clear();
+			ResetHugResults();
+			listViewHugSearch.Items.AddRange(SpeechRepositories.Select(id => RepositoryItem(id)).ToArray());
+		}
+		private void SelectHugRepository(string id){
+			var item = listViewHugSearch.Items[id];
+			item.Selected = true;
+			item.Focused = true;
+			item.EnsureVisible();
+		}
+		private void OpenSpeechCatalog(string id){
+			tabControlMain.SelectedTab = tabPageHuggingFace;
+			if(SearchingSpeech) ShowSpeechRepositories();
+			else comboHugType.SelectedIndex = 1;
+			SelectHugRepository(id);
+		}
+		private static bool IsSpeechCandidate(string file, bool direct = false){
+			if(file == null || !file.EndsWith(".bin", StringComparison.OrdinalIgnoreCase)) return false;
+			var name = file.Substring(file.LastIndexOf('/') + 1);
+			if(file.IndexOf(".mlmodelc/", StringComparison.OrdinalIgnoreCase) >= 0
+				|| name.EndsWith("_encoder.bin", StringComparison.OrdinalIgnoreCase)
+				|| name.EndsWith("_decoder.bin", StringComparison.OrdinalIgnoreCase)
+				|| name.EndsWith("_joint.bin", StringComparison.OrdinalIgnoreCase)
+				|| name.StartsWith("pytorch_model", StringComparison.OrdinalIgnoreCase)
+				|| name.Equals("training_args.bin", StringComparison.OrdinalIgnoreCase)
+				|| name.Equals("adapter_model.bin", StringComparison.OrdinalIgnoreCase)) return false;
+			// A directly entered repository may use its own filenames. Check the actual header before installation.
+			return direct || name.IndexOf("ggml", StringComparison.OrdinalIgnoreCase) >= 0
+				|| name.IndexOf("whisper", StringComparison.OrdinalIgnoreCase) >= 0
+				|| name.StartsWith("parakeet-tdt-", StringComparison.OrdinalIgnoreCase)
+				|| name.IndexOf("silero", StringComparison.OrdinalIgnoreCase) >= 0;
+		}
+		private static string RepositoryId(string text){
+			if(Uri.TryCreate(text, UriKind.Absolute, out var url) && url.Host.Equals("huggingface.co", StringComparison.OrdinalIgnoreCase)){
+				text = url.AbsolutePath.Trim('/');
+				if(text.EndsWith("/tree/main", StringComparison.Ordinal)) text = text.Substring(0, text.Length - "/tree/main".Length);
+			}
+			return Regex.IsMatch(text, @"^[\w-]+/[\w-][\w.-]*$") && !text.Contains("..") ? text : null;
+		}
+		private ListViewItem[] SearchRepositories(string term, bool speech){
+			var query = speech ? "full=true&limit=100" : "filter=gguf";
+			var url = $"{_huggingFaceUrl}/api/models?{query}&search={Uri.EscapeDataString(term)}";
+			var json = NativeMethods.ReadUtf8AndFreeOptional(NativeMethods.PerformHttpGet(url));
+			if(json == null || json.StartsWith("Error:") || json.StartsWith("{\"error\":")) throw new Exception(json);
+			var items = new List<ListViewItem>();
+			foreach(var model in Json.Parse(json)){
+				if(!model.IsObject) continue;
+				var id = model.GetString("id");
+				if(string.IsNullOrEmpty(id) || id.Split('/').Length != 2) continue;
+				if(speech){
+					// Many unrelated GGML repositories also contain ggml-model.bin.
+					if(id.IndexOf("whisper", StringComparison.OrdinalIgnoreCase) < 0 && id.IndexOf("silero", StringComparison.OrdinalIgnoreCase) < 0
+						&& id.IndexOf("parakeet", StringComparison.OrdinalIgnoreCase) < 0
+						&& model.GetString("pipeline_tag") != "automatic-speech-recognition") continue;
+					if(!model["siblings"].Any(file => IsSpeechCandidate(file.GetString("rfilename")))) continue;
 				}
-			});
+				items.Add(RepositoryItem(id, model));
+			}
+			if(speech){
+				// The first page of search results can omit the official model repository.
+				var missing = SpeechRepositories.Where(id => id.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0
+					&& !items.Any(item => string.Equals(id, item.Name, StringComparison.OrdinalIgnoreCase)));
+				items.InsertRange(0, missing.Select(id => RepositoryItem(id)).ToArray());
+			}
+			return items.ToArray();
+		}
+		private async void HugSearch(string term){
+			term = term.Trim();
+			var speech = SearchingSpeech;
+			if(term.Length == 0){
+				if(speech) ShowSpeechRepositories();
+				return;
+			}
+			ResetHugResults();
+			var repo = RepositoryId(term);
+			if(repo != null){
+				var item = RepositoryItem(repo);
+				item.Tag = true;
+				listViewHugSearch.Items.Add(item);
+				SelectHugRepository(repo);
+				return;
+			}
+			var request = _hugFileRequest;
+			butSearch.Enabled = false;
+			try{
+				var items = await Task.Run(() => SearchRepositories(term, speech));
+				if(request == _hugFileRequest && !IsDisposed) listViewHugSearch.Items.AddRange(items);
+			} catch(Exception ex){
+				if(request == _hugFileRequest && !IsDisposed)
+					MessageBox.Show(this, string.Format(Resources.Model_search_error___0_, ex.Message), Resources.LM_Stud, MessageBoxButtons.OK, MessageBoxIcon.Error);
+			} finally{
+				if(request == _hugFileRequest && !IsDisposed) butSearch.Enabled = true;
+			}
 		}
 		private void ListViewHugSearch_SelectedIndexChanged(object sender, EventArgs e){
 			if(listViewHugSearch.SelectedItems.Count == 0){
@@ -104,9 +194,9 @@ namespace LMStud{
 				return;
 			}
 			var selectedItem = listViewHugSearch.SelectedItems[0];
-			HugLoadFiles(selectedItem.SubItems[1].Text, selectedItem.SubItems[0].Text);
+			HugLoadFiles(selectedItem.SubItems[1].Text, selectedItem.SubItems[0].Text, SearchingSpeech ? ".bin" : ".gguf", selectedItem.Tag is true);
 		}
-		private void HugLoadFiles(string uploader, string modelName, string fileExtension = ".gguf"){
+		private void HugLoadFiles(string uploader, string modelName, string fileExtension, bool direct){
 			if(string.IsNullOrEmpty(uploader) || string.IsNullOrEmpty(modelName)) return;
 			var request = ++_hugFileRequest;
 			var repoId = $"{uploader}/{modelName}";
@@ -122,10 +212,10 @@ namespace LMStud{
 					var infoUrl = $"{_huggingFaceUrl}/api/models/{repoId}?blobs=true";
 					var infoJson = NativeMethods.ReadUtf8AndFreeOptional(NativeMethods.PerformHttpGet(infoUrl));
 					if(infoJson == null) throw new ArgumentNullException();
-					if(infoJson.StartsWith("Error:")) throw new Exception(infoJson);
+					if(infoJson.StartsWith("Error:") || infoJson.StartsWith("{\"error\":")) throw new Exception(infoJson);
 					var info = Json.Parse(infoJson);
 					revision = info.GetString("sha");
-					items = BuildHugModelFileItems(info["siblings"], fileExtension).ToArray();
+					items = BuildHugModelFileItems(info["siblings"], fileExtension, direct).ToArray();
 				} catch(Exception ex){ error = string.Format(Resources.Error_loading_files_for_ + Resources._0____1_, repoId, ex.Message); }
 				try{
 					BeginInvoke(new MethodInvoker(() => {
@@ -144,12 +234,13 @@ namespace LMStud{
 				} catch(ObjectDisposedException){} catch(InvalidOperationException){}
 			});
 		}
-		internal static IEnumerable<ListViewItem> BuildHugModelFileItems(JsonNode siblings, string fileExtension = ".gguf"){
+		internal static IEnumerable<ListViewItem> BuildHugModelFileItems(JsonNode siblings, string fileExtension = ".gguf", bool direct = false){
 			var sizes = new Dictionary<string, long?>(StringComparer.Ordinal);
 			foreach(var file in siblings){
 				if(!file.IsObject) continue;
 				var name = file.GetString("rfilename") ?? file.GetString("filename");
 				if(name == null || !name.EndsWith(fileExtension, StringComparison.OrdinalIgnoreCase)) continue;
+				if(fileExtension == ".bin" && !IsSpeechCandidate(name, direct)) continue;
 				sizes[name] = file.GetLong("size");
 			}
 			foreach(var file in sizes.Keys){
@@ -197,6 +288,9 @@ namespace LMStud{
 						case NativeMethods.HugDownloadResult.InvalidGguf:
 							error = string.Format(Resources.Download_Invalid_GGUF, detail);
 							break;
+						case NativeMethods.HugDownloadResult.InvalidSpeechModel:
+							error = string.Format(Resources.Download_Invalid_Speech_Model, detail);
+							break;
 						case NativeMethods.HugDownloadResult.TransferFailed:
 							error = detail + "\r\n" + string.Format(Resources.Download_failed_with_error_code___0_, transferError);
 							break;
@@ -215,7 +309,8 @@ namespace LMStud{
 							var message = partCount == 1 ? string.Format(Resources.Downloaded__0__to___1_, file, targetPath)
 								: string.Format(Resources.Downloaded_GGUF_Parts, partCount, Path.GetDirectoryName(targetPath));
 							_showDownloadNotification(message, MessageBoxIcon.Information);
-							PopulateModels();
+							if(file.EndsWith(".bin", StringComparison.OrdinalIgnoreCase)) PopulateSpeechModels(true, true);
+							else PopulateModels();
 						} else if(!cancelled){ _showDownloadNotification(string.Format(Resources.Download_failed___0_, error), MessageBoxIcon.Error); }
 					}));
 				} catch(ObjectDisposedException){} catch(InvalidOperationException){}

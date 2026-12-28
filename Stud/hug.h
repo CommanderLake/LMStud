@@ -12,7 +12,7 @@
 #pragma comment(lib, "libcurl-d.lib")
 #endif
 using HugDownloadProgress = int(*)(double fraction);
-enum class HugDownloadResult{ Success, Cancelled, InvalidPath, InvalidGguf, TransferFailed, InstallFailed };
+enum class HugDownloadResult{ Success, Cancelled, InvalidPath, InvalidGguf, TransferFailed, InstallFailed, InvalidSpeechModel };
 extern "C" {
 	EXPORT char* PerformHttpGet(const char* url);
 	EXPORT void FreeMemory(char* ptr);

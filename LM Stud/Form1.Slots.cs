@@ -10,7 +10,6 @@ namespace LMStud{
 	public partial class Form1{
 		private int _apiModelListRequest;
 		private bool _populatingSlotEditor;
-		private JsonNode _slotDeviceCatalog = JsonNode.Missing;
 		private string _slotEditorAutoToolName;
 		private string _slotLoadButtonText;
 		private bool _slotSelectionChanged;
@@ -175,9 +174,8 @@ namespace LMStud{
 			flowSlotsEditLocalDevices.SuspendLayout();
 			try{
 				if(manual && !checkboxes.Any()){
-					if(!_slotDeviceCatalog.Exists) _slotDeviceCatalog = Json.Parse(NativeMethods.ReadUtf8AndFreeOptional(NativeMethods.GetLocalOffloadDevices()) ?? "[]");
 					var pending = new HashSet<string>(selected ?? Array.Empty<string>(), StringComparer.Ordinal);
-					foreach(var device in _slotDeviceCatalog){
+					foreach(var device in _localDeviceCatalog){
 						var id = device.GetString("id");
 						var name = device.GetString("name");
 						var description = device.GetString("description");

@@ -14,6 +14,7 @@ namespace LMStud{
 		private static readonly NativeMethods.RetokenizationCallback RetokenizationCallback = NativeRetokenizationCallback;
 		private readonly Font _defaultInputFont;
 		private readonly string _numCtxSizeToolTip;
+		private JsonNode _localDeviceCatalog = JsonNode.Missing;
 		private LVColumnClickHandler _columnClickHandler;
 		private Font _inputFont;
 		private int _retokenizeCount;
@@ -21,7 +22,7 @@ namespace LMStud{
 		private volatile bool _shutdownPending;
 		private bool _shutdownReady;
 		private List<ModelSlotLockLease> _shutdownSlotLocks;
-		private bool _whisperLoaded;
+		private bool _speechLoaded;
 		internal APIServer ApiServer;
 		internal CheckState CheckVoiceInputLast = CheckState.Unchecked;
 		internal string InputEditOldText = "";
@@ -63,8 +64,10 @@ namespace LMStud{
 			NativeMethods.SetTokenCallback(Generation.TokenCallbackFn);
 			NativeMethods.CurlGlobalInit();
 			PopulateModels();
-			PopulateWhisperModels(true, true);
+			PopulateSpeechModels(true, true);
 			NativeMethods.BackendInit();
+			_localDeviceCatalog = Json.Parse(NativeMethods.ReadUtf8AndFreeOptional(NativeMethods.GetLocalOffloadDevices()) ?? "[]");
+			PopulateSpeechDevices(_localDeviceCatalog);
 			PopulateSlotEditorFromSelection();
 			StartMcpServers();
 			Tools.RegisterToolsForAllSlots();
@@ -129,7 +132,7 @@ namespace LMStud{
 			try{
 				ApiServer?.Stop();
 				ApiServer?.Sessions.Clear();
-				if(_whisperLoaded){
+				if(_speechLoaded){
 					NativeMethods.StopSpeechTranscription();
 					NativeMethods.UnloadWhisperModel();
 				}
@@ -235,41 +238,42 @@ namespace LMStud{
 		private void CheckVoiceInput_CheckedChanged(object sender, EventArgs e){
 			try{
 				if(checkVoiceInput.CheckState != CheckState.Unchecked && CheckVoiceInputLast == CheckState.Unchecked){
-					var vadModelPath = Common.ModelsDir + Common.VADModel;
-					var whisperModelPath = Common.ModelsDir + Common.WhisperModel;
-					if(!File.Exists(whisperModelPath)){
-						checkVoiceInput.Checked = false;
-						MessageBox.Show(this, Resources.Error_Whisper_model_not_found, Resources.LM_Stud, MessageBoxButtons.OK, MessageBoxIcon.Error);
-						tabControlMain.SelectTab(1);
-						comboWhisperModel.Focus();
-						return;
-					}
-					if(Common.UseWhisperVAD)
-						if(!File.Exists(vadModelPath)){
-							if(MessageBox.Show(this, Resources.VAD_model_not_found__use_Basic_VAD_, Resources.LM_Stud, MessageBoxButtons.OKCancel, MessageBoxIcon.Exclamation) != DialogResult.OK){
-								checkVoiceInput.Checked = false;
-								return;
-							}
-							radioBasicVAD.Checked = true;
-							Common.UseWhisperVAD = Settings.Default.UseWhisperVAD = false;
-							Settings.Default.Save();
-						}
-					if(!_whisperLoaded){
-						var result = LoadWhisperModel(whisperModelPath, Common.NThreads, Common.WhisperUseGPU, Common.UseWhisperVAD, Common.UseWhisperVAD ? vadModelPath : "");
-						if(result == NativeMethods.StudError.Success){
-							_whisperLoaded = true;
-							NativeMethods.SetWhisperCallback(WhisperCallback);
-							NativeMethods.SetSpeechEndCallback(SpeechEndCallback);
-						} else{
-							_whisperLoaded = false;
-							MessageBox.Show(this, Resources.Error_initialising_voice_input, Resources.LM_Stud, MessageBoxButtons.OK, MessageBoxIcon.Error);
-							checkVoiceInput.Checked = false;
-							return;
-						}
-					}
-					STT.RequestStart(true);
+					StartVoiceInput();
 				} else{ NativeMethods.StopSpeechTranscription(); }
 			} finally{ CheckVoiceInputLast = checkVoiceInput.CheckState; }
+		}
+		private void StartVoiceInput(){
+			var vadModelPath = Common.ModelsDir + Common.VADModel;
+			var speechModelPath = Common.ModelsDir + Common.WhisperModel;
+			if(!File.Exists(speechModelPath)){
+				checkVoiceInput.Checked = false;
+				MessageBox.Show(this, Resources.Error_Whisper_model_not_found, Resources.LM_Stud, MessageBoxButtons.OK, MessageBoxIcon.Error);
+				tabControlMain.SelectTab(1);
+				comboWhisperModel.Focus();
+				return;
+			}
+			if(Common.UseWhisperVAD && !File.Exists(vadModelPath)){
+				if(MessageBox.Show(this, Resources.VAD_model_not_found__use_Basic_VAD_, Resources.LM_Stud, MessageBoxButtons.OKCancel, MessageBoxIcon.Exclamation) != DialogResult.OK){
+					checkVoiceInput.Checked = false;
+					return;
+				}
+				radioBasicVAD.Checked = true;
+				Common.UseWhisperVAD = Settings.Default.UseWhisperVAD = false;
+				Settings.Default.Save();
+			}
+			if(!_speechLoaded){
+				var result = LoadSpeechModel(speechModelPath, Common.NThreads, Common.SpeechGpuIndex, Common.UseWhisperVAD, Common.UseWhisperVAD ? vadModelPath : "");
+				if(result == NativeMethods.StudError.Success){
+					_speechLoaded = true;
+					NativeMethods.SetWhisperCallback(WhisperCallback);
+					NativeMethods.SetSpeechEndCallback(SpeechEndCallback);
+				} else{
+					_speechLoaded = false;
+					checkVoiceInput.Checked = false;
+					return;
+				}
+			}
+			STT.RequestStart(true);
 		}
 		private void CheckSpeak_CheckedChanged(object sender, EventArgs e){
 			UpdateSetting(ref Common.Speak, checkSpeak.Checked, value => {Settings.Default.Speak = value;});

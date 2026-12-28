@@ -125,7 +125,7 @@
     <value>LM Stud</value>
   </data>
   <data name="Error_Whisper_model_not_found" xml:space="preserve">
-    <value>Error Whisper model not found</value>
+    <value>Speech model not found.</value>
   </data>
   <data name="VAD_model_not_found__use_Basic_VAD_" xml:space="preserve">
     <value>VAD model not found, use Basic VAD?</value>
@@ -271,6 +271,12 @@
   </data>
   <data name="No_model_loaded" xml:space="preserve">
     <value>No model loaded</value>
+  </data>
+  <data name="Error_loading_Parakeet_model" xml:space="preserve">
+    <value>Could not load the Parakeet model.</value>
+  </data>
+  <data name="Parakeet_unavailable" xml:space="preserve">
+    <value>Could not load Parakeet. Place the matching x64 parakeet.dll beside LM Stud.exe.</value>
   </data>
   <data name="Error_loading_Whisper_model_" xml:space="preserve">
     <value>Error loading Whisper model</value>
@@ -630,6 +636,9 @@ state is null</value>
 </data>
 <data name="Unsupported_Chat_Archive_Version" xml:space="preserve">
 	<value>This LM Stud chat file uses an unsupported version.</value>
+</data>
+<data name="Download_Invalid_Speech_Model" xml:space="preserve">
+	<value>“{0}” does not have a supported Whisper, Parakeet or Silero VAD model header.</value>
 </data>
 <data name="Download_Invalid_GGUF" xml:space="preserve">
 	<value>The download for “{0}” did not contain a GGUF file.</value>

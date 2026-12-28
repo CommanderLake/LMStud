@@ -59,7 +59,9 @@ namespace LMStud{
 			VisionProjectorNotLoaded = -18,
 			CantDecodeImage = -19,
 			DraftUnavailable = -20,
-			Cancelled = -21
+			Cancelled = -21,
+			CantLoadParakeetModel = -22,
+			ParakeetUnavailable = -23
 		}
 		private const string DllName = "Stud.dll";
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
@@ -323,10 +325,16 @@ namespace LMStud{
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern void SetSpeechEndCallback(SpeechEndCallback cb);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-		internal static extern StudError LoadWhisperModel([MarshalAs(UnmanagedType.LPUTF8Str)] string modelPath,
+		internal static extern SpeechModelKind GetSpeechModelKind([MarshalAs(UnmanagedType.LPUTF8Str)] string path);
+		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+		internal static extern IntPtr GetWhisperLanguage(int id, out IntPtr name);
+		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+		internal static extern void SetWhisperLanguage([MarshalAs(UnmanagedType.LPUTF8Str)] string language);
+		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+		internal static extern StudError LoadSpeechModel([MarshalAs(UnmanagedType.LPUTF8Str)] string modelPath,
 														int nThreads,
-														bool useGPU,
-														bool useVAD,
+														int gpuDevice,
+														[MarshalAs(UnmanagedType.I1)] bool useVAD,
 														[MarshalAs(UnmanagedType.LPUTF8Str)] string vadModel);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern void UnloadWhisperModel();
@@ -375,13 +383,15 @@ namespace LMStud{
 		internal static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wp, IntPtr lp);
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 		internal delegate int HugDownloadProgress(double fraction);
+		internal enum SpeechModelKind{ Unknown, Whisper, Silero, Parakeet }
 		internal enum HugDownloadResult{
 			Success,
 			Cancelled,
 			InvalidPath,
 			InvalidGguf,
 			TransferFailed,
-			InstallFailed
+			InstallFailed,
+			InvalidSpeechModel
 		}
 		internal enum OutboundApiEvent{
 			Poll,

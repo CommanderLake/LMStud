@@ -53,11 +53,17 @@
     <Setting Name="MLock" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">False</Value>
     </Setting>
+    <Setting Name="WhisperLanguage" Type="System.String" Scope="User">
+      <Value Profile="(Default)">en</Value>
+    </Setting>
     <Setting Name="WhisperModel" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
     </Setting>
     <Setting Name="WakeWord" Type="System.String" Scope="User">
       <Value Profile="(Default)">Computer</Value>
+    </Setting>
+    <Setting Name="SpeechDeviceId" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
     </Setting>
     <Setting Name="whisperUseGPU" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">False</Value>

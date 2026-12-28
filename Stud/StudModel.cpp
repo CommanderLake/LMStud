@@ -39,7 +39,14 @@ static std::vector<OffloadDevice> ListOffloadDevices(){
 char* GetLocalOffloadDevices(){
 	try{
 		auto result = Stud::Json::Array();
-		for(const auto& entry : ListOffloadDevices()){ result.Append({{"id", entry.id}, {"name", entry.info.name}, {"description", entry.info.description}, {"memory", entry.info.memory_total}}); }
+		int speechIndex = 0;
+		for(const auto& entry : ListOffloadDevices()){
+			Stud::Json device{{"id", entry.id}, {"name", entry.info.name}, {"description", entry.info.description}, {"memory", entry.info.memory_total}};
+			// Whisper and Parakeet count only GPUs, in GGML registry order.
+			const auto type = ggml_backend_dev_type(entry.device);
+			if(type == GGML_BACKEND_DEVICE_TYPE_GPU || type == GGML_BACKEND_DEVICE_TYPE_IGPU) device["speechIndex"] = speechIndex++;
+			result.Append(std::move(device));
+		}
 		return _strdup(result.Dump(Stud::Json::KeyOrder::Sorted).c_str());
 	} catch(...){ return nullptr; }
 }

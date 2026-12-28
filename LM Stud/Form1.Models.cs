@@ -158,6 +158,12 @@ namespace LMStud{
 				case NativeMethods.StudError.CantLoadWhisperModel:
 					detail = Resources.Error_loading_Whisper_model_;
 					break;
+				case NativeMethods.StudError.CantLoadParakeetModel:
+					detail = Resources.Error_loading_Parakeet_model;
+					break;
+				case NativeMethods.StudError.ParakeetUnavailable:
+					detail = Resources.Parakeet_unavailable;
+					break;
 				case NativeMethods.StudError.CantLoadVADModel:
 					detail = Resources.Error_loading_VAD_model_;
 					break;
@@ -335,8 +341,8 @@ namespace LMStud{
 			ShowError(action, result, message);
 			return false;
 		}
-		private NativeMethods.StudError LoadWhisperModel(string modelPath, int nThreads, bool useGPU, bool useVAD, string vadModel){
-			var result = NativeMethods.LoadWhisperModel(modelPath, nThreads, useGPU, useVAD, vadModel);
+		private NativeMethods.StudError LoadSpeechModel(string modelPath, int nThreads, int gpuDevice, bool useVAD, string vadModel){
+			var result = NativeMethods.LoadSpeechModel(modelPath, nThreads, gpuDevice, useVAD, vadModel);
 			if(result != NativeMethods.StudError.Success) ShowError(Resources.Error_initialising_voice_input, result);
 			return result;
 		}

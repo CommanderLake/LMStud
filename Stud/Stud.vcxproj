@@ -61,26 +61,26 @@
     <TargetName>Stud</TargetName>
     <LinkIncremental>true</LinkIncremental>
     <IncludePath>I:\llama.cpp\include;I:\llama.cpp\common;I:\llama.cpp\ggml\include;I:\llama.cpp\src;I:\llama.cpp\tools\mtmd;I:\whisper.cpp\include;I:\whisper.cpp\examples;I:\vcpkg-2025.04.09\installed\x64-windows-static\include;$(UniversalCRTSdkDir)Include\$(WindowsTargetPlatformVersion)\ucrt;$(VC_IncludePath);$(WindowsSDK_IncludePath);$(IncludePath)</IncludePath>
-    <LibraryPath>I:\vcpkg-2025.04.09\installed\x64-windows-static\debug\lib;I:\llama.cpp\build\common\Debug;I:\llama.cpp\build\ggml\src\Debug;I:\llama.cpp\build\src\Debug;I:\llama.cpp\build\tools\mtmd\Debug;I:\whisper.cpp-1.7.6\build\src\Debug;$(UniversalCRTSdkDir)Lib\$(WindowsTargetPlatformVersion)\ucrt\x64;$(WindowsSdkDir)Lib\$(WindowsTargetPlatformVersion)\um\x64;$(VC_LibraryPath_x64);$(LibraryPath)</LibraryPath>
+    <LibraryPath>I:\vcpkg-2025.04.09\installed\x64-windows-static\debug\lib;I:\llama.cpp\build\common\Debug;I:\llama.cpp\build\ggml\src\Debug;I:\llama.cpp\build\src\Debug;I:\llama.cpp\build\tools\mtmd\Debug;I:\whisper.cpp\build\src\Debug;$(UniversalCRTSdkDir)Lib\$(WindowsTargetPlatformVersion)\ucrt\x64;$(WindowsSdkDir)Lib\$(WindowsTargetPlatformVersion)\um\x64;$(VC_LibraryPath_x64);$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <TargetName>Stud</TargetName>
     <LinkIncremental>false</LinkIncremental>
     <IncludePath>I:\llama.cpp\include;I:\llama.cpp\common;I:\llama.cpp\ggml\include;I:\llama.cpp\src;I:\llama.cpp\tools\mtmd;I:\whisper.cpp\include;I:\whisper.cpp\examples;I:\vcpkg-2025.04.09\installed\x64-windows-static\include;$(UniversalCRTSdkDir)Include\$(WindowsTargetPlatformVersion)\ucrt;$(VC_IncludePath);$(WindowsSDK_IncludePath);$(IncludePath)</IncludePath>
-    <LibraryPath>I:\vcpkg-2025.04.09\installed\x64-windows-static\lib;I:\llama.cpp\build\common\Release;I:\llama.cpp\build\ggml\src\Release;I:\llama.cpp\build\src\Release;I:\llama.cpp\build\tools\mtmd\Release;I:\whisper.cpp-1.7.6\build\src\RelWithDebInfo;$(UniversalCRTSdkDir)Lib\$(WindowsTargetPlatformVersion)\ucrt\x64;$(WindowsSdkDir)Lib\$(WindowsTargetPlatformVersion)\um\x64;$(VC_LibraryPath_x64);$(LibraryPath)</LibraryPath>
+    <LibraryPath>I:\vcpkg-2025.04.09\installed\x64-windows-static\lib;I:\llama.cpp\build\common\Release;I:\llama.cpp\build\ggml\src\Release;I:\llama.cpp\build\src\Release;I:\llama.cpp\build\tools\mtmd\Release;I:\whisper.cpp\build\src\RelWithDebInfo;$(UniversalCRTSdkDir)Lib\$(WindowsTargetPlatformVersion)\ucrt\x64;$(WindowsSdkDir)Lib\$(WindowsTargetPlatformVersion)\um\x64;$(VC_LibraryPath_x64);$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseCUDA12|x64'">
     <TargetName>Stud</TargetName>
     <LinkIncremental>false</LinkIncremental>
     <IncludePath>I:\llama.cpp\include;I:\llama.cpp\common;I:\llama.cpp\ggml\include;I:\llama.cpp\src;I:\llama.cpp\tools\mtmd;I:\whisper.cpp\include;I:\whisper.cpp\examples;I:\vcpkg-2025.04.09\installed\x64-windows-static\include;$(UniversalCRTSdkDir)Include\$(WindowsTargetPlatformVersion)\ucrt;$(VC_IncludePath);$(WindowsSDK_IncludePath);$(IncludePath)</IncludePath>
-    <LibraryPath>I:\vcpkg-2025.04.09\installed\x64-windows-static\lib;I:\llama.cpp\build\common\RelWithDebInfo;I:\llama.cpp\build\ggml\src\RelWithDebInfo;I:\llama.cpp\build\src\RelWithDebInfo;I:\llama.cpp\build\tools\mtmd\RelWithDebInfo;I:\whisper.cpp-1.7.6\build\src\RelWithDebInfo;$(UniversalCRTSdkDir)Lib\$(WindowsTargetPlatformVersion)\ucrt\x64;$(WindowsSdkDir)Lib\$(WindowsTargetPlatformVersion)\um\x64;$(VC_LibraryPath_x64);$(LibraryPath)</LibraryPath>
+    <LibraryPath>I:\vcpkg-2025.04.09\installed\x64-windows-static\lib;I:\llama.cpp\build\common\RelWithDebInfo;I:\llama.cpp\build\ggml\src\RelWithDebInfo;I:\llama.cpp\build\src\RelWithDebInfo;I:\llama.cpp\build\tools\mtmd\RelWithDebInfo;I:\whisper.cpp\build\src\RelWithDebInfo;$(UniversalCRTSdkDir)Lib\$(WindowsTargetPlatformVersion)\ucrt\x64;$(WindowsSdkDir)Lib\$(WindowsTargetPlatformVersion)\um\x64;$(VC_LibraryPath_x64);$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <Optimization>Disabled</Optimization>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>_DEBUG;LLAMA_SHARED;GGML_SHARED;WHISPER_SHARED;_WINDOWS;_USRDLL;_CRT_SECURE_NO_WARNINGS;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_DEBUG;LLAMA_SHARED;GGML_SHARED;WHISPER_SHARED;PARAKEET_SHARED;_WINDOWS;_USRDLL;_CRT_SECURE_NO_WARNINGS;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <OpenMP>GenerateParallelCode</OpenMP>
@@ -90,6 +90,7 @@
       <ExceptionHandling>Async</ExceptionHandling>
     </ClCompile>
     <Link>
+      <DelayLoadDLLs>parakeet.dll;%(DelayLoadDLLs)</DelayLoadDLLs>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableUAC>false</EnableUAC>
@@ -102,7 +103,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>NDEBUG;LLAMA_SHARED;GGML_SHARED;WHISPER_SHARED;_WINDOWS;_USRDLL;_CRT_SECURE_NO_WARNINGS;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>NDEBUG;LLAMA_SHARED;GGML_SHARED;WHISPER_SHARED;PARAKEET_SHARED;_WINDOWS;_USRDLL;_CRT_SECURE_NO_WARNINGS;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <OpenMP>GenerateParallelCode</OpenMP>
@@ -113,6 +114,7 @@
       <EnableEnhancedInstructionSet>AdvancedVectorExtensions2</EnableEnhancedInstructionSet>
     </ClCompile>
     <Link>
+      <DelayLoadDLLs>parakeet.dll;%(DelayLoadDLLs)</DelayLoadDLLs>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableUAC>false</EnableUAC>
@@ -124,7 +126,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>NDEBUG;LLAMA_SHARED;GGML_SHARED;WHISPER_SHARED;_WINDOWS;_USRDLL;_CRT_SECURE_NO_WARNINGS;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>NDEBUG;LLAMA_SHARED;GGML_SHARED;WHISPER_SHARED;PARAKEET_SHARED;_WINDOWS;_USRDLL;_CRT_SECURE_NO_WARNINGS;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <OpenMP>GenerateParallelCode</OpenMP>
@@ -137,6 +139,7 @@
       <ExceptionHandling>Async</ExceptionHandling>
     </ClCompile>
     <Link>
+      <DelayLoadDLLs>parakeet.dll;%(DelayLoadDLLs)</DelayLoadDLLs>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableUAC>false</EnableUAC>

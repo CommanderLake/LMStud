@@ -614,6 +614,15 @@
   <data name="butReset.Text" xml:space="preserve">
     <value>重置</value>
   </data>
+  <data name="comboHugType.Items1" xml:space="preserve">
+    <value>语音</value>
+  </data>
+  <data name="comboHugType.ToolTip" xml:space="preserve">
+    <value>选择 GGUF 查找语言模型，或选择“语音”查找 Whisper、Parakeet 和 Silero VAD 模型。</value>
+  </data>
+  <data name="textSearchTerm.ToolTip" xml:space="preserve">
+    <value>搜索模型名称或输入作者名/仓库名。在“语音”模式下，留空并点击“搜索”可查看推荐仓库。</value>
+  </data>
   <data name="butSearch.Text" xml:space="preserve">
     <value>搜索</value>
   </data>
@@ -684,13 +693,13 @@
     <value>等待生成 (毫秒)：</value>
   </data>
   <data name="numVadThreshold.ToolTip" xml:space="preserve">
-    <value>语音活动检测阈值：在基础 VAD 中表示响度，在 Whisper VAD 中表示语音概率。</value>
+    <value>语音活动检测阈值：在基础 VAD 中表示响度，在 Silero VAD 中表示语音概率。</value>
   </data>
   <data name="butVADDown.Text" xml:space="preserve">
     <value>下载 VAD 模型...</value>
   </data>
   <data name="butVADDown.ToolTip" xml:space="preserve">
-    <value>下载 Whisper VAD 模型。</value>
+    <value>下载 Silero VAD 模型。</value>
   </data>
   <data name="radioBasicVAD.Text" xml:space="preserve">
     <value>使用基础 VAD</value>
@@ -699,19 +708,19 @@
     <value>使用基于能量的简单语音活动检测。</value>
   </data>
   <data name="radioWhisperVAD.Text" xml:space="preserve">
-    <value>使用 Whisper VAD</value>
+    <value>使用 Silero VAD</value>
   </data>
   <data name="radioWhisperVAD.ToolTip" xml:space="preserve">
-    <value>使用 Whisper 的神经网络 VAD 模型进行语音检测。</value>
+    <value>使用 Silero 检测语音，适用于两种转写引擎。</value>
   </data>
   <data name="label17.Text" xml:space="preserve">
     <value>VAD 阈值：</value>
   </data>
   <data name="comboVADModel.ToolTip" xml:space="preserve">
-    <value>选择用于语音检测的 Whisper VAD 模型。</value>
+    <value>选择供 Whisper 或 Parakeet 使用的 Silero 语音检测模型。</value>
   </data>
   <data name="label26.Text" xml:space="preserve">
-    <value>Whisper VAD 模型：</value>
+    <value>Silero VAD 模型：</value>
   </data>
   <data name="groupBox5.Text" xml:space="preserve">
     <value>日期时间工具</value>
@@ -779,6 +788,18 @@
   <data name="label19.Text" xml:space="preserve">
     <value>API 密钥：</value>
   </data>
+  <data name="labelWhisperLanguage.Text" xml:space="preserve">
+    <value>语音语言：</value>
+  </data>
+  <data name="comboWhisperLanguage.Items" xml:space="preserve">
+    <value>自动检测</value>
+  </data>
+  <data name="comboWhisperLanguage.ToolTip" xml:space="preserve">
+    <value>选择 Whisper 的语音语言。自动检测需要多语言模型，可能耗时更长。Parakeet 自行处理语言。</value>
+  </data>
+  <data name="comboWhisperModel.ToolTip" xml:space="preserve">
+    <value>选择 Whisper 或 Parakeet GGML 模型。Stud 根据文件自动识别引擎。语言和温度设置仅适用于 Whisper。</value>
+  </data>
   <data name="groupBox1.Text" xml:space="preserve">
     <value>语音输入设置</value>
   </data>
@@ -800,17 +821,20 @@
   <data name="label18.Text" xml:space="preserve">
     <value>高通滤波阈值：</value>
   </data>
-  <data name="checkWhisperUseGPU.Text" xml:space="preserve">
-    <value>使用 GPU</value>
+  <data name="labelSpeechDevice.Text" xml:space="preserve">
+    <value>设备：</value>
+  </data>
+  <data name="comboSpeechDevice.ToolTip" xml:space="preserve">
+    <value>选择运行 Whisper 和 Parakeet 的 CPU 或 GPU。语音检测始终使用 CPU。所选 GPU 不可用时，语音转写会改用 CPU。</value>
   </data>
   <data name="label16.Text" xml:space="preserve">
     <value>唤醒词：</value>
   </data>
   <data name="butWhispDown.Text" xml:space="preserve">
-    <value>下载 Whisper.cpp 模型...</value>
+    <value>下载语音模型...</value>
   </data>
   <data name="label15.Text" xml:space="preserve">
-    <value>Whisper.cpp 模型：</value>
+    <value>语音模型：</value>
   </data>
   <data name="numThreadsBatch.ToolTip" xml:space="preserve">
     <value>同时处理多个词元（例如处理提示词）时使用的 CPU 线程数。</value>

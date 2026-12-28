@@ -63,7 +63,8 @@ Windows 7 及以上版本 · x64 · .NET Framework 4.8 · 无 Electron · 无遥
 <summary><strong>看图、语音与模型设置</strong></summary>
 
 - **看图** — 把匹配的 `mmproj*.gguf` 和文本模型放在同一目录，只保留一个投影文件。加载模型，确认状态栏出现 `[vision]`，再将图片粘贴或拖进输入框。对本地模型来说，网页图片链接仍是文本。
-- **语音** — 在**设置 → 语音输入设置**中选择 `whisper.cpp` 模型。在聊天页勾选**语音输入**即可说话，勾选**语音合成**则由 Windows 朗读回复。
+- **语音模型** — 在 **Hugging Face** 页选择**语音**可浏览 Whisper、Parakeet 和 Silero VAD 模型。可以按名称搜索、输入`作者名/仓库名`或粘贴仓库网址。清空搜索框后点击**搜索**即可返回推荐列表。
+- **语音输入** — 在**设置 → 语音输入设置**中选择 Whisper 或 Parakeet 模型，在**设备**中选择 CPU 或某个 GPU，然后点击**应用**。LM Stud 根据文件自动识别引擎。使用 Parakeet 时，请从 [ggml-org/parakeet-GGUF](https://huggingface.co/ggml-org/parakeet-GGUF/tree/main) 下载 GGML 格式的 `.bin` 文件。语言和温度设置仅适用于 Whisper。所选 GPU 不可用时，语音转写会改用 CPU。基础 VAD 和 Silero VAD 始终使用 CPU。在聊天页勾选**语音输入**即可说话，勾选**语音合成**则由 Windows 朗读回复。
 - **硬件** — 在**模型管理 → 槽**里为本地槽选择**自动**、**指定设备**或**不进行模型卸载**。点击**保存所选**并重新加载槽。GPU 层数、上下文大小、Flash Attention 和 K/V 缓存类型都可以在**设置**中调整。
 - **单独配置模型** — 选中 GGUF 后，可以查看**元数据**、提取 Jinja 模板，或在**模型设置**里覆盖全局设置。系统提示词优先采用槽的覆盖值，其次是模型设置，最后才是全局设置。
 - **推测解码** — 如果模型带有 MTP 头，将 **MTP 草稿词元数**设为正数。使用配套的 DSpark 或 DFlash2 GGUF 时，先选中目标模型，再到**模型设置 → 推测解码草稿模型**中选择草稿文件。外部草稿模型需要纯文本上下文。加载失败时，LM Stud 会说明原因并继续使用目标模型。
@@ -143,7 +144,7 @@ cmake --build build --config Release
 
 此示例面向支持 AVX2 和 BMI2 的 CPU。若要使用 NVIDIA GPU，请安装兼容的 CUDA 工具包和驱动，并将 `GGML_CUDA` 设为 `ON`。头文件、导入库和 DLL 应来自同一次构建。
 
-将 [whisper.cpp](https://github.com/ggml-org/whisper.cpp) 构建为 x64 动态库。即使关闭语音输入，Stud 仍会链接 `whisper.lib`。用 vcpkg 安装其余静态依赖。
+将 [whisper.cpp](https://github.com/ggml-org/whisper.cpp) 1.9.6 构建为 x64 动态库。请同时构建 `whisper` 和 `parakeet` 目标。Stud 会链接这两个导入库。用 vcpkg 安装其余静态依赖。
 
 ```bat
 vcpkg install sdl2:x64-windows-static curl[openssl]:x64-windows-static
@@ -151,7 +152,7 @@ vcpkg install sdl2:x64-windows-static curl[openssl]:x64-windows-static
 
 **2. 设置依赖路径。** 打开 [LM Stud.sln](./LM%20Stud.sln)，为测试项目还原 NuGet 包，选择 **Release** 和 **x64**。在 **Stud → 属性 → VC++ 目录**中，把 llama.cpp（包括 `common`、`ggml` 和 `tools\mtmd`）、whisper.cpp 和 vcpkg 的包含目录与库目录换成本机路径。每种构建配置都要单独检查。项目中的 `ReleaseCUDA12` 配置使用 llama.cpp 的 `RelWithDebInfo` 输出目录。
 
-**3. 构建解决方案。** Stud 会将自身和通过 `llama.lib` 找到的运行库复制到 `LM Stud\bin\x64\Release`。把配套的 `whisper.dll` 放在 `LM Stud.exe` 旁边。使用自定义输出目录时，请确认 `llama.dll`、`llama-common.dll`、`mtmd.dll`、`ggml*.dll` 以及需要的 CUDA DLL 也在该目录下。
+**3. 构建解决方案。** Stud 会将自身和通过 `llama.lib` 找到的运行库复制到 `LM Stud\bin\x64\Release`。把配套的 `whisper.dll` 放在 `LM Stud.exe` 旁边。如需使用 Parakeet，请将配套的 `parakeet.dll` 也放在此处。Stud 仅在需要时加载该文件。使用自定义输出目录时，请确认 `llama.dll`、`llama-common.dll`、`mtmd.dll`、`ggml*.dll` 以及需要的 CUDA DLL 也在该目录下。
 
 </details>
 

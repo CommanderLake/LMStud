@@ -126,7 +126,7 @@
     <comment>产品名，通常建议保留原文</comment>
   </data>
 <data name="Error_Whisper_model_not_found" xml:space="preserve">
-	<value>错误：未找到 Whisper 模型</value>
+	<value>未找到语音模型。</value>
 </data>
   <data name="VAD_model_not_found__use_Basic_VAD_" xml:space="preserve">
     <value>未找到 VAD 模型，是否使用基础 VAD？</value>
@@ -269,6 +269,12 @@
   <data name="No_model_loaded" xml:space="preserve">
     <value>未加载模型</value>
   </data>
+<data name="Error_loading_Parakeet_model" xml:space="preserve">
+  <value>无法加载 Parakeet 模型。</value>
+</data>
+<data name="Parakeet_unavailable" xml:space="preserve">
+  <value>无法加载 Parakeet。请将匹配的 x64 版 parakeet.dll 放在 LM Stud.exe 所在目录中。</value>
+</data>
 <data name="Error_loading_Whisper_model_" xml:space="preserve">
 	<value>加载 Whisper 模型时出错</value>
 </data>
@@ -633,6 +639,9 @@ state 为 null</value>
 </data>
 <data name="Unsupported_Chat_Archive_Version" xml:space="preserve">
 	<value>此 LM Stud 聊天文件使用了不受支持的版本。</value>
+</data>
+<data name="Download_Invalid_Speech_Model" xml:space="preserve">
+	<value>“{0}”的文件头不符合支持的 Whisper、Parakeet 或 Silero VAD 模型格式。</value>
 </data>
 <data name="Download_Invalid_GGUF" xml:space="preserve">
 	<value>下载的“{0}”不是有效的 GGUF 文件。</value>

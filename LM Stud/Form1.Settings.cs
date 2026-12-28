@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -7,7 +8,66 @@ using System.Windows.Forms;
 using LMStud.Properties;
 namespace LMStud{
 	public partial class Form1{
-		private readonly List<string> _whisperModels = new List<string>();
+		private sealed class SpeechChoice{
+			internal readonly string Value;
+			private readonly string _caption;
+			internal readonly NativeMethods.SpeechModelKind Kind;
+			internal SpeechChoice(string value, string caption, NativeMethods.SpeechModelKind kind = NativeMethods.SpeechModelKind.Unknown){
+				Kind = kind;
+				Value = value;
+				_caption = caption;
+			}
+			public override string ToString(){return _caption;}
+		}
+		private sealed class SpeechDevice{
+			internal readonly string Id;
+			internal readonly int Index;
+			private readonly string _caption;
+			internal SpeechDevice(string id, int index, string caption){
+				Id = id;
+				Index = index;
+				_caption = caption;
+			}
+			public override string ToString(){return _caption;}
+		}
+		internal void PopulateSpeechDevices(JsonNode catalog){
+			// Keep the designer's CPU item first. GPU indices come from the speech backends.
+			while(comboSpeechDevice.Items.Count > 1) comboSpeechDevice.Items.RemoveAt(1);
+			comboSpeechDevice.SelectedIndex = 0;
+			var saved = Settings.Default.SpeechDeviceId;
+			var gpus = catalog.Where(device => device.GetInt("speechIndex").HasValue).ToArray();
+			foreach(var device in gpus){
+				var id = device.GetString("id");
+				var index = device.GetInt("speechIndex").Value;
+				var name = device.GetString("name");
+				var description = device.GetString("description");
+				var caption = string.IsNullOrEmpty(description) || description == name ? name
+					: gpus.Length == 1 ? description : name + " - " + description;
+				var choice = new SpeechDevice(id, index, caption);
+				comboSpeechDevice.Items.Add(choice);
+				if(string.IsNullOrEmpty(saved) ? Settings.Default.whisperUseGPU && index == 0 : id == saved)
+					comboSpeechDevice.SelectedItem = choice;
+			}
+			Common.SpeechGpuIndex = (comboSpeechDevice.SelectedItem as SpeechDevice)?.Index ?? -1;
+		}
+		private string WhisperLanguage => (comboWhisperLanguage.SelectedItem as SpeechChoice)?.Value ?? "auto";
+		private void LoadWhisperLanguages(){
+			var languages = new List<SpeechChoice>();
+			for(var i = 0;; i++){
+				var ptr = NativeMethods.GetWhisperLanguage(i, out var name);
+				if(ptr == IntPtr.Zero) break;
+				var code = NativeMethods.ReadUtf8(ptr);
+				string caption;
+				try{ caption = CultureInfo.GetCultureInfo(code).DisplayName; }
+				catch(CultureNotFoundException){ caption = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(NativeMethods.ReadUtf8(name)); }
+				languages.Add(new SpeechChoice(code, $"{caption} ({code})"));
+			}
+			comboWhisperLanguage.Items.AddRange(languages.OrderBy(item => item.ToString()).ToArray());
+			var saved = Settings.Default.WhisperLanguage;
+			if(saved == "auto") comboWhisperLanguage.SelectedIndex = 0;
+			else comboWhisperLanguage.SelectedItem = languages.Find(item => item.Value == saved) ?? languages.Find(item => item.Value == "en");
+			NativeMethods.SetWhisperLanguage(WhisperLanguage);
+		}
 		private void LoadConfig(){
 			var mp = Settings.Default.ModelsDir;
 			mp = mp[mp.Length - 1] == '\\' || mp[mp.Length - 1] == '/' ? mp : mp + '\\';
@@ -34,13 +94,13 @@ namespace LMStud{
 			Common.MtpDraftTokens = (int)(numMtpDraftTokens.Value = Math.Min(numMtpDraftTokens.Maximum, Math.Max(numMtpDraftTokens.Minimum, Settings.Default.MtpDraftTokens)));
 			Common.NThreads = (int)(numThreads.Value = Settings.Default.Threads);
 			Common.NThreadsBatch = (int)(numThreadsBatch.Value = Settings.Default.ThreadsBatch);
+			LoadWhisperLanguages();
 			Common.WhisperModel = Settings.Default.WhisperModel;
 			Common.VADModel = Settings.Default.VADModel;
 			Common.WakeWord = textWakeWord.Text = Settings.Default.WakeWord;
 			Common.WakeWordSimilarity = (float)(numWakeWordSimilarity.Value = Settings.Default.WakeWordSimilarity);
 			try{ Common.VADThreshold = (float)(numVadThreshold.Value = Settings.Default.VadThreshold); } catch(ArgumentOutOfRangeException){ Common.VADThreshold = (float)numVadThreshold.Value; }
 			Common.FreqThreshold = (float)(numFreqThreshold.Value = Settings.Default.FreqThreshold);
-			Common.WhisperUseGPU = checkWhisperUseGPU.Checked = Settings.Default.whisperUseGPU;
 			Common.WhisperTemp = (float)(numWhisperTemp.Value = Settings.Default.WhisperTemp);
 			Common.UseWhisperVAD = radioWhisperVAD.Checked = Settings.Default.UseWhisperVAD;
 			Common.Speak = checkSpeak.Checked = Settings.Default.Speak;
@@ -108,7 +168,7 @@ namespace LMStud{
 			var reloadCtxForDefaultSlots = false;
 			var reloadSmplForAllSlots = false;
 			var reloadSmplForDefaultSlots = false;
-			var reloadWhisper = false;
+			var reloadSpeech = false;
 			var setVAD = false;
 			var setWWS = false;
 			var setGoogle = false;
@@ -241,21 +301,31 @@ namespace LMStud{
 						});
 			var updateThreads = Common.NThreads != (int)numThreads.Value || Common.NThreadsBatch != (int)numThreadsBatch.Value;
 			if(updateThreads){
-				UpdateSetting(ref Common.NThreads, (int)numThreads.Value, value => {Settings.Default.Threads = value;});
+				UpdateSetting(ref Common.NThreads, (int)numThreads.Value, value => {
+					Settings.Default.Threads = value;
+					reloadSpeech = true;
+				});
 				UpdateSetting(ref Common.NThreadsBatch, (int)numThreadsBatch.Value, value => {Settings.Default.ThreadsBatch = value;});
 			}
-			string GetModelString(int index){return index < 0 ? "" : Common.GetPathRelativeToModelsDir(_whisperModels[index]);}
+			if(popModels){
+				PopulateSpeechModels(true, true);
+				reloadSpeech = true;
+			}
+			if(Settings.Default.WhisperLanguage != WhisperLanguage){
+				Settings.Default.WhisperLanguage = WhisperLanguage;
+				NativeMethods.SetWhisperLanguage(WhisperLanguage);
+			}
 			UpdateSetting(ref Common.WhisperModel,
-						GetModelString(comboWhisperModel.SelectedIndex),
+						(comboWhisperModel.SelectedItem as SpeechChoice)?.Value ?? "",
 						value => {
 							Settings.Default.WhisperModel = value;
-							reloadWhisper = true;
+							reloadSpeech = true;
 						});
 			UpdateSetting(ref Common.VADModel,
-						GetModelString(comboVADModel.SelectedIndex),
+						(comboVADModel.SelectedItem as SpeechChoice)?.Value ?? "",
 						value => {
 							Settings.Default.VADModel = value;
-							reloadWhisper = true;
+							reloadSpeech = true;
 						});
 			UpdateSetting(ref Common.WakeWord,
 						textWakeWord.Text,
@@ -279,19 +349,20 @@ namespace LMStud{
 						(float)numWhisperTemp.Value,
 						value => {
 							Settings.Default.WhisperTemp = numWhisperTemp.Value;
-							reloadWhisper = true;
+							NativeMethods.SetWhisperTemp(value);
 						});
-			UpdateSetting(ref Common.WhisperUseGPU,
-						checkWhisperUseGPU.Checked,
-						value => {
-							Settings.Default.whisperUseGPU = value;
-							reloadWhisper = true;
-						});
+			var speechDevice = comboSpeechDevice.SelectedItem as SpeechDevice;
+			// Preserve a temporarily unavailable card when applying unrelated settings on CPU.
+			if(speechDevice != null || Common.SpeechGpuIndex >= 0){
+				Settings.Default.SpeechDeviceId = speechDevice?.Id ?? "";
+				Settings.Default.whisperUseGPU = speechDevice != null;
+			}
+			UpdateSetting(ref Common.SpeechGpuIndex, speechDevice?.Index ?? -1, _ => reloadSpeech = true);
 			UpdateSetting(ref Common.UseWhisperVAD,
 						radioWhisperVAD.Checked,
 						value => {
 							Settings.Default.UseWhisperVAD = value;
-							reloadWhisper = true;
+							reloadSpeech = true;
 						});
 			UpdateSetting(ref Common.VADThreshold,
 						(float)numVadThreshold.Value,
@@ -390,10 +461,7 @@ namespace LMStud{
 							Settings.Default.GenDelay = value;
 							NativeMethods.SetSilenceTimeout(value);
 						});
-			if(popModels){
-				PopulateModels();
-				PopulateWhisperModels(true, true);
-			}
+			if(popModels) PopulateModels();
 			var defaultModelSettingChanged = setSystemPrompt || reloadModelForDefaultSlots || reloadCtxForDefaultSlots || reloadSmplForDefaultSlots;
 			var reloads = new List<ReloadRequest>();
 			if(Common.LlModelLoaded){
@@ -450,18 +518,10 @@ namespace LMStud{
 			}
 			if(setVAD) NativeMethods.SetVADThresholds(Common.VADThreshold, Common.FreqThreshold);
 			if(setWWS) NativeMethods.SetWakeWordSimilarity(Common.WakeWordSimilarity);
-			if(reloadWhisper && _whisperLoaded){
-				var vadModelPath = Common.ModelsDir + Common.VADModel;
-				var whisperModelPath = Common.ModelsDir + Common.WhisperModel;
-				if(Common.WhisperModel == null || !File.Exists(whisperModelPath)){
-					checkVoiceInput.Checked = false;
-					MessageBox.Show(this, Resources.Error_Whisper_model_not_found, Resources.LM_Stud, MessageBoxButtons.OK, MessageBoxIcon.Error);
-				} else{
-					if(checkVoiceInput.CheckState != CheckState.Unchecked) NativeMethods.StopSpeechTranscription();
-					var vadPath = Common.UseWhisperVAD && File.Exists(vadModelPath) ? vadModelPath : "";
-					NativeMethods.LoadWhisperModel(whisperModelPath, Common.NThreads, Common.WhisperUseGPU, Common.UseWhisperVAD, vadPath);
-					if(checkVoiceInput.CheckState != CheckState.Unchecked) NativeMethods.StartSpeechTranscription();
-				}
+			if(reloadSpeech && _speechLoaded){
+				NativeMethods.UnloadWhisperModel();
+				_speechLoaded = false;
+				if(checkVoiceInput.Checked) StartVoiceInput();
 			}
 			if(setGoogle) NativeMethods.SetGoogle(Common.GoogleAPIKey, Common.GoogleSearchID, Common.GoogleSearchResultCount);
 			if(registerTools) Tools.RegisterToolsForAllSlots();
@@ -491,44 +551,76 @@ namespace LMStud{
 			if(Directory.Exists(path)) textModelsDir.Text = path;
 			else MessageBox.Show(this, Resources.Folder_not_found, Resources.LM_Stud, MessageBoxButtons.OK, MessageBoxIcon.Error);
 		}
+		private bool ParakeetSelected => (comboWhisperModel.SelectedItem as SpeechChoice)?.Kind == NativeMethods.SpeechModelKind.Parakeet;
+		private void ComboWhisperModel_SelectedIndexChanged(object sender, EventArgs e){
+			var whisperOptions = !ParakeetSelected;
+			comboWhisperLanguage.Enabled = labelWhisperLanguage.Enabled = whisperOptions;
+			numWhisperTemp.Enabled = label24.Enabled = whisperOptions;
+		}
 		private void ComboWhisperModel_DropDown(object sender, EventArgs e){
 			if(!Directory.Exists(Common.ModelsDir)) return;
-			PopulateWhisperModels(true, false);
+			PopulateSpeechModels(true, false);
 		}
 		private void ButWhispDown_Click(object sender, EventArgs e){
-			HugLoadFiles("ggerganov", "whisper.cpp", ".bin");
-			tabControlMain.SelectTab(3);
+			OpenSpeechCatalog(ParakeetSelected ? ParakeetRepository : WhisperRepository);
 		}
 		private void ButDownloadVADModel_Click(object sender, EventArgs e){
-			HugLoadFiles("ggml-org", "whisper-vad", ".bin");
-			tabControlMain.SelectTab(3);
+			OpenSpeechCatalog(VadRepository);
 		}
 		private void ComboVADModel_DropDown(object sender, EventArgs e){
 			if(!Directory.Exists(Common.ModelsDir)) return;
-			PopulateWhisperModels(false, true);
+			PopulateSpeechModels(false, true);
 		}
-		private void PopulateWhisperModels(bool whisper, bool vad){
+		private static IEnumerable<string> SpeechFiles(string root){
+			var folders = new Stack<string>();
+			folders.Push(root);
+			while(folders.Count > 0){
+				var folder = folders.Pop();
+				string[] files;
+				try{
+					files = Directory.GetFiles(folder, "*.bin");
+					foreach(var child in new DirectoryInfo(folder).GetDirectories())
+						if((child.Attributes & FileAttributes.ReparsePoint) == 0) folders.Push(child.FullName);
+				} catch(UnauthorizedAccessException){ continue; } catch(IOException){ continue; }
+				foreach(var file in files) yield return file;
+			}
+		}
+		private static void UpdateSpeechChoices(ComboBox combo, Dictionary<string, NativeMethods.SpeechModelKind> paths, string saved){
+			var selected = (combo.SelectedItem as SpeechChoice)?.Value ?? saved;
+			var choices = new List<SpeechChoice>();
+			foreach(var group in paths.Keys.GroupBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)){
+				foreach(var path in group){
+					var caption = group.Key;
+					var folder = Path.GetDirectoryName(path);
+					if(!string.IsNullOrEmpty(folder) && (group.Count() > 1 || string.Equals(group.Key, "ggml-model.bin", StringComparison.OrdinalIgnoreCase)))
+						caption = folder + " - " + caption;
+					var kind = paths[path];
+					if(kind == NativeMethods.SpeechModelKind.Parakeet && caption.IndexOf("parakeet", StringComparison.OrdinalIgnoreCase) < 0)
+						caption = "Parakeet - " + caption;
+					choices.Add(new SpeechChoice(path, caption, kind));
+				}
+			}
+			combo.BeginUpdate();
+			try{
+				combo.Items.Clear();
+				combo.Items.AddRange(choices.OrderBy(item => item.ToString()).ToArray());
+				combo.SelectedItem = choices.Find(item => string.Equals(item.Value, selected, StringComparison.OrdinalIgnoreCase));
+			} finally{ combo.EndUpdate(); }
+		}
+		private void PopulateSpeechModels(bool transcription, bool vad){
 			if(!ModelsFolderExists(false)) return;
 			UseWaitCursor = true;
 			try{
-				_whisperModels.Clear();
-				if(whisper) comboWhisperModel.Items.Clear();
-				if(vad) comboVADModel.Items.Clear();
-				var files = Directory.GetFiles(Common.ModelsDir, "*.bin", SearchOption.AllDirectories);
-				foreach(var file in files){
-					using(var fs = new FileStream(file, FileMode.Open, FileAccess.Read)){
-						using(var br = new BinaryReader(fs)){
-							var magic = br.ReadUInt32();
-							if(magic != 0x67676D6C)// "lmgg" in little-endian
-								continue;
-						}
-					}
-					_whisperModels.Add(file);
-					if(whisper) comboWhisperModel.Items.Add(Path.GetFileName(file));
-					if(vad) comboVADModel.Items.Add(Path.GetFileName(file));
+				var models = new Dictionary<string, NativeMethods.SpeechModelKind>();
+				var detectors = new Dictionary<string, NativeMethods.SpeechModelKind>();
+				foreach(var file in SpeechFiles(Common.ModelsDir)){
+					var kind = NativeMethods.GetSpeechModelKind(file);
+					if(kind == NativeMethods.SpeechModelKind.Unknown) continue;
+					var choices = kind == NativeMethods.SpeechModelKind.Silero ? detectors : models;
+					choices[Common.GetPathRelativeToModelsDir(file)] = kind;
 				}
-				if(whisper) comboWhisperModel.SelectedIndex = comboWhisperModel.Items.IndexOf(Path.GetFileName(Common.WhisperModel));
-				if(vad) comboVADModel.SelectedIndex = comboVADModel.Items.IndexOf(Path.GetFileName(Common.VADModel));
+				if(transcription) UpdateSpeechChoices(comboWhisperModel, models, Common.WhisperModel);
+				if(vad) UpdateSpeechChoices(comboVADModel, detectors, Common.VADModel);
 			} finally{ UseWaitCursor = false; }
 		}
 	}

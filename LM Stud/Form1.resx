@@ -4618,7 +4618,7 @@
     <value>418</value>
   </data>
   <data name="splitContainer3.TabIndex" type="System.Int32, mscorlib">
-    <value>2</value>
+    <value>4</value>
   </data>
   <data name="&gt;&gt;splitContainer3.Name" xml:space="preserve">
     <value>splitContainer3</value>
@@ -4630,7 +4630,7 @@
     <value>tabPageHuggingFace</value>
   </data>
   <data name="&gt;&gt;splitContainer3.ZOrder" xml:space="preserve">
-    <value>5</value>
+    <value>6</value>
   </data>
   <data name="columnHeader5.Text" xml:space="preserve">
     <value>Name</value>
@@ -4848,6 +4848,39 @@
   <data name="&gt;&gt;butGen.ZOrder" xml:space="preserve">
     <value>5</value>
   </data>
+  <data name="comboHugType.Location" type="System.Drawing.Point, System.Drawing">
+    <value>88, 1</value>
+  </data>
+  <data name="comboHugType.Size" type="System.Drawing.Size, System.Drawing">
+    <value>94, 21</value>
+  </data>
+  <data name="comboHugType.TabIndex" type="System.Int32, mscorlib">
+    <value>1</value>
+  </data>
+  <data name="&gt;&gt;comboHugType.Name" xml:space="preserve">
+    <value>comboHugType</value>
+  </data>
+  <data name="&gt;&gt;comboHugType.Type" xml:space="preserve">
+    <value>System.Windows.Forms.ComboBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;comboHugType.Parent" xml:space="preserve">
+    <value>tabPageHuggingFace</value>
+  </data>
+  <data name="&gt;&gt;comboHugType.ZOrder" xml:space="preserve">
+    <value>5</value>
+  </data>
+  <data name="comboHugType.Items" xml:space="preserve">
+    <value>GGUF</value>
+  </data>
+  <data name="comboHugType.Items1" xml:space="preserve">
+    <value>Speech</value>
+  </data>
+  <data name="comboHugType.ToolTip" xml:space="preserve">
+    <value>Choose GGUF for language models or Speech for Whisper, Parakeet and Silero VAD.</value>
+  </data>
+  <data name="textSearchTerm.ToolTip" xml:space="preserve">
+    <value>Search by name or enter owner/repository. In Speech mode, leave this blank and click Go to show suggested repositories.</value>
+  </data>
   <data name="butSearch.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
   </data>
@@ -4885,13 +4918,13 @@
     <value>Top, Left, Right</value>
   </data>
   <data name="textSearchTerm.Location" type="System.Drawing.Point, System.Drawing">
-    <value>88, 2</value>
+    <value>186, 2</value>
   </data>
   <data name="textSearchTerm.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
     <value>0, 0, 0, 0</value>
   </data>
   <data name="textSearchTerm.Size" type="System.Drawing.Size, System.Drawing">
-    <value>845, 20</value>
+    <value>747, 20</value>
   </data>
   <data name="textSearchTerm.TabIndex" type="System.Int32, mscorlib">
     <value>2</value>
@@ -4921,7 +4954,7 @@
     <value>88, 13</value>
   </data>
   <data name="label13.TabIndex" type="System.Int32, mscorlib">
-    <value>1</value>
+    <value>0</value>
   </data>
   <data name="label13.Text" xml:space="preserve">
     <value>Search models:</value>
@@ -4957,7 +4990,7 @@
     <value>933, 23</value>
   </data>
   <data name="progressBar1.TabIndex" type="System.Int32, mscorlib">
-    <value>3</value>
+    <value>6</value>
   </data>
   <data name="&gt;&gt;progressBar1.Name" xml:space="preserve">
     <value>progressBar1</value>
@@ -4987,7 +5020,7 @@
     <value>75, 23</value>
   </data>
   <data name="butDownload.TabIndex" type="System.Int32, mscorlib">
-    <value>2</value>
+    <value>5</value>
   </data>
   <data name="butDownload.Text" xml:space="preserve">
     <value>Download</value>
@@ -6949,7 +6982,7 @@
     <value>8</value>
   </data>
   <data name="groupBox6.Location" type="System.Drawing.Point, System.Drawing">
-    <value>209, 377</value>
+    <value>209, 408</value>
   </data>
   <data name="groupBox6.Size" type="System.Drawing.Size, System.Drawing">
     <value>200, 187</value>
@@ -7048,7 +7081,7 @@
     <value>6</value>
   </data>
   <data name="numVadThreshold.ToolTip" xml:space="preserve">
-    <value>Voice Activity Detection threshold: for Basic VAD this sets loudness, for Whisper VAD this sets speech probability.</value>
+    <value>Voice Activity Detection threshold: for Basic VAD this sets loudness, for Silero VAD this sets speech probability.</value>
   </data>
   <data name="&gt;&gt;numVadThreshold.Name" xml:space="preserve">
     <value>numVadThreshold</value>
@@ -7081,7 +7114,7 @@
     <value>Download VAD Model...</value>
   </data>
   <data name="butVADDown.ToolTip" xml:space="preserve">
-    <value>Download Whisper VAD models.</value>
+    <value>Download Silero VAD models.</value>
   </data>
   <data name="&gt;&gt;butVADDown.Name" xml:space="preserve">
     <value>butVADDown</value>
@@ -7147,13 +7180,13 @@
     <value>18</value>
   </data>
   <data name="radioWhisperVAD.Text" xml:space="preserve">
-    <value>Use Whisper VAD</value>
+    <value>Use Silero VAD</value>
   </data>
   <data name="radioWhisperVAD.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
     <value>MiddleRight</value>
   </data>
   <data name="radioWhisperVAD.ToolTip" xml:space="preserve">
-    <value>Use Whisper's neural VAD model for speech detection.</value>
+    <value>Use Silero to detect speech with either transcription engine.</value>
   </data>
   <data name="&gt;&gt;radioWhisperVAD.Name" xml:space="preserve">
     <value>radioWhisperVAD</value>
@@ -7216,7 +7249,7 @@
     <value>16</value>
   </data>
   <data name="comboVADModel.ToolTip" xml:space="preserve">
-    <value>Select the Whisper VAD model used for speech detection.</value>
+    <value>Choose a Silero detector for use with Whisper or Parakeet.</value>
   </data>
   <data name="&gt;&gt;comboVADModel.Name" xml:space="preserve">
     <value>comboVADModel</value>
@@ -7249,7 +7282,7 @@
     <value>15</value>
   </data>
   <data name="label26.Text" xml:space="preserve">
-    <value>Whisper VAD Model:</value>
+    <value>Silero VAD Model:</value>
   </data>
   <data name="label26.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
     <value>MiddleRight</value>
@@ -8140,16 +8173,16 @@ An empty path enables full filesystem access with absolute paths.</value>
   <data name="&gt;&gt;label18.ZOrder" xml:space="preserve">
     <value>6</value>
   </data>
-  <data name="&gt;&gt;checkWhisperUseGPU.Name" xml:space="preserve">
-    <value>checkWhisperUseGPU</value>
+  <data name="&gt;&gt;comboSpeechDevice.Name" xml:space="preserve">
+    <value>comboSpeechDevice</value>
   </data>
-  <data name="&gt;&gt;checkWhisperUseGPU.Type" xml:space="preserve">
-    <value>System.Windows.Forms.CheckBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  <data name="&gt;&gt;comboSpeechDevice.Type" xml:space="preserve">
+    <value>System.Windows.Forms.ComboBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
-  <data name="&gt;&gt;checkWhisperUseGPU.Parent" xml:space="preserve">
+  <data name="&gt;&gt;comboSpeechDevice.Parent" xml:space="preserve">
     <value>groupBox1</value>
   </data>
-  <data name="&gt;&gt;checkWhisperUseGPU.ZOrder" xml:space="preserve">
+  <data name="&gt;&gt;comboSpeechDevice.ZOrder" xml:space="preserve">
     <value>7</value>
   </data>
   <data name="&gt;&gt;label16.Name" xml:space="preserve">
@@ -8204,7 +8237,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>209, 156</value>
   </data>
   <data name="groupBox1.Size" type="System.Drawing.Size, System.Drawing">
-    <value>200, 215</value>
+    <value>200, 246</value>
   </data>
   <data name="groupBox1.TabIndex" type="System.Int32, mscorlib">
     <value>37</value>
@@ -8228,13 +8261,13 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>Top, Right</value>
   </data>
   <data name="numWakeWordSimilarity.Location" type="System.Drawing.Point, System.Drawing">
-    <value>124, 114</value>
+    <value>124, 141</value>
   </data>
   <data name="numWakeWordSimilarity.Size" type="System.Drawing.Size, System.Drawing">
     <value>70, 20</value>
   </data>
   <data name="numWakeWordSimilarity.TabIndex" type="System.Int32, mscorlib">
-    <value>12</value>
+    <value>5</value>
   </data>
   <data name="numWakeWordSimilarity.ToolTip" xml:space="preserve">
     <value>Set how similar the detected wake word must be to activate transcription.</value>
@@ -8255,13 +8288,13 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>Top, Right</value>
   </data>
   <data name="numWhisperTemp.Location" type="System.Drawing.Point, System.Drawing">
-    <value>124, 166</value>
+    <value>124, 193</value>
   </data>
   <data name="numWhisperTemp.Size" type="System.Drawing.Size, System.Drawing">
     <value>70, 20</value>
   </data>
   <data name="numWhisperTemp.TabIndex" type="System.Int32, mscorlib">
-    <value>10</value>
+    <value>7</value>
   </data>
   <data name="&gt;&gt;numWhisperTemp.Name" xml:space="preserve">
     <value>numWhisperTemp</value>
@@ -8279,13 +8312,13 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>Top, Right</value>
   </data>
   <data name="numFreqThreshold.Location" type="System.Drawing.Point, System.Drawing">
-    <value>124, 140</value>
+    <value>124, 167</value>
   </data>
   <data name="numFreqThreshold.Size" type="System.Drawing.Size, System.Drawing">
     <value>70, 20</value>
   </data>
   <data name="numFreqThreshold.TabIndex" type="System.Int32, mscorlib">
-    <value>8</value>
+    <value>6</value>
   </data>
   <data name="numFreqThreshold.ToolTip" xml:space="preserve">
     <value>High-pass filter cutoff frequency. Higher values reduce low frequency noise.</value>
@@ -8306,13 +8339,13 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>Top, Right</value>
   </data>
   <data name="textWakeWord.Location" type="System.Drawing.Point, System.Drawing">
-    <value>77, 88</value>
+    <value>77, 115</value>
   </data>
   <data name="textWakeWord.Size" type="System.Drawing.Size, System.Drawing">
     <value>117, 20</value>
   </data>
   <data name="textWakeWord.TabIndex" type="System.Int32, mscorlib">
-    <value>3</value>
+    <value>4</value>
   </data>
   <data name="textWakeWord.ToolTip" xml:space="preserve">
     <value>Optional wake word phrase required before transcription begins.</value>
@@ -8336,7 +8369,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>NoControl</value>
   </data>
   <data name="label25.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 116</value>
+    <value>6, 143</value>
   </data>
   <data name="label25.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
     <value>3, 0, 0, 0</value>
@@ -8372,7 +8405,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>NoControl</value>
   </data>
   <data name="label24.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 168</value>
+    <value>6, 195</value>
   </data>
   <data name="label24.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
     <value>3, 0, 0, 0</value>
@@ -8408,7 +8441,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>NoControl</value>
   </data>
   <data name="label18.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 142</value>
+    <value>6, 169</value>
   </data>
   <data name="label18.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
     <value>3, 0, 0, 0</value>
@@ -8437,40 +8470,64 @@ An empty path enables full filesystem access with absolute paths.</value>
   <data name="&gt;&gt;label18.ZOrder" xml:space="preserve">
     <value>6</value>
   </data>
-  <data name="checkWhisperUseGPU.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+  <data name="labelSpeechDevice.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
   </data>
-  <data name="checkWhisperUseGPU.CheckAlign" type="System.Drawing.ContentAlignment, System.Drawing">
-    <value>MiddleRight</value>
+  <data name="labelSpeechDevice.Location" type="System.Drawing.Point, System.Drawing">
+    <value>6, 222</value>
   </data>
-  <data name="checkWhisperUseGPU.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
-    <value>NoControl</value>
+  <data name="labelSpeechDevice.Size" type="System.Drawing.Size, System.Drawing">
+    <value>68, 13</value>
   </data>
-  <data name="checkWhisperUseGPU.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 192</value>
+  <data name="labelSpeechDevice.TabIndex" type="System.Int32, mscorlib">
+    <value>15</value>
   </data>
-  <data name="checkWhisperUseGPU.Size" type="System.Drawing.Size, System.Drawing">
-    <value>188, 17</value>
+  <data name="&gt;&gt;labelSpeechDevice.Name" xml:space="preserve">
+    <value>labelSpeechDevice</value>
   </data>
-  <data name="checkWhisperUseGPU.TabIndex" type="System.Int32, mscorlib">
-    <value>5</value>
+  <data name="&gt;&gt;labelSpeechDevice.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
-  <data name="checkWhisperUseGPU.Text" xml:space="preserve">
-    <value>Use GPU</value>
-  </data>
-  <data name="checkWhisperUseGPU.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
-    <value>MiddleRight</value>
-  </data>
-  <data name="&gt;&gt;checkWhisperUseGPU.Name" xml:space="preserve">
-    <value>checkWhisperUseGPU</value>
-  </data>
-  <data name="&gt;&gt;checkWhisperUseGPU.Type" xml:space="preserve">
-    <value>System.Windows.Forms.CheckBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;checkWhisperUseGPU.Parent" xml:space="preserve">
+  <data name="&gt;&gt;labelSpeechDevice.Parent" xml:space="preserve">
     <value>groupBox1</value>
   </data>
-  <data name="&gt;&gt;checkWhisperUseGPU.ZOrder" xml:space="preserve">
+  <data name="&gt;&gt;labelSpeechDevice.ZOrder" xml:space="preserve">
+    <value>14</value>
+  </data>
+  <data name="labelSpeechDevice.Text" xml:space="preserve">
+    <value>Device:</value>
+  </data>
+  <data name="labelSpeechDevice.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
+  </data>
+  <data name="comboSpeechDevice.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="comboSpeechDevice.Location" type="System.Drawing.Point, System.Drawing">
+    <value>77, 219</value>
+  </data>
+  <data name="comboSpeechDevice.Size" type="System.Drawing.Size, System.Drawing">
+    <value>117, 21</value>
+  </data>
+  <data name="comboSpeechDevice.TabIndex" type="System.Int32, mscorlib">
+    <value>8</value>
+  </data>
+  <data name="comboSpeechDevice.Items" xml:space="preserve">
+    <value>CPU</value>
+  </data>
+  <data name="comboSpeechDevice.ToolTip" xml:space="preserve">
+    <value>Choose the CPU or a GPU for Whisper and Parakeet. Speech detection runs on the CPU. If the selected GPU is unavailable, transcription uses the CPU.</value>
+  </data>
+  <data name="&gt;&gt;comboSpeechDevice.Name" xml:space="preserve">
+    <value>comboSpeechDevice</value>
+  </data>
+  <data name="&gt;&gt;comboSpeechDevice.Type" xml:space="preserve">
+    <value>System.Windows.Forms.ComboBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;comboSpeechDevice.Parent" xml:space="preserve">
+    <value>groupBox1</value>
+  </data>
+  <data name="&gt;&gt;comboSpeechDevice.ZOrder" xml:space="preserve">
     <value>7</value>
   </data>
   <data name="label16.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
@@ -8480,7 +8537,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>NoControl</value>
   </data>
   <data name="label16.Location" type="System.Drawing.Point, System.Drawing">
-    <value>6, 91</value>
+    <value>6, 118</value>
   </data>
   <data name="label16.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
     <value>3, 0, 0, 0</value>
@@ -8525,7 +8582,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>2</value>
   </data>
   <data name="butWhispDown.Text" xml:space="preserve">
-    <value>Download Whisper.cpp Model...</value>
+    <value>Download Speech Model...</value>
   </data>
   <data name="&gt;&gt;butWhispDown.Name" xml:space="preserve">
     <value>butWhispDown</value>
@@ -8538,6 +8595,69 @@ An empty path enables full filesystem access with absolute paths.</value>
   </data>
   <data name="&gt;&gt;butWhispDown.ZOrder" xml:space="preserve">
     <value>9</value>
+  </data>
+  <data name="labelWhisperLanguage.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="labelWhisperLanguage.Location" type="System.Drawing.Point, System.Drawing">
+    <value>6, 91</value>
+  </data>
+  <data name="labelWhisperLanguage.Size" type="System.Drawing.Size, System.Drawing">
+    <value>68, 13</value>
+  </data>
+  <data name="labelWhisperLanguage.TabIndex" type="System.Int32, mscorlib">
+    <value>14</value>
+  </data>
+  <data name="&gt;&gt;labelWhisperLanguage.Name" xml:space="preserve">
+    <value>labelWhisperLanguage</value>
+  </data>
+  <data name="&gt;&gt;labelWhisperLanguage.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Label, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;labelWhisperLanguage.Parent" xml:space="preserve">
+    <value>groupBox1</value>
+  </data>
+  <data name="&gt;&gt;labelWhisperLanguage.ZOrder" xml:space="preserve">
+    <value>13</value>
+  </data>
+  <data name="labelWhisperLanguage.Text" xml:space="preserve">
+    <value>Language:</value>
+  </data>
+  <data name="labelWhisperLanguage.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
+    <value>MiddleRight</value>
+  </data>
+  <data name="comboWhisperLanguage.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
+    <value>Top, Right</value>
+  </data>
+  <data name="comboWhisperLanguage.Location" type="System.Drawing.Point, System.Drawing">
+    <value>77, 88</value>
+  </data>
+  <data name="comboWhisperLanguage.Size" type="System.Drawing.Size, System.Drawing">
+    <value>117, 21</value>
+  </data>
+  <data name="comboWhisperLanguage.TabIndex" type="System.Int32, mscorlib">
+    <value>3</value>
+  </data>
+  <data name="&gt;&gt;comboWhisperLanguage.Name" xml:space="preserve">
+    <value>comboWhisperLanguage</value>
+  </data>
+  <data name="&gt;&gt;comboWhisperLanguage.Type" xml:space="preserve">
+    <value>System.Windows.Forms.ComboBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;comboWhisperLanguage.Parent" xml:space="preserve">
+    <value>groupBox1</value>
+  </data>
+  <data name="&gt;&gt;comboWhisperLanguage.ZOrder" xml:space="preserve">
+    <value>12</value>
+  </data>
+  <data name="comboWhisperLanguage.Items" xml:space="preserve">
+    <value>Auto-detect</value>
+  </data>
+  <data name="comboWhisperLanguage.ToolTip" xml:space="preserve">
+    <value>Choose the spoken language for Whisper. Auto-detection requires a multilingual model and may take longer. Parakeet uses its own language handling.</value>
+  </data>
+  <data name="comboWhisperModel.ToolTip" xml:space="preserve">
+    <value>Select a Whisper or Parakeet GGML model. Stud detects the engine from the file. Language and temperature apply only to Whisper.</value>
   </data>
   <data name="comboWhisperModel.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Top, Right</value>
@@ -8582,7 +8702,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>0</value>
   </data>
   <data name="label15.Text" xml:space="preserve">
-    <value>Whisper.cpp Model:</value>
+    <value>Speech Model:</value>
   </data>
   <data name="label15.TextAlign" type="System.Drawing.ContentAlignment, System.Drawing">
     <value>MiddleRight</value>

@@ -694,6 +694,277 @@ namespace LM_Stud.Tests{
 		}
 		private static JsonNode McpTextResult(string text){return Json.Object(Json.P("content", Json.Array(Json.Object(Json.P("type", "text"), Json.P("text", text)))));}
 		[TestMethod]
+		public void SpeechDeviceSelectionFollowsTheCardAndFallsBackToCpu(){
+			JsonNode Gpu(string id, int index){
+				return Json.Object(Json.P("id", id), Json.P("name", "CUDA" + index), Json.P("description", "Same GPU"), Json.P("speechIndex", index));
+			}
+			var accelerator = Json.Object(Json.P("id", "other"), Json.P("name", "ACCEL"));
+			var twoCards = Json.Array(Gpu("first", 0), accelerator, Gpu("second", 1));
+			OnForm(() => {
+				Control<TabControl>("tabControlMain").SelectTab("tabPageSettings");
+				var settings = Settings.Default;
+				var oldId = settings.SpeechDeviceId;
+				var oldGpu = settings.whisperUseGPU;
+				var hardware = Json.Parse(NativeMethods.ReadUtf8AndFreeOptional(NativeMethods.GetLocalOffloadDevices()) ?? "[]");
+				var devices = Control<ComboBox>("comboSpeechDevice");
+				var apply = Control<Button>("butApply");
+				try{
+					Assert.AreEqual(1 + hardware.Count(d => d.GetInt("speechIndex").HasValue), devices.Items.Count);
+					settings.SpeechDeviceId = "";
+					settings.whisperUseGPU = false;
+					_form.PopulateSpeechDevices(twoCards);
+					Assert.AreEqual("CPU", devices.Text);
+					Assert.AreEqual(-1, Common.SpeechGpuIndex);
+					settings.whisperUseGPU = true;
+					_form.PopulateSpeechDevices(twoCards);
+					Assert.AreEqual(3, devices.Items.Count);
+					Assert.AreNotEqual(devices.Items[1].ToString(), devices.Items[2].ToString());
+					Assert.AreEqual(0, Common.SpeechGpuIndex);
+					apply.PerformClick();
+					Assert.AreEqual("first", settings.SpeechDeviceId);
+					devices.SelectedIndex = 2;
+					Assert.AreEqual(0, Common.SpeechGpuIndex);
+					apply.PerformClick();
+					Assert.AreEqual(1, Common.SpeechGpuIndex);
+					Assert.AreEqual("second", settings.SpeechDeviceId);
+					_form.PopulateSpeechDevices(Json.Array(Gpu("second", 0), Gpu("first", 1)));
+					Assert.AreEqual(0, Common.SpeechGpuIndex);
+					Assert.AreEqual(1, devices.SelectedIndex);
+					_form.PopulateSpeechDevices(Json.Array(Gpu("first", 0)));
+					Assert.AreEqual("CPU", devices.Text);
+					Assert.AreEqual(-1, Common.SpeechGpuIndex);
+					apply.PerformClick();
+					Assert.AreEqual("second", settings.SpeechDeviceId);
+					_form.PopulateSpeechDevices(Json.Array());
+					Assert.AreEqual(1, devices.Items.Count);
+					_form.PopulateSpeechDevices(twoCards);
+					Assert.AreEqual(1, Common.SpeechGpuIndex);
+					devices.SelectedIndex = 0;
+					apply.PerformClick();
+					Assert.IsFalse(settings.whisperUseGPU);
+					Assert.AreEqual("", settings.SpeechDeviceId);
+					_form.PopulateSpeechDevices(twoCards);
+					Assert.AreEqual("CPU", devices.Text);
+				} finally{
+					settings.SpeechDeviceId = oldId;
+					settings.whisperUseGPU = oldGpu;
+					_form.PopulateSpeechDevices(hardware);
+					settings.Save();
+				}
+			});
+		}
+		[TestMethod]
+		public void WhisperCatalogSeparatesDetectorsAndKeepsRepositoryPaths(){
+			const string repo = "fixtures/whisper-en";
+			const string file = "ggml-model.bin";
+			var whisper = new[]{ 0x67676d6c, 51866, 1500, 1280, 20, 32, 448, 1280, 20, 4, 128, 1, 128, 201 }.SelectMany(BitConverter.GetBytes).ToArray();
+			var silero = new byte[56];
+			Encoding.ASCII.GetBytes("lmgg\n\0\0\0silero-16k").CopyTo(silero, 0);
+			var other = Directory.CreateDirectory(Path.Combine(_models, "local")).FullName;
+			File.WriteAllBytes(Path.Combine(other, file), whisper);
+			File.WriteAllBytes(Path.Combine(other, "detector.bin"), silero);
+			File.WriteAllBytes(Path.Combine(other, "incomplete.bin"), new byte[]{ 1, 2 });
+			File.WriteAllBytes(Path.Combine(other, "unknown.bin"), new byte[64]);
+			var files = Json.Array(Json.Object(Json.P("rfilename", file)), Json.Object(Json.P("rfilename", "dictation.bin")),
+				Json.Object(Json.P("rfilename", "pytorch_model.bin")), Json.Object(Json.P("rfilename", "adapter_model.bin")));
+			var model = Json.Object(Json.P("id", repo), Json.P("siblings", files), Json.P("sha", "test-revision"));
+			var attempt = 0;
+			_upstream.Handle = context => {
+				switch(context.Request.Url.AbsolutePath){
+					case "/api/models":
+						Assert.AreEqual("true", context.Request.QueryString["full"]);
+						Reply(context, Json.Array(model, Json.Object(Json.P("id", "fixtures/unsupported"), Json.P("siblings", files)),
+							Json.Object(Json.P("id", "fixtures/whisper-pytorch"), Json.P("siblings", Json.Array(Json.Object(Json.P("rfilename", "pytorch_model.bin")))))));
+						break;
+					case "/api/models/ggerganov/whisper.cpp":
+					case "/api/models/" + repo: Reply(context, model); break;
+					case "/api/models/ggml-org/whisper-vad":
+						Reply(context, Json.Object(Json.P("siblings", Json.Array(Json.Object(Json.P("rfilename", "ggml-silero.bin"))))));
+						break;
+					case "/" + repo + "/resolve/test-revision/" + file:
+						Write(context, ++attempt == 1 ? whisper : new byte[64]);
+						break;
+					default: throw new InvalidOperationException(context.Request.RawUrl);
+				}
+			};
+			var previousLanguage = Settings.Default.WhisperLanguage;
+			var previousLanguageIndex = OnForm(() => Control<ComboBox>("comboWhisperLanguage").SelectedIndex);
+			var previousModel = Common.WhisperModel;
+			var previousVad = Common.VADModel;
+			try{
+				OnForm(() => {
+					Control<TabControl>("tabControlMain").SelectTab("tabPageSettings");
+					Control<Button>("butWhispDown").PerformClick();
+					Assert.AreEqual(1, Control<ComboBox>("comboHugType").SelectedIndex);
+					Assert.IsTrue(Control<ListView>("listViewHugSearch").Items.ContainsKey("distil-whisper/distil-large-v3.5-ggml"));
+				});
+				WaitFor(() => Control<ListView>("listViewHugFiles").Items.Count == 1, "Whisper shortcut");
+				OnForm(() => {
+					Control<TabControl>("tabControlMain").SelectTab("tabPageSettings");
+					Control<Button>("butVADDown").PerformClick();
+				});
+				WaitFor(() => Control<ListView>("listViewHugFiles").Items.Cast<ListViewItem>().Any(i => i.Text == "ggml-silero.bin"), "VAD shortcut");
+				OnForm(() => {
+					Control<TextBox>("textSearchTerm").Text = "whisper-en";
+					Control<Button>("butSearch").PerformClick();
+				});
+				WaitFor(() => Control<ListView>("listViewHugSearch").Items.Count == 1 && Control<ListView>("listViewHugSearch").Items.ContainsKey(repo), "filtered Whisper search");
+				OnForm(() => {
+					Control<ListView>("listViewHugSearch").Items[0].Selected = true;
+				});
+				WaitFor(() => Control<ListView>("listViewHugFiles").Items.Count == 1, "filtered Whisper filenames");
+				OnForm(() => {
+					Control<TextBox>("textSearchTerm").Text = "https://huggingface.co/" + repo + "/tree/main";
+					Control<Button>("butSearch").PerformClick();
+				});
+				WaitFor(() => Control<ListView>("listViewHugFiles").Items.Count == 2, "direct repository lookup");
+				OnForm(() => {
+					var items = Control<ListView>("listViewHugFiles").Items.Cast<ListViewItem>().ToArray();
+					Assert.IsTrue(items.Any(i => i.Text == "dictation.bin"));
+					var item = items.Single(i => i.Text == file);
+					item.Selected = true;
+					_downloadNotice = MessageBoxIcon.None;
+					Control<Button>("butDownload").PerformClick();
+				});
+				WaitFor(() => _downloadNotice == MessageBoxIcon.Information && Control<ComboBox>("comboWhisperModel").Items.Count == 2, "downloaded Whisper model");
+				OnForm(() => {
+					var speech = Control<ComboBox>("comboWhisperModel");
+					var vad = Control<ComboBox>("comboVADModel");
+					Assert.AreEqual(1, vad.Items.Count);
+					Assert.AreEqual("detector.bin", vad.Items[0].ToString());
+					Assert.AreNotEqual(speech.Items[0].ToString(), speech.Items[1].ToString());
+					speech.SelectedIndex = speech.FindString("local");
+					vad.SelectedIndex = 0;
+					_downloadNotice = MessageBoxIcon.None;
+					Control<Button>("butDownload").PerformClick();
+				});
+				WaitFor(() => _downloadNotice == MessageBoxIcon.Error, "invalid speech download rejection");
+				CollectionAssert.AreEqual(whisper, File.ReadAllBytes(Path.Combine(_models, repo, file)));
+				OnForm(() => {
+					Control<TabControl>("tabControlMain").SelectTab("tabPageSettings");
+					var speech = Control<ComboBox>("comboWhisperModel");
+					var vad = Control<ComboBox>("comboVADModel");
+					foreach(var combo in new[]{ speech, vad }){
+						combo.DroppedDown = true;
+						combo.DroppedDown = false;
+					}
+					Assert.IsTrue(speech.Text.StartsWith("local"));
+					Assert.AreEqual("detector.bin", vad.Text);
+					var language = Control<ComboBox>("comboWhisperLanguage");
+					Assert.IsTrue(language.Items.Count > 90);
+					language.SelectedIndex = 0;
+					Control<Button>("butApply").PerformClick();
+					Assert.AreEqual("auto", Settings.Default.WhisperLanguage);
+					Assert.AreEqual(Path.Combine("local", file), Settings.Default.WhisperModel);
+					Assert.AreEqual(Path.Combine("local", "detector.bin"), Settings.Default.VADModel);
+					speech.SelectedIndex = -1;
+					speech.DroppedDown = true;
+					speech.DroppedDown = false;
+					Assert.IsTrue(speech.Text.StartsWith("local"));
+				});
+			} finally{
+				OnForm(() => {
+					Control<ComboBox>("comboHugType").SelectedIndex = 0;
+					Control<ComboBox>("comboWhisperLanguage").SelectedIndex = previousLanguageIndex;
+					Control<ComboBox>("comboWhisperModel").SelectedIndex = -1;
+					Control<ComboBox>("comboVADModel").SelectedIndex = -1;
+					Settings.Default.WhisperLanguage = previousLanguage;
+					NativeMethods.SetWhisperLanguage(previousLanguage);
+					Settings.Default.WhisperModel = Common.WhisperModel = previousModel;
+					Settings.Default.VADModel = Common.VADModel = previousVad;
+					Settings.Default.Save();
+					_downloadNotice = MessageBoxIcon.None;
+				});
+			}
+		}
+		[TestMethod]
+		public void ParakeetDownloadSelectsTheEngineAndKeepsWhisperOptions(){
+			const string repo = "ggml-org/parakeet-GGUF";
+			const string file = "ggml-parakeet-tdt-0.6b-v3-q4_0.bin";
+			var header = new[]{ 0x67676d6c, 8192, 5000, 1024, 8, 24, 128, 2002, 512, 8, 256, 9, 640, 2, 5, 10, 128, 257 };
+			var whisper = new[]{ 0x67676d6c, 51864, 1500, 384, 6, 4, 448, 384, 6, 4, 80, 1, 80, 201 };
+			var path = Path.Combine(_models, repo, file);
+			var other = Path.Combine(_models, "switch-to-whisper.bin");
+			var model = Json.Object(Json.P("id", repo), Json.P("sha", "revision"),
+				Json.P("siblings", Json.Array(Json.Object(Json.P("rfilename", file)), Json.Object(Json.P("rfilename", "model.safetensors")))));
+			_upstream.Handle = context => {
+				switch(context.Request.Url.AbsolutePath){
+					case "/api/models":
+						Reply(context, Json.Array(Json.Object(Json.P("id", "fixtures/parakeet-ov"),
+							Json.P("siblings", Json.Array(Json.Object(Json.P("rfilename", "parakeet_encoder.bin")))))));
+						break;
+					case "/api/models/" + repo: Reply(context, model); break;
+					case "/" + repo + "/resolve/revision/" + file: Write(context, header.SelectMany(BitConverter.GetBytes).ToArray()); break;
+					default: throw new InvalidOperationException(context.Request.RawUrl);
+				}
+			};
+			var previous = Common.WhisperModel;
+			var previousVad = Common.VADModel;
+			try{
+				File.WriteAllBytes(other, whisper.SelectMany(BitConverter.GetBytes).ToArray());
+				OnForm(() => {
+					Control<TabControl>("tabControlMain").SelectTab("tabPageHuggingFace");
+					Control<ComboBox>("comboHugType").SelectedIndex = 1;
+					Assert.IsTrue(Control<ListView>("listViewHugSearch").Items.ContainsKey(repo));
+					Control<TextBox>("textSearchTerm").Text = "parakeet";
+					Control<Button>("butSearch").PerformClick();
+				});
+				WaitFor(() => Control<ListView>("listViewHugSearch").Items.Count == 1 && Control<ListView>("listViewHugSearch").Items.ContainsKey(repo), "Parakeet search");
+				OnForm(() => { Control<ListView>("listViewHugSearch").Items[repo].Selected = true; });
+				WaitFor(() => Control<ListView>("listViewHugFiles").Items.Count == 1, "Parakeet files");
+				OnForm(() => {
+					var item = Control<ListView>("listViewHugFiles").Items[0];
+					Assert.AreEqual(file, item.Text);
+					item.Selected = true;
+					_downloadNotice = MessageBoxIcon.None;
+					Control<Button>("butDownload").PerformClick();
+				});
+				WaitFor(() => _downloadNotice == MessageBoxIcon.Information && Control<ComboBox>("comboWhisperModel").FindStringExact(file) >= 0, "Parakeet download");
+				Assert.AreEqual(NativeMethods.SpeechModelKind.Parakeet, NativeMethods.GetSpeechModelKind(path));
+				OnForm(() => {
+					Control<TabControl>("tabControlMain").SelectTab("tabPageSettings");
+					var models = Control<ComboBox>("comboWhisperModel");
+					var language = Control<ComboBox>("comboWhisperLanguage");
+					var temp = Control<NumericUpDown>("numWhisperTemp");
+					var savedLanguage = language.SelectedIndex;
+					var savedTemp = temp.Value;
+					models.SelectedIndex = models.FindStringExact(file);
+					Assert.AreEqual(-1, Control<ComboBox>("comboVADModel").FindStringExact(file));
+					Assert.IsFalse(language.Enabled);
+					Assert.IsFalse(temp.Enabled);
+					Assert.IsTrue(Control<ComboBox>("comboSpeechDevice").Enabled);
+					Control<Button>("butApply").PerformClick();
+					Assert.AreEqual(Path.GetFullPath(path), Path.GetFullPath(Path.Combine(_models, Settings.Default.WhisperModel)));
+					models.SelectedIndex = -1;
+					models.DroppedDown = true;
+					models.DroppedDown = false;
+					Assert.AreEqual(file, models.Text);
+					Assert.IsFalse(language.Enabled);
+					Control<Button>("butWhispDown").PerformClick();
+					Assert.AreEqual(repo, Control<ListView>("listViewHugSearch").SelectedItems[0].Name);
+					Control<TabControl>("tabControlMain").SelectTab("tabPageSettings");
+					models.SelectedIndex = models.FindStringExact(Path.GetFileName(other));
+					Assert.IsTrue(models.SelectedIndex >= 0 && language.Enabled && temp.Enabled);
+					Assert.AreEqual(savedLanguage, language.SelectedIndex);
+					Assert.AreEqual(savedTemp, temp.Value);
+				});
+				header[8] = 0;
+				File.WriteAllBytes(other, header.SelectMany(BitConverter.GetBytes).ToArray());
+				Assert.AreEqual(NativeMethods.SpeechModelKind.Unknown, NativeMethods.GetSpeechModelKind(other));
+			} finally{
+				File.Delete(path);
+				File.Delete(other);
+				OnForm(() => {
+					Control<ComboBox>("comboHugType").SelectedIndex = 0;
+					Control<ComboBox>("comboWhisperModel").SelectedIndex = -1;
+					Settings.Default.WhisperModel = Common.WhisperModel = previous;
+					Settings.Default.VADModel = Common.VADModel = previousVad;
+					Settings.Default.Save();
+					_downloadNotice = MessageBoxIcon.None;
+				});
+			}
+		}
+		[TestMethod]
 		public void DownloadAndFindASplitModelInTheLibrary(){
 			const string repo = "fixtures/split-model";
 			const string folder = "nested variant/";

@@ -1,5 +1,6 @@
 #define CURL_STATICLIB
 #include "hug.h"
+#include "speech.h"
 #include "StudGguf.h"
 #include <curl\curl.h>
 #include <algorithm>
@@ -313,6 +314,7 @@ HugDownloadResult DownloadHuggingFaceModel(const char* modelsDirectory, const ch
 				if(transferError) *transferError = result;
 				return report(HugDownloadResult::TransferFailed, files[i].c_str());
 			}
+			if(CompareStringOrdinal(fileName.extension().c_str(), -1, L".bin", -1, TRUE) == CSTR_EQUAL && GetSpeechModelKind(part.staged.u8string().c_str()) == SpeechModelKind::Unknown) return report(HugDownloadResult::InvalidSpeechModel, files[i].c_str());
 			if(CompareStringOrdinal(fileName.extension().c_str(), -1, L".gguf", -1, TRUE) == CSTR_EQUAL && !Stud::HasGgufHeader(part.staged.u8string())) return report(HugDownloadResult::InvalidGguf, files[i].c_str());
 		}
 		std::unique_ptr<char, decltype(&std::free)> installedPath(_strdup(download.parts.front().destination.u8string().c_str()), std::free);

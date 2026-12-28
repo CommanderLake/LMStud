@@ -176,6 +176,7 @@ namespace LMStud
 			this.butCodeBlock = new System.Windows.Forms.Button();
 			this.butReset = new System.Windows.Forms.Button();
 			this.butGen = new System.Windows.Forms.Button();
+			this.comboHugType = new System.Windows.Forms.ComboBox();
 			this.butSearch = new System.Windows.Forms.Button();
 			this.textSearchTerm = new System.Windows.Forms.TextBox();
 			this.label13 = new System.Windows.Forms.Label();
@@ -256,9 +257,12 @@ namespace LMStud
 			this.label25 = new System.Windows.Forms.Label();
 			this.label24 = new System.Windows.Forms.Label();
 			this.label18 = new System.Windows.Forms.Label();
-			this.checkWhisperUseGPU = new System.Windows.Forms.CheckBox();
+			this.comboSpeechDevice = new System.Windows.Forms.ComboBox();
+			this.labelSpeechDevice = new System.Windows.Forms.Label();
 			this.label16 = new System.Windows.Forms.Label();
 			this.butWhispDown = new System.Windows.Forms.Button();
+			this.comboWhisperLanguage = new System.Windows.Forms.ComboBox();
+			this.labelWhisperLanguage = new System.Windows.Forms.Label();
 			this.comboWhisperModel = new System.Windows.Forms.ComboBox();
 			this.label15 = new System.Windows.Forms.Label();
 			this.groupCPUParams = new System.Windows.Forms.GroupBox();
@@ -1567,6 +1571,19 @@ namespace LMStud
 			this.butGen.UseVisualStyleBackColor = true;
 			this.butGen.Click += new System.EventHandler(this.ButGen_Click);
 			// 
+			// comboHugType
+			//
+			resources.ApplyResources(this.comboHugType, "comboHugType");
+			this.comboHugType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+			this.comboHugType.FormattingEnabled = true;
+			this.comboHugType.Items.AddRange(new object[] {
+            resources.GetString("comboHugType.Items"),
+            resources.GetString("comboHugType.Items1")});
+			this.comboHugType.Name = "comboHugType";
+			this.toolTip1.SetToolTip(this.comboHugType, resources.GetString("comboHugType.ToolTip"));
+			this.comboHugType.SelectedIndex = 0;
+			this.comboHugType.SelectedIndexChanged += new System.EventHandler(this.ComboHugType_SelectedIndexChanged);
+			//
 			// butSearch
 			// 
 			resources.ApplyResources(this.butSearch, "butSearch");
@@ -1577,6 +1594,7 @@ namespace LMStud
 			// textSearchTerm
 			// 
 			resources.ApplyResources(this.textSearchTerm, "textSearchTerm");
+			this.toolTip1.SetToolTip(this.textSearchTerm, resources.GetString("textSearchTerm.ToolTip"));
 			this.textSearchTerm.Name = "textSearchTerm";
 			this.textSearchTerm.KeyDown += new System.Windows.Forms.KeyEventHandler(this.TextSearchTerm_KeyDown);
 			// 
@@ -2113,6 +2131,7 @@ namespace LMStud
 			// 
 			resources.ApplyResources(this.comboVADModel, "comboVADModel");
 			this.comboVADModel.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+			this.comboVADModel.DropDownWidth = 440;
 			this.comboVADModel.FormattingEnabled = true;
 			this.comboVADModel.Name = "comboVADModel";
 			this.toolTip1.SetToolTip(this.comboVADModel, resources.GetString("comboVADModel.ToolTip"));
@@ -2272,11 +2291,14 @@ namespace LMStud
 			this.groupBox1.Controls.Add(this.label25);
 			this.groupBox1.Controls.Add(this.label24);
 			this.groupBox1.Controls.Add(this.label18);
-			this.groupBox1.Controls.Add(this.checkWhisperUseGPU);
+			this.groupBox1.Controls.Add(this.comboSpeechDevice);
 			this.groupBox1.Controls.Add(this.label16);
 			this.groupBox1.Controls.Add(this.butWhispDown);
 			this.groupBox1.Controls.Add(this.comboWhisperModel);
 			this.groupBox1.Controls.Add(this.label15);
+			this.groupBox1.Controls.Add(this.comboWhisperLanguage);
+			this.groupBox1.Controls.Add(this.labelWhisperLanguage);
+			this.groupBox1.Controls.Add(this.labelSpeechDevice);
 			resources.ApplyResources(this.groupBox1, "groupBox1");
 			this.groupBox1.Name = "groupBox1";
 			this.groupBox1.TabStop = false;
@@ -2361,12 +2383,22 @@ namespace LMStud
 			resources.ApplyResources(this.label18, "label18");
 			this.label18.Name = "label18";
 			// 
-			// checkWhisperUseGPU
-			// 
-			resources.ApplyResources(this.checkWhisperUseGPU, "checkWhisperUseGPU");
-			this.checkWhisperUseGPU.Name = "checkWhisperUseGPU";
-			this.checkWhisperUseGPU.UseVisualStyleBackColor = true;
-			// 
+			// comboSpeechDevice
+			//
+			resources.ApplyResources(this.comboSpeechDevice, "comboSpeechDevice");
+			this.comboSpeechDevice.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+			this.comboSpeechDevice.DropDownWidth = 320;
+			this.comboSpeechDevice.FormattingEnabled = true;
+			this.comboSpeechDevice.Items.AddRange(new object[] {
+            resources.GetString("comboSpeechDevice.Items")});
+			this.comboSpeechDevice.Name = "comboSpeechDevice";
+			this.toolTip1.SetToolTip(this.comboSpeechDevice, resources.GetString("comboSpeechDevice.ToolTip"));
+			//
+			// labelSpeechDevice
+			//
+			resources.ApplyResources(this.labelSpeechDevice, "labelSpeechDevice");
+			this.labelSpeechDevice.Name = "labelSpeechDevice";
+			//
 			// label16
 			// 
 			resources.ApplyResources(this.label16, "label16");
@@ -2379,12 +2411,31 @@ namespace LMStud
 			this.butWhispDown.UseVisualStyleBackColor = true;
 			this.butWhispDown.Click += new System.EventHandler(this.ButWhispDown_Click);
 			// 
+			// labelWhisperLanguage
+			//
+			resources.ApplyResources(this.labelWhisperLanguage, "labelWhisperLanguage");
+			this.labelWhisperLanguage.Name = "labelWhisperLanguage";
+			//
+			// comboWhisperLanguage
+			//
+			resources.ApplyResources(this.comboWhisperLanguage, "comboWhisperLanguage");
+			this.comboWhisperLanguage.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+			this.comboWhisperLanguage.DropDownWidth = 230;
+			this.comboWhisperLanguage.FormattingEnabled = true;
+			this.comboWhisperLanguage.Items.AddRange(new object[] {
+            resources.GetString("comboWhisperLanguage.Items")});
+			this.comboWhisperLanguage.Name = "comboWhisperLanguage";
+			this.toolTip1.SetToolTip(this.comboWhisperLanguage, resources.GetString("comboWhisperLanguage.ToolTip"));
+			//
 			// comboWhisperModel
 			// 
 			resources.ApplyResources(this.comboWhisperModel, "comboWhisperModel");
 			this.comboWhisperModel.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+			this.comboWhisperModel.DropDownWidth = 440;
 			this.comboWhisperModel.FormattingEnabled = true;
+			this.toolTip1.SetToolTip(this.comboWhisperModel, resources.GetString("comboWhisperModel.ToolTip"));
 			this.comboWhisperModel.Name = "comboWhisperModel";
+			this.comboWhisperModel.SelectedIndexChanged += new System.EventHandler(this.ComboWhisperModel_SelectedIndexChanged);
 			this.comboWhisperModel.DropDown += new System.EventHandler(this.ComboWhisperModel_DropDown);
 			// 
 			// label15
@@ -2644,6 +2695,7 @@ namespace LMStud
 			this.tabPageHuggingFace.Controls.Add(this.butSearch);
 			this.tabPageHuggingFace.Controls.Add(this.textSearchTerm);
 			this.tabPageHuggingFace.Controls.Add(this.progressBar1);
+			this.tabPageHuggingFace.Controls.Add(this.comboHugType);
 			this.tabPageHuggingFace.Controls.Add(this.splitContainer3);
 			resources.ApplyResources(this.tabPageHuggingFace, "tabPageHuggingFace");
 			this.tabPageHuggingFace.Name = "tabPageHuggingFace";
@@ -3077,6 +3129,7 @@ namespace LMStud
 		private System.Windows.Forms.Button butCodeBlock;
 		private System.Windows.Forms.TabPage tabPageHuggingFace;
 		private System.Windows.Forms.SplitContainer splitContainer3;
+		private System.Windows.Forms.ComboBox comboHugType;
 		private System.Windows.Forms.Button butSearch;
 		private System.Windows.Forms.TextBox textSearchTerm;
 		private System.Windows.Forms.Label label13;
@@ -3100,13 +3153,16 @@ namespace LMStud
 		private System.Windows.Forms.CheckBox checkMLock;
 		private System.Windows.Forms.CheckBox checkMMap;
 		private System.Windows.Forms.GroupBox groupBox1;
+		private System.Windows.Forms.ComboBox comboWhisperLanguage;
+		private System.Windows.Forms.Label labelWhisperLanguage;
 		private System.Windows.Forms.ComboBox comboWhisperModel;
 		private System.Windows.Forms.Label label15;
 		private System.Windows.Forms.Button butWhispDown;
 		private System.Windows.Forms.Label label16;
 		private System.Windows.Forms.TextBox textWakeWord;
 		internal System.Windows.Forms.CheckBox checkVoiceInput;
-		private System.Windows.Forms.CheckBox checkWhisperUseGPU;
+		private System.Windows.Forms.ComboBox comboSpeechDevice;
+		private System.Windows.Forms.Label labelSpeechDevice;
 		private System.Windows.Forms.Label label18;
 		private System.Windows.Forms.NumericUpDown numFreqThreshold;
 		private System.Windows.Forms.Label label17;
