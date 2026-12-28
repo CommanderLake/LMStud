@@ -35,7 +35,18 @@ namespace LMStud{
 			Q4_0 = 1,
 			Q5_0 = 2,
 			Q8_0 = 3,
-			FP16 = 4
+			FP16 = 4,
+			Q4_1 = 5,
+			Q5_1 = 6,
+			IQ4_NL = 7,
+			F8_E4M3 = 8,
+			BF16 = 9,
+			FP32 = 10,
+			Q2_K = 11,
+			Q3_K = 12,
+			Q4_K = 13,
+			Q5_K = 14,
+			Q6_K = 15
 		}
 		public enum StudError{
 			Success = 0,
@@ -346,7 +357,7 @@ namespace LMStud{
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern void SetWakeCommand([MarshalAs(UnmanagedType.LPUTF8Str)] string wakeCmd);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-		internal static extern void SetVADThresholds(float vad, float freq);
+		internal static extern void SetVADThresholds(float threshold, float freq);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
 		internal static extern void SetWakeWordSimilarity(float similarity);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
@@ -364,15 +375,23 @@ namespace LMStud{
 																[MarshalAs(UnmanagedType.LPUTF8Str)] string repo,
 																[MarshalAs(UnmanagedType.LPUTF8Str)] string revision,
 																[MarshalAs(UnmanagedType.LPUTF8Str)] string file);
-		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
-		internal static extern HugDownloadResult DownloadHuggingFaceModel([MarshalAs(UnmanagedType.LPUTF8Str)] string modelsDirectory,
-																		[MarshalAs(UnmanagedType.LPUTF8Str)] string baseUrl,
-																		[MarshalAs(UnmanagedType.LPUTF8Str)] string repo,
-																		[MarshalAs(UnmanagedType.LPUTF8Str)] string revision,
-																		[MarshalAs(UnmanagedType.LPUTF8Str)] string file,
-																		HugDownloadProgress progress,
-																		out IntPtr detail,
-																		out int transferError);
+		[StructLayout(LayoutKind.Sequential)]
+		internal struct HugFileMetadata{
+			internal long Size;
+			[MarshalAs(UnmanagedType.LPStr)] internal string Sha256;
+		}
+		internal static HugDownloadResult DownloadHuggingFaceModel(string modelsDirectory, string baseUrl, string repo, string revision, string file,
+			HugDownloadProgress progress, out IntPtr detail, out int transferError, HugFileMetadata[] parts = null){
+			return DownloadHuggingFaceModelWithMetadata(modelsDirectory, baseUrl, repo, revision, file, parts, parts?.Length ?? 0, progress, out detail, out transferError);
+		}
+		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+		private static extern HugDownloadResult DownloadHuggingFaceModelWithMetadata(
+			[MarshalAs(UnmanagedType.LPUTF8Str)] string modelsDirectory,
+			[MarshalAs(UnmanagedType.LPUTF8Str)] string baseUrl,
+			[MarshalAs(UnmanagedType.LPUTF8Str)] string repo,
+			[MarshalAs(UnmanagedType.LPUTF8Str)] string revision,
+			[MarshalAs(UnmanagedType.LPUTF8Str)] string file,
+			[In] HugFileMetadata[] parts, int partCount, HugDownloadProgress progress, out IntPtr detail, out int transferError);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
 		internal static extern void FreeMemory(IntPtr ptr);
 		[DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
@@ -391,7 +410,9 @@ namespace LMStud{
 			InvalidGguf,
 			TransferFailed,
 			InstallFailed,
-			InvalidSpeechModel
+			InvalidSpeechModel,
+			SizeMismatch,
+			ChecksumMismatch
 		}
 		internal enum OutboundApiEvent{
 			Poll,

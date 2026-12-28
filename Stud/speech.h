@@ -16,7 +16,7 @@ extern "C" {
 	EXPORT void SetWhisperCallback(WhisperCallbackFn cb);
 	EXPORT void SetSpeechEndCallback(SpeechEndCallbackFn cb);
 	EXPORT void SetWakeCommand(const char* wakeCmd);
-	EXPORT void SetVADThresholds(float vad, float freq);
+	EXPORT void SetVADThresholds(float threshold, float freq);
 	EXPORT void SetWakeWordSimilarity(float similarity);
 	EXPORT void SetWhisperTemp(float temp);
 	EXPORT void SetSilenceTimeout(int ms);

@@ -646,6 +646,12 @@ state is null</value>
 <data name="Download_Invalid_Path" xml:space="preserve">
 	<value>The repository file path “{0}” is invalid.</value>
 </data>
+<data name="Download_Size_Mismatch" xml:space="preserve">
+	<value>The size of “{0}” differs from the size listed by Hugging Face. No files were replaced.</value>
+</data>
+<data name="Download_Checksum_Mismatch" xml:space="preserve">
+	<value>“{0}” failed SHA-256 verification. No files were replaced.</value>
+</data>
 <data name="Downloaded_GGUF_Parts" xml:space="preserve">
 	<value>Downloaded all {0} GGUF shards to “{1}”.</value>
 </data>

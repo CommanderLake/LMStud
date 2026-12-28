@@ -6,6 +6,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Windows.Forms;
@@ -21,6 +22,7 @@ namespace LM_Stud.Tests{
 		private static Form1 _form;
 		private static Thread _ui;
 		private static MessageBoxIcon _downloadNotice;
+		private static string _downloadMessage;
 		private static LoopbackServer _upstream;
 		private static string _profile;
 		private static string _models;
@@ -53,7 +55,10 @@ namespace LM_Stud.Tests{
 					Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException, true);
 					Application.EnableVisualStyles();
 					Application.SetCompatibleTextRenderingDefault(false);
-					using(var form = new Form1(_profile, _upstream.Url, (_, icon) => _downloadNotice = icon)){
+					using(var form = new Form1(_profile, _upstream.Url, (message, icon) => {
+						_downloadMessage = message;
+						_downloadNotice = icon;
+					})){
 						Program.MainForm = _form = form;
 						form.Shown += (sender, args) => _shown.Set();
 						Application.Run(form);
@@ -694,6 +699,34 @@ namespace LM_Stud.Tests{
 		}
 		private static JsonNode McpTextResult(string text){return Json.Object(Json.P("content", Json.Array(Json.Object(Json.P("type", "text"), Json.P("text", text)))));}
 		[TestMethod]
+		public void CacheTypeSelectorsPreserveSavedIndicesAndApplyIndependently(){
+			OnForm(() => {
+				Control<TabControl>("tabControlMain").SelectTab("tabPageSettings");
+				var keys = Control<ComboBox>("comboKType");
+				var values = Control<ComboBox>("comboVType");
+				var formats = Enum.GetNames(typeof(NativeMethods.QuantType)).Skip(1).ToArray();
+				CollectionAssert.AreEqual(new[]{ "Q4_0", "Q5_0", "Q8_0", "FP16" }, formats.Take(4).ToArray());
+				foreach(var combo in new[]{ keys, values })
+					CollectionAssert.AreEqual(formats, combo.Items.Cast<string>().Skip(1).ToArray());
+				var previousK = keys.SelectedIndex;
+				var previousV = values.SelectedIndex;
+				try{
+					keys.SelectedItem = "Q5_K";
+					values.SelectedItem = "Q4_1";
+					Control<Button>("butApply").PerformClick();
+					Assert.AreEqual(NativeMethods.QuantType.Q5_K, Common.KType);
+					Assert.AreEqual(NativeMethods.QuantType.Q4_1, Common.VType);
+					var saved = new Settings();
+					Assert.AreEqual((int)Common.KType, saved.KType);
+					Assert.AreEqual((int)Common.VType, saved.VType);
+				} finally{
+					keys.SelectedIndex = previousK;
+					values.SelectedIndex = previousV;
+					Control<Button>("butApply").PerformClick();
+				}
+			});
+		}
+		[TestMethod]
 		public void SpeechDeviceSelectionFollowsTheCardAndFallsBackToCpu(){
 			JsonNode Gpu(string id, int index){
 				return Json.Object(Json.P("id", id), Json.P("name", "CUDA" + index), Json.P("description", "Same GPU"), Json.P("speechIndex", index));
@@ -885,8 +918,10 @@ namespace LM_Stud.Tests{
 			var whisper = new[]{ 0x67676d6c, 51864, 1500, 384, 6, 4, 448, 384, 6, 4, 80, 1, 80, 201 };
 			var path = Path.Combine(_models, repo, file);
 			var other = Path.Combine(_models, "switch-to-whisper.bin");
+			var payload = header.SelectMany(BitConverter.GetBytes).Concat(new byte[64*1024]).ToArray();
+			var lfs = Json.Object(Json.P("size", payload.Length), Json.P("sha256", Sha256(payload)));
 			var model = Json.Object(Json.P("id", repo), Json.P("sha", "revision"),
-				Json.P("siblings", Json.Array(Json.Object(Json.P("rfilename", file)), Json.Object(Json.P("rfilename", "model.safetensors")))));
+				Json.P("siblings", Json.Array(Json.Object(Json.P("rfilename", file), Json.P("lfs", lfs)), Json.Object(Json.P("rfilename", "model.safetensors")))));
 			_upstream.Handle = context => {
 				switch(context.Request.Url.AbsolutePath){
 					case "/api/models":
@@ -894,7 +929,7 @@ namespace LM_Stud.Tests{
 							Json.P("siblings", Json.Array(Json.Object(Json.P("rfilename", "parakeet_encoder.bin")))))));
 						break;
 					case "/api/models/" + repo: Reply(context, model); break;
-					case "/" + repo + "/resolve/revision/" + file: Write(context, header.SelectMany(BitConverter.GetBytes).ToArray()); break;
+					case "/" + repo + "/resolve/revision/" + file: Write(context, payload); break;
 					default: throw new InvalidOperationException(context.Request.RawUrl);
 				}
 			};
@@ -920,6 +955,7 @@ namespace LM_Stud.Tests{
 					Control<Button>("butDownload").PerformClick();
 				});
 				WaitFor(() => _downloadNotice == MessageBoxIcon.Information && Control<ComboBox>("comboWhisperModel").FindStringExact(file) >= 0, "Parakeet download");
+				CollectionAssert.AreEqual(payload, File.ReadAllBytes(path));
 				Assert.AreEqual(NativeMethods.SpeechModelKind.Parakeet, NativeMethods.GetSpeechModelKind(path));
 				OnForm(() => {
 					Control<TabControl>("tabControlMain").SelectTab("tabPageSettings");
@@ -1057,6 +1093,67 @@ namespace LM_Stud.Tests{
 				CollectionAssert.AreEqual(model, File.ReadAllBytes(secondPath));
 				Assert.IsFalse(Directory.EnumerateDirectories(destination, ".lmstud-download-*", SearchOption.AllDirectories).Any());
 			}
+		}
+		[TestMethod]
+		public void DownloadRejectsIncompleteAndCorruptShardsBeforeReplacingModels(){
+			const string repo = "fixtures/verified-model";
+			const string first = "verified-00001-of-00002.gguf";
+			const string second = "verified-00002-of-00002.gguf";
+			var original = CreateSplitGgufFixture();
+			var replacement = original.Concat(new byte[]{ 1 }).ToArray();
+			var corrupt = original.Concat(new byte[]{ 2 }).ToArray();
+			var directory = Directory.CreateDirectory(Path.Combine(_models, repo)).FullName;
+			var firstPath = Path.Combine(directory, first);
+			var secondPath = Path.Combine(directory, second);
+			File.WriteAllBytes(firstPath, original);
+			File.WriteAllBytes(secondPath, original);
+			var files = Json.Array(
+				Json.Object(Json.P("rfilename", second), Json.P("size", original.Length)),
+				Json.Object(Json.P("rfilename", first), Json.P("lfs", Json.Object(Json.P("size", replacement.Length), Json.P("sha256", Sha256(replacement))))));
+			_upstream.Handle = context => {
+				Assert.AreEqual("/api/models/" + repo, context.Request.Url.AbsolutePath);
+				Reply(context, Json.Object(Json.P("sha", "revision"), Json.P("siblings", files)));
+			};
+			try{
+				OnForm(() => {
+					Control<TabControl>("tabControlMain").SelectTab("tabPageHuggingFace");
+					Control<ComboBox>("comboHugType").SelectedIndex = 0;
+					Control<TextBox>("textSearchTerm").Text = repo;
+					Control<Button>("butSearch").PerformClick();
+				});
+				WaitFor(() => Control<ListView>("listViewHugFiles").Items.Count == 1, "the split model listing");
+				OnForm(() => { Control<ListView>("listViewHugFiles").Items[0].Selected = true; });
+				// All bodies have valid GGUF headers and matching HTTP Content-Length values.
+				AssertRejected(replacement, original.Take(64).ToArray(), second, Resources.Download_Size_Mismatch);
+				AssertRejected(corrupt, original, first, Resources.Download_Checksum_Mismatch);
+				AssertRejected(replacement, replacement, second, Resources.Download_Size_Mismatch);
+			} finally{
+				File.Delete(firstPath);
+				File.Delete(secondPath);
+				_downloadNotice = MessageBoxIcon.None;
+			}
+			void AssertRejected(byte[] firstBody, byte[] secondBody, string rejected, string error){
+				_upstream.Handle = context => {
+					switch(context.Request.Url.AbsolutePath){
+						case "/" + repo + "/resolve/revision/" + first: Write(context, firstBody); break;
+						case "/" + repo + "/resolve/revision/" + second: Write(context, secondBody); break;
+						default: throw new InvalidOperationException(context.Request.RawUrl);
+					}
+				};
+				OnForm(() => {
+					_downloadNotice = MessageBoxIcon.None;
+					Control<Button>("butDownload").PerformClick();
+				});
+				WaitFor(() => _downloadNotice != MessageBoxIcon.None, "download verification");
+				Assert.AreEqual(MessageBoxIcon.Error, _downloadNotice, _downloadMessage);
+				StringAssert.Contains(_downloadMessage, string.Format(error, rejected));
+				CollectionAssert.AreEqual(original, File.ReadAllBytes(firstPath));
+				CollectionAssert.AreEqual(original, File.ReadAllBytes(secondPath));
+				Assert.IsFalse(Directory.EnumerateDirectories(directory, ".lmstud-download-*").Any());
+			}
+		}
+		private static string Sha256(byte[] bytes){
+			using(var sha = SHA256.Create()){ return BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant(); }
 		}
 		private static byte[] CreateSplitGgufFixture(){
 			using(var stream = new MemoryStream()){

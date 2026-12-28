@@ -3,6 +3,7 @@
 #include "speech.h"
 #include "StudGguf.h"
 #include <curl\curl.h>
+#include <openssl\evp.h>
 #include <algorithm>
 #include <climits>
 #include <filesystem>
@@ -74,7 +75,7 @@ static bool ResolveSystemProxyForUrl(const char* url, std::string& outProxy){
 	if(pi.lpszProxyBypass) GlobalFree(pi.lpszProxyBypass);
 	return ok && !outProxy.empty();
 }
-static size_t WriteCallback(void* ptr, size_t size, size_t nmemb, void* userdata){
+static size_t WriteCallback(void* ptr, const size_t size, const size_t nmemb, void* userdata){
 	const auto response = static_cast<std::string*>(userdata);
 	response->append(static_cast<char*>(ptr), size * nmemb);
 	return size * nmemb;
@@ -131,17 +132,46 @@ char* PerformHttpGet(const char* url){
 	}
 }
 using TransferProgress = std::function<int(curl_off_t, curl_off_t)>;
-static int InternalProgressCallback(void* clientp, curl_off_t dltotal, curl_off_t dlnow, curl_off_t, curl_off_t){ return (*static_cast<TransferProgress*>(clientp))(dltotal, dlnow); }
-static int TransferFile(const char* url, const wchar_t* path, TransferProgress progress){
+static int InternalProgressCallback(void* clientp, const curl_off_t dltotal, const curl_off_t dlnow, curl_off_t, curl_off_t){ return (*static_cast<TransferProgress*>(clientp))(dltotal, dlnow); }
+struct DownloadWriter{
+	FILE* file;
+	EVP_MD_CTX* digest;
+	int64_t remaining;
+	bool oversized = false;
+};
+static size_t WriteDownload(const char* data, const size_t size, const size_t count, void* userdata){
+	auto& writer = *static_cast<DownloadWriter*>(userdata);
+	const auto bytes = size * count;
+	if(writer.remaining >= 0){
+		if(bytes > static_cast<uint64_t>(writer.remaining)){
+			writer.oversized = true;
+			return 0;
+		}
+		writer.remaining -= static_cast<int64_t>(bytes);
+	}
+	if(writer.digest && EVP_DigestUpdate(writer.digest, data, bytes) != 1) return 0;
+	return std::fwrite(data, 1, bytes, writer.file);
+}
+static HugDownloadResult TransferFile(const char* url, const wchar_t* path, const HugFileMetadata& expected, TransferProgress progress, int* transferError){
+	const auto failed = [transferError](int code){
+		if(transferError) *transferError = code;
+		return HugDownloadResult::TransferFailed;
+	};
 	std::unique_ptr<FILE, decltype(&std::fclose)> fp(_wfopen(path, L"wb"), std::fclose);
-	if(!fp) return -2;
+	if(!fp) return failed(-2);
 	std::unique_ptr<CURL, decltype(&curl_easy_cleanup)> request(curl_easy_init(), curl_easy_cleanup);
-	if(!request) return -3;
+	if(!request) return failed(-3);
+	std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> digest(nullptr, EVP_MD_CTX_free);
+	if(expected.sha256 && *expected.sha256){
+		digest.reset(EVP_MD_CTX_new());
+		if(!digest || EVP_DigestInit_ex(digest.get(), EVP_sha256(), nullptr) != 1) return failed(CURLE_FAILED_INIT);
+	}
+	DownloadWriter writer{fp.get(), digest.get(), expected.size};
 	CURL* curl = request.get();
 	curl_easy_setopt(curl, CURLOPT_URL, url);
 	curl_easy_setopt(curl, CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA);
-	curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, fwrite);
-	curl_easy_setopt(curl, CURLOPT_WRITEDATA, fp.get());
+	curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, WriteDownload);
+	curl_easy_setopt(curl, CURLOPT_WRITEDATA, &writer);
 	curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
 	curl_easy_setopt(curl, CURLOPT_FAILONERROR, 1L);
 	curl_easy_setopt(curl, CURLOPT_BUFFERSIZE, 1048576);
@@ -159,8 +189,19 @@ static int TransferFile(const char* url, const wchar_t* path, TransferProgress p
 	}
 	request.reset();
 	if(std::fclose(fp.release()) != 0 && result == CURLE_OK) result = CURLE_WRITE_ERROR;
-	if(result == CURLE_OK && progress && progress(total > 0 ? total : 0, received)) result = CURLE_ABORTED_BY_CALLBACK;
-	return result;
+	if(result == CURLE_ABORTED_BY_CALLBACK) return HugDownloadResult::Cancelled;
+	if(writer.oversized) return HugDownloadResult::SizeMismatch;
+	if(result != CURLE_OK) return failed(result);
+	if(progress && progress(total > 0 ? total : 0, received)) return HugDownloadResult::Cancelled;
+	if(writer.remaining > 0) return HugDownloadResult::SizeMismatch;
+	if(digest){
+		unsigned char hash[EVP_MAX_MD_SIZE];
+		unsigned int length = 0;
+		char hex[2 * EVP_MAX_MD_SIZE + 1];
+		if(EVP_DigestFinal_ex(digest.get(), hash, &length) != 1 || !OPENSSL_buf2hexstr_ex(hex, sizeof(hex), nullptr, hash, length, '\0')) return failed(CURLE_WRITE_ERROR);
+		if(_stricmp(hex, expected.sha256) != 0) return HugDownloadResult::ChecksumMismatch;
+	}
+	return HugDownloadResult::Success;
 }
 void CurlGlobalInit(){ curl_global_init(CURL_GLOBAL_ALL); }
 void CurlGlobalCleanup(){ curl_global_cleanup(); }
@@ -270,10 +311,13 @@ namespace{
 	}
 }
 char* BuildHuggingFaceDownloadUrl(const char* baseUrl, const char* repo, const char* revision, const char* file){ try{ return baseUrl && repo && file ? _strdup(HugUrl(baseUrl, repo, revision, file).c_str()) : nullptr; } catch(...){ return nullptr; } }
-HugDownloadResult DownloadHuggingFaceModel(const char* modelsDirectory, const char* baseUrl, const char* repo, const char* revision, const char* file, HugDownloadProgress progress, char** detail, int* transferError){
+HugDownloadResult DownloadHuggingFaceModel(const char* modelsDirectory, const char* baseUrl, const char* repo, const char* revision, const char* file, const HugDownloadProgress progress, char** detail, int* transferError){
+	return DownloadHuggingFaceModelWithMetadata(modelsDirectory, baseUrl, repo, revision, file, nullptr, 0, progress, detail, transferError);
+}
+HugDownloadResult DownloadHuggingFaceModelWithMetadata(const char* modelsDirectory, const char* baseUrl, const char* repo, const char* revision, const char* file, const HugFileMetadata* parts, int metadataCount, HugDownloadProgress progress, char** detail, int* transferError){
 	if(detail) *detail = nullptr;
 	if(transferError) *transferError = 0;
-	const auto report = [detail](HugDownloadResult result, const char* text){
+	const auto report = [detail](const HugDownloadResult result, const char* text){
 		if(detail) *detail = _strdup(text);
 		return result;
 	};
@@ -283,8 +327,8 @@ HugDownloadResult DownloadHuggingFaceModel(const char* modelsDirectory, const ch
 		std::string modelFile(file ? file : "");
 		std::replace(modelFile.begin(), modelFile.end(), '\\', '/');
 		if(!ValidRelativePath(modelFile)) return report(HugDownloadResult::InvalidPath, modelFile.c_str());
-		const auto files = Stud::GgufShardPaths(modelFile, INT_MAX);
-		if(files.empty()) return report(HugDownloadResult::InvalidPath, modelFile.c_str());
+		const auto files = Stud::GgufShardPaths(modelFile, parts ? metadataCount : INT_MAX);
+		if(files.empty() || metadataCount != (parts ? static_cast<int>(files.size()) : 0)) return report(HugDownloadResult::InvalidPath, modelFile.c_str());
 		if(!modelsDirectory || !modelsDirectory[0] || !baseUrl || !baseUrl[0]) throw std::runtime_error("The model folder or Hugging Face URL is missing.");
 		const auto root = weakly_canonical(absolute(fs::u8path(modelsDirectory)));
 		const auto directory = weakly_canonical(root / fs::u8path(repository) / fs::u8path(modelFile).parent_path());
@@ -308,12 +352,10 @@ HugDownloadResult DownloadHuggingFaceModel(const char* modelsDirectory, const ch
 					return progress((i + fraction) / partCount);
 				};
 			}
-			const auto result = TransferFile(HugUrl(baseUrl, repository, revision, files[i]).c_str(), part.staged.c_str(), onTransfer);
-			if(result == CURLE_ABORTED_BY_CALLBACK) return HugDownloadResult::Cancelled;
-			if(result != CURLE_OK){
-				if(transferError) *transferError = result;
-				return report(HugDownloadResult::TransferFailed, files[i].c_str());
-			}
+			const auto expected = parts ? parts[i] : HugFileMetadata{};
+			const auto result = TransferFile(HugUrl(baseUrl, repository, revision, files[i]).c_str(), part.staged.c_str(), expected, onTransfer, transferError);
+			if(result == HugDownloadResult::Cancelled) return result;
+			if(result != HugDownloadResult::Success) return report(result, files[i].c_str());
 			if(CompareStringOrdinal(fileName.extension().c_str(), -1, L".bin", -1, TRUE) == CSTR_EQUAL && GetSpeechModelKind(part.staged.u8string().c_str()) == SpeechModelKind::Unknown) return report(HugDownloadResult::InvalidSpeechModel, files[i].c_str());
 			if(CompareStringOrdinal(fileName.extension().c_str(), -1, L".gguf", -1, TRUE) == CSTR_EQUAL && !Stud::HasGgufHeader(part.staged.u8string())) return report(HugDownloadResult::InvalidGguf, files[i].c_str());
 		}

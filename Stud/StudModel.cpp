@@ -8,6 +8,7 @@
 #include <cstring>
 #include <filesystem>
 #include <ggml-cpp.h>
+#include <iterator>
 #include <jinja\parser.h>
 #include <system_error>
 static constexpr int DraftTokensMax = 62;
@@ -381,10 +382,41 @@ StudError CreateContext(const char* slotName, const int nCtx, const int nBatch, 
 StudError CreateContextWithSwaCache(const char* slotName, const int nCtx, const int nBatch, const unsigned int flashAttn, const bool offloadKQV, const bool offloadOP, const int nThreads, const int nThreadsBatch, const int kType, const int vType, const int mtpDraftTokens, const bool swaFull){
 	return CreateContextWithDraftModel(slotName, nCtx, nBatch, flashAttn, offloadKQV, offloadOP, nThreads, nThreadsBatch, kType, vType, mtpDraftTokens, swaFull, nullptr, 0);
 }
-static bool ValidContextSize(int contextSize, int batchSize, int threads, int batchThreads){
+static bool ValidContextSize(const int contextSize, const int batchSize, const int threads, const int batchThreads){
 	if(contextSize >= 0 && batchSize > 0 && threads > 0 && batchThreads > 0) return true;
 	Stud::Internal::LastErrorMessage() = "Context size must be non-negative, and batch size and thread counts must be positive.";
 	return false;
+}
+static ggml_type CacheType(const int index, const ggml_type defaultType){
+	static constexpr ggml_type types[] = {
+		GGML_TYPE_COUNT, GGML_TYPE_Q4_0, GGML_TYPE_Q5_0, GGML_TYPE_Q8_0, GGML_TYPE_F16,
+		GGML_TYPE_Q4_1, GGML_TYPE_Q5_1, GGML_TYPE_IQ4_NL, GGML_TYPE_F8_E4M3, GGML_TYPE_BF16, GGML_TYPE_F32,
+		GGML_TYPE_Q2_K, GGML_TYPE_Q3_K, GGML_TYPE_Q4_K, GGML_TYPE_Q5_K, GGML_TYPE_Q6_K
+	};
+	return index > 0 && static_cast<size_t>(index) < std::size(types) ? types[index] : defaultType;
+}
+static bool UsesKQuants(const llama_context_params& params){
+	return ggml_blck_size(params.type_k) == 256 || ggml_blck_size(params.type_v) == 256;
+}
+static bool ConfigureCache(const llama_model* model, llama_context_params& params, const int kType, const int vType, const unsigned int flashAttn, const bool offloadKQV){
+	params.type_k = CacheType(kType, params.type_k);
+	params.type_v = CacheType(vType, params.type_v);
+	if(flashAttn == 0) params.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_DISABLED;
+	else if(flashAttn == 1) params.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
+	else if(flashAttn == 2) params.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_AUTO;
+	const bool kQuants = UsesKQuants(params);
+	if(params.flash_attn_type == LLAMA_FLASH_ATTN_TYPE_DISABLED && (kQuants || ggml_is_quantized(params.type_v))){
+		Stud::Internal::LastErrorMessage() = "Set Flash Attention to On or Auto for K-quants or a quantized V cache.";
+		return false;
+	}
+	char arch[32];
+	if(kQuants && llama_model_meta_val_str(model, "general.architecture", arch, sizeof(arch)) > 0 && std::strcmp(arch, "grok") == 0){
+		Stud::Internal::LastErrorMessage() = "Grok disables Flash Attention. Try Q8_0 for keys and FP16 for values.";
+		return false;
+	}
+	const bool iq4Flash = params.flash_attn_type != LLAMA_FLASH_ATTN_TYPE_DISABLED && (params.type_k == GGML_TYPE_IQ4_NL || params.type_v == GGML_TYPE_IQ4_NL);
+	params.offload_kqv = offloadKQV && !kQuants && !iq4Flash;
+	return true;
 }
 StudError CreateContextWithDraftModel(const char* slotName,
 									const int nCtx,
@@ -405,6 +437,8 @@ StudError CreateContextWithDraftModel(const char* slotName,
 	if(!model->llModel) return StudError::ModelNotLoaded;
 	auto& errorMessage = Stud::Internal::LastErrorMessage();
 	if(!ValidContextSize(nCtx, nBatch, nThreads, nThreadsBatch)) return StudError::CantCreateContext;
+	auto contextParams = llama_context_default_params();
+	if(!ConfigureCache(model->llModel, contextParams, kType, vType, flashAttn, offloadKQV)) return StudError::CantCreateContext;
 	Stud::Internal::FreeSpeculativeContext(model->session);
 	model->session.draftCtx.reset();
 	model->session.draftModel.reset();
@@ -418,7 +452,6 @@ StudError CreateContextWithDraftModel(const char* slotName,
 	model->contextEpoch = 0;
 	PublishSlotStatus(*model);
 	model->session.syntax = {};
-	auto contextParams = llama_context_default_params();
 	contextParams.n_ctx = nCtx;
 	contextParams.swa_full = swaFull;
 	contextParams.n_batch = nBatch;
@@ -430,35 +463,9 @@ StudError CreateContextWithDraftModel(const char* slotName,
 	contextParams.n_rs_seq = effectiveDraftTokens > 0 ? static_cast<uint32_t>(effectiveDraftTokens) : 0;
 	contextParams.n_outputs_max = effectiveDraftTokens + 1;
 	contextParams.n_outputs_max_per_seq = effectiveDraftTokens + 1;
-	contextParams.offload_kqv = offloadKQV;
 	contextParams.op_offload = offloadOP;
-	if(flashAttn == 0) contextParams.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_DISABLED;
-	else if(flashAttn == 1) contextParams.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
-	else if(flashAttn == 2) contextParams.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_AUTO;
 	contextParams.n_threads = nThreads;
 	contextParams.n_threads_batch = nThreadsBatch;
-	switch(kType){
-		case 1: contextParams.type_k = GGML_TYPE_Q4_0;
-			break;
-		case 2: contextParams.type_k = GGML_TYPE_Q5_0;
-			break;
-		case 3: contextParams.type_k = GGML_TYPE_Q8_0;
-			break;
-		case 4: contextParams.type_k = GGML_TYPE_F16;
-			break;
-		default: ;
-	}
-	switch(vType){
-		case 1: contextParams.type_v = GGML_TYPE_Q4_0;
-			break;
-		case 2: contextParams.type_v = GGML_TYPE_Q5_0;
-			break;
-		case 3: contextParams.type_v = GGML_TYPE_Q8_0;
-			break;
-		case 4: contextParams.type_v = GGML_TYPE_F16;
-			break;
-		default: ;
-	}
 	constexpr auto initFailedMessage = "llama_init_from_model failed.";
 	{
 		std::lock_guard<std::mutex> logLock(Stud::llamaLogMutex);
@@ -470,6 +477,8 @@ StudError CreateContextWithDraftModel(const char* slotName,
 	}
 	if(!model->session.ctx){
 		if(errorMessage.empty()) errorMessage = initFailedMessage;
+		if(UsesKQuants(contextParams) && errorMessage.find("does not divide n_embd_head_") != std::string::npos)
+			errorMessage += "\nK-quants need head widths divisible by 256. For 128-wide heads, try Q4_1, Q5_1 or Q8_0.";
 		return Stud::Internal::GpuOomDetected() ? StudError::GpuOutOfMemory : StudError::CantCreateContext;
 	}
 	model->contextEpoch = nextContextEpoch.fetch_add(1, std::memory_order_relaxed);

@@ -69,7 +69,7 @@ namespace LMStud{
 				return;
 			}
 			var file = listViewHugFiles.SelectedItems[0];
-			HugDownloadModel($"{_uploader}/{_modelName}", _hugRevision, file.Text, (int)file.Tag);
+			HugDownloadModel($"{_uploader}/{_modelName}", _hugRevision, file.Text, (NativeMethods.HugFileMetadata[])file.Tag);
 		}
 		private void ResetHugResults(){
 			++_hugFileRequest;
@@ -235,23 +235,27 @@ namespace LMStud{
 			});
 		}
 		internal static IEnumerable<ListViewItem> BuildHugModelFileItems(JsonNode siblings, string fileExtension = ".gguf", bool direct = false){
-			var sizes = new Dictionary<string, long?>(StringComparer.Ordinal);
+			var files = new Dictionary<string, NativeMethods.HugFileMetadata>(StringComparer.Ordinal);
 			foreach(var file in siblings){
 				if(!file.IsObject) continue;
 				var name = file.GetString("rfilename") ?? file.GetString("filename");
 				if(name == null || !name.EndsWith(fileExtension, StringComparison.OrdinalIgnoreCase)) continue;
 				if(fileExtension == ".bin" && !IsSpeechCandidate(name, direct)) continue;
-				sizes[name] = file.GetLong("size");
+				var lfs = file["lfs"];
+				files[name] = new NativeMethods.HugFileMetadata{
+					Size = file.GetLong("size") ?? lfs.GetLong("size") ?? -1,
+					Sha256 = lfs.GetString("sha256")
+				};
 			}
-			foreach(var file in sizes.Keys){
-				var parts = Gguf.ShardPaths(file, sizes.Count);
-				if(parts == null || !parts.All(sizes.ContainsKey)) continue;
-				var partSizes = parts.Select(part => sizes[part]).ToArray();
-				var size = partSizes.All(part => part.HasValue) ? $"{partSizes.Sum(part => part.Value/1048576.0):F2} MB" : "";
-				yield return new ListViewItem(new[]{ file, size }){ Tag = parts.Length };
+			foreach(var file in files.Keys){
+				var paths = Gguf.ShardPaths(file, files.Count);
+				if(paths == null || !paths.All(files.ContainsKey)) continue;
+				var parts = paths.Select(path => files[path]).ToArray();
+				var size = parts.All(part => part.Size >= 0) ? $"{parts.Sum(part => part.Size/1048576.0):F2} MB" : "";
+				yield return new ListViewItem(new[]{ file, size }){ Tag = parts };
 			}
 		}
-		private void HugDownloadModel(string repo, string revision, string file, int partCount){
+		private void HugDownloadModel(string repo, string revision, string file, NativeMethods.HugFileMetadata[] parts){
 			var modelsDirectory = Common.ModelsDir;
 			_cancelDownload = false;
 			_downloading = true;
@@ -273,7 +277,7 @@ namespace LMStud{
 				string error = null;
 				var cancelled = false;
 				try{
-					var result = NativeMethods.DownloadHuggingFaceModel(modelsDirectory, _huggingFaceUrl, repo, revision, file, ReportProgress, out var text, out var transferError);
+					var result = NativeMethods.DownloadHuggingFaceModel(modelsDirectory, _huggingFaceUrl, repo, revision, file, ReportProgress, out var text, out var transferError, parts);
 					var detail = NativeMethods.ReadUtf8AndFreeOptional(text);
 					switch(result){
 						case NativeMethods.HugDownloadResult.Success:
@@ -291,6 +295,12 @@ namespace LMStud{
 						case NativeMethods.HugDownloadResult.InvalidSpeechModel:
 							error = string.Format(Resources.Download_Invalid_Speech_Model, detail);
 							break;
+						case NativeMethods.HugDownloadResult.SizeMismatch:
+							error = string.Format(Resources.Download_Size_Mismatch, detail);
+							break;
+						case NativeMethods.HugDownloadResult.ChecksumMismatch:
+							error = string.Format(Resources.Download_Checksum_Mismatch, detail);
+							break;
 						case NativeMethods.HugDownloadResult.TransferFailed:
 							error = detail + "\r\n" + string.Format(Resources.Download_failed_with_error_code___0_, transferError);
 							break;
@@ -306,8 +316,8 @@ namespace LMStud{
 						butDownload.Enabled = true;
 						_downloading = false;
 						if(targetPath != null){
-							var message = partCount == 1 ? string.Format(Resources.Downloaded__0__to___1_, file, targetPath)
-								: string.Format(Resources.Downloaded_GGUF_Parts, partCount, Path.GetDirectoryName(targetPath));
+							var message = parts.Length == 1 ? string.Format(Resources.Downloaded__0__to___1_, file, targetPath)
+								: string.Format(Resources.Downloaded_GGUF_Parts, parts.Length, Path.GetDirectoryName(targetPath));
 							_showDownloadNotification(message, MessageBoxIcon.Information);
 							if(file.EndsWith(".bin", StringComparison.OrdinalIgnoreCase)) PopulateSpeechModels(true, true);
 							else PopulateModels();

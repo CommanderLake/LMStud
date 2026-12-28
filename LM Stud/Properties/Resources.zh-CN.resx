@@ -649,6 +649,12 @@ state 为 null</value>
 <data name="Download_Invalid_Path" xml:space="preserve">
 	<value>仓库文件路径“{0}”无效。</value>
 </data>
+<data name="Download_Size_Mismatch" xml:space="preserve">
+	<value>“{0}”的文件大小与 Hugging Face 列出的大小不符。未替换任何文件。</value>
+</data>
+<data name="Download_Checksum_Mismatch" xml:space="preserve">
+	<value>“{0}”未通过 SHA-256 校验。未替换任何文件。</value>
+</data>
 <data name="Downloaded_GGUF_Parts" xml:space="preserve">
 	<value>已将全部 {0} 个 GGUF 分片下载到“{1}”。</value>
 </data>

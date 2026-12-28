@@ -31,6 +31,8 @@ namespace LMStud.Properties {
         internal static string Download_Invalid_Speech_Model => ResourceManager.GetString("Download_Invalid_Speech_Model", resourceCulture);
         internal static string Download_Invalid_GGUF => ResourceManager.GetString("Download_Invalid_GGUF", resourceCulture);
         internal static string Download_Invalid_Path => ResourceManager.GetString("Download_Invalid_Path", resourceCulture);
+        internal static string Download_Size_Mismatch => ResourceManager.GetString("Download_Size_Mismatch", resourceCulture);
+        internal static string Download_Checksum_Mismatch => ResourceManager.GetString("Download_Checksum_Mismatch", resourceCulture);
         internal static string Downloaded_GGUF_Parts => ResourceManager.GetString("Downloaded_GGUF_Parts", resourceCulture);
         
         private static global::System.Resources.ResourceManager resourceMan;

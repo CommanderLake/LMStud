@@ -2554,7 +2554,7 @@
     <value>MiddleRight</value>
   </data>
   <data name="checkOffloadKQVModel.ToolTip" xml:space="preserve">
-    <value>Offload the KQV ops (including the KV cache) to GPU</value>
+    <value>Run attention on the GPU and store the KV cache there. K-quants and IQ4_NL with Flash Attention use the CPU for both caches.</value>
   </data>
   <data name="&gt;&gt;checkOffloadKQVModel.Name" xml:space="preserve">
     <value>checkOffloadKQVModel</value>
@@ -5721,6 +5721,39 @@
   <data name="comboVType.Items4" xml:space="preserve">
     <value>FP16</value>
   </data>
+  <data name="comboVType.Items5" xml:space="preserve">
+    <value>Q4_1</value>
+  </data>
+  <data name="comboVType.Items6" xml:space="preserve">
+    <value>Q5_1</value>
+  </data>
+  <data name="comboVType.Items7" xml:space="preserve">
+    <value>IQ4_NL</value>
+  </data>
+  <data name="comboVType.Items8" xml:space="preserve">
+    <value>F8_E4M3</value>
+  </data>
+  <data name="comboVType.Items9" xml:space="preserve">
+    <value>BF16</value>
+  </data>
+  <data name="comboVType.Items10" xml:space="preserve">
+    <value>FP32</value>
+  </data>
+  <data name="comboVType.Items11" xml:space="preserve">
+    <value>Q2_K</value>
+  </data>
+  <data name="comboVType.Items12" xml:space="preserve">
+    <value>Q3_K</value>
+  </data>
+  <data name="comboVType.Items13" xml:space="preserve">
+    <value>Q4_K</value>
+  </data>
+  <data name="comboVType.Items14" xml:space="preserve">
+    <value>Q5_K</value>
+  </data>
+  <data name="comboVType.Items15" xml:space="preserve">
+    <value>Q6_K</value>
+  </data>
   <data name="comboVType.Location" type="System.Drawing.Point, System.Drawing">
     <value>119, 98</value>
   </data>
@@ -5731,7 +5764,9 @@
     <value>40</value>
   </data>
   <data name="comboVType.ToolTip" xml:space="preserve">
-    <value>The data type for the V component of the KV cache</value>
+    <value>Cache type for values. Quantized V needs Flash Attention on or automatic.
+Q2_K through Q6_K require a value head width divisible by 256.
+These formats and IQ4_NL keep both caches on the CPU.</value>
   </data>
   <data name="&gt;&gt;comboVType.Name" xml:space="preserve">
     <value>comboVType</value>
@@ -5835,6 +5870,39 @@
   <data name="comboKType.Items4" xml:space="preserve">
     <value>FP16</value>
   </data>
+  <data name="comboKType.Items5" xml:space="preserve">
+    <value>Q4_1</value>
+  </data>
+  <data name="comboKType.Items6" xml:space="preserve">
+    <value>Q5_1</value>
+  </data>
+  <data name="comboKType.Items7" xml:space="preserve">
+    <value>IQ4_NL</value>
+  </data>
+  <data name="comboKType.Items8" xml:space="preserve">
+    <value>F8_E4M3</value>
+  </data>
+  <data name="comboKType.Items9" xml:space="preserve">
+    <value>BF16</value>
+  </data>
+  <data name="comboKType.Items10" xml:space="preserve">
+    <value>FP32</value>
+  </data>
+  <data name="comboKType.Items11" xml:space="preserve">
+    <value>Q2_K</value>
+  </data>
+  <data name="comboKType.Items12" xml:space="preserve">
+    <value>Q3_K</value>
+  </data>
+  <data name="comboKType.Items13" xml:space="preserve">
+    <value>Q4_K</value>
+  </data>
+  <data name="comboKType.Items14" xml:space="preserve">
+    <value>Q5_K</value>
+  </data>
+  <data name="comboKType.Items15" xml:space="preserve">
+    <value>Q6_K</value>
+  </data>
   <data name="comboKType.Location" type="System.Drawing.Point, System.Drawing">
     <value>119, 71</value>
   </data>
@@ -5845,7 +5913,9 @@
     <value>38</value>
   </data>
   <data name="comboKType.ToolTip" xml:space="preserve">
-    <value>The data type for the K component of the KV cache</value>
+    <value>Cache type for keys. For 128-wide heads, try Q4_1 or Q5_1.
+Q2_K through Q6_K require a key head width divisible by 256 and Flash Attention on or automatic.
+With Flash Attention, these formats and IQ4_NL keep both caches on the CPU.</value>
   </data>
   <data name="&gt;&gt;comboKType.Name" xml:space="preserve">
     <value>comboKType</value>
@@ -9116,7 +9186,7 @@ An empty path enables full filesystem access with absolute paths.</value>
     <value>MiddleRight</value>
   </data>
   <data name="checkOffloadKQV.ToolTip" xml:space="preserve">
-    <value>Offload the KQV ops (including the KV cache) to GPU</value>
+    <value>Run attention on the GPU and store the KV cache there. K-quants and IQ4_NL with Flash Attention use the CPU for both caches.</value>
   </data>
   <data name="&gt;&gt;checkOffloadKQV.Name" xml:space="preserve">
     <value>checkOffloadKQV</value>

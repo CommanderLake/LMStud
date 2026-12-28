@@ -194,7 +194,7 @@
     <value>GPU 加速 KQV</value>
   </data>
   <data name="checkOffloadKQVModel.ToolTip" xml:space="preserve">
-    <value>在 GPU 上执行 KQV 运算，并将 KV 缓存存放在 GPU 上。</value>
+    <value>在 GPU 上执行注意力运算并存放 KV 缓存。使用 K 系列量化或在启用 Flash Attention 时使用 IQ4_NL，K 和 V 缓存都存放在 CPU 端。</value>
   </data>
   <data name="label27.Text" xml:space="preserve">
     <value>Min-P：</value>
@@ -876,7 +876,7 @@
     <value>GPU 加速 KQV</value>
   </data>
   <data name="checkOffloadKQV.ToolTip" xml:space="preserve">
-    <value>在 GPU 上执行 KQV 运算，并将 KV 缓存存放在 GPU 上。</value>
+    <value>在 GPU 上执行注意力运算并存放 KV 缓存。使用 K 系列量化或在启用 Flash Attention 时使用 IQ4_NL，K 和 V 缓存都存放在 CPU 端。</value>
   </data>
   <data name="numMtpDraftTokens.ToolTip" xml:space="preserve">
     <value>MTP 每步可生成的最大草稿词元数。设为 0 可禁用 MTP。数值越大，占用的内存越多。</value>
@@ -888,7 +888,9 @@
     <value>默认</value>
   </data>
   <data name="comboVType.ToolTip" xml:space="preserve">
-    <value>KV缓存中V组件的数据类型</value>
+    <value>值（V）的缓存类型。量化 V 缓存需要将 Flash Attention 设为开启或自动。
+Q2_K 至 Q6_K 要求每个 V 头的维度是 256 的倍数。
+选择这些格式或 IQ4_NL 时，K 和 V 缓存都存放在 CPU 端。</value>
   </data>
   <data name="label39.Text" xml:space="preserve">
     <value>V 缓存类型：</value>
@@ -897,7 +899,9 @@
     <value>默认</value>
   </data>
   <data name="comboKType.ToolTip" xml:space="preserve">
-    <value>KV缓存中K组件的数据类型</value>
+    <value>键（K）的缓存类型。每个头的维度为 128 时，可选 Q4_1 或 Q5_1。
+Q2_K 至 Q6_K 要求每个 K 头的维度是 256 的倍数，且 Flash Attention 设为开启或自动。
+启用 Flash Attention 时，选择这些格式或 IQ4_NL 会将 K 和 V 缓存都存放在 CPU 端。</value>
   </data>
   <data name="label38.Text" xml:space="preserve">
     <value>K 缓存类型：</value>

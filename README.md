@@ -24,7 +24,7 @@ Windows 7 or later · x64 · .NET Framework 4.8 · No Electron · No telemetry
 2. In **Settings**, point **Models folder** at the folder containing your GGUF and click **Apply**.
 3. Open **Models**, select the model and click **Load Into Main**. In **Chat**, type a message and press **Enter**.
 
-**Need a model?** Pick an existing folder in step 2, then search the **Hugging Face** tab for a chat or instruct model. Select a repository and a GGUF, then click **Download**. LM Stud downloads all parts of a split GGUF together.
+**Need a model?** Pick an existing folder in step 2, then search the **Hugging Face** tab for a chat or instruct model. Select a repository and a GGUF, then click **Download**. LM Stud downloads all parts of a split GGUF together. Before replacing any files, it checks each part against the file size and SHA-256 checksum when Hugging Face provides them.
 
 ### The one-button lift
 
@@ -66,6 +66,7 @@ Two local slots with the same GGUF and matching load settings share the weights.
 - **Voice models** — Select **Speech** on the **Hugging Face** tab to browse Whisper, Parakeet and Silero VAD models. Search by name, enter an `owner/repository` or paste a repository URL. Clear the search and click **Go** to return to the suggestions.
 - **Voice input** — Under **Settings → Voice Input**, choose a Whisper or Parakeet model, select **CPU** or a GPU under **Device**, then click **Apply**. LM Stud detects the engine from the file. For Parakeet, use a GGML `.bin` from [ggml-org/parakeet-GGUF](https://huggingface.co/ggml-org/parakeet-GGUF/tree/main). Language and temperature apply only to Whisper. If the selected GPU is unavailable, transcription falls back to the CPU. Basic VAD and Silero VAD always use the CPU. On the Chat tab, **Voice input** listens and **TTS** reads replies using Windows speech synthesis.
 - **Hardware** — In **Models → Slots**, choose **Automatic**, **Selected devices** or **No model offload** for a local slot. Use **Save Selected** and reload the slot. Adjust GPU layers, context size, Flash Attention and K/V cache types in **Settings**.
+- **KV cache** — For 128-wide attention heads, try Q4_1 or Q5_1. Q2_K through Q6_K require head widths divisible by 256. Set **Flash Attention** to on or automatic for K-quants or a quantized V cache. K-quants and IQ4_NL with Flash Attention keep both caches on the CPU even when model layers run on the GPU.
 - **Per-model settings** — Select a GGUF to inspect **Metadata**, extract its Jinja template or override the global settings under **Model Settings**. LM Stud uses the slot’s prompt override first, then the model’s, then the global prompt.
 - **Speculative decoding** — For a model with an MTP head, set **MTP Draft Tokens** above zero. For a matching DSpark or DFlash2 GGUF, pick the target model first and use **Model Settings → Speculative draft model**. External drafts need a text-only context. If the draft fails to load, LM Stud reports why and continues with the target.
 

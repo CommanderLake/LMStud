@@ -1731,13 +1731,26 @@ namespace LMStud
 			// 
 			resources.ApplyResources(this.comboVType, "comboVType");
 			this.comboVType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+			this.comboVType.DropDownWidth = 100;
 			this.comboVType.FormattingEnabled = true;
 			this.comboVType.Items.AddRange(new object[] {
             resources.GetString("comboVType.Items"),
             resources.GetString("comboVType.Items1"),
             resources.GetString("comboVType.Items2"),
             resources.GetString("comboVType.Items3"),
-            resources.GetString("comboVType.Items4")});
+            resources.GetString("comboVType.Items4"),
+            resources.GetString("comboVType.Items5"),
+            resources.GetString("comboVType.Items6"),
+            resources.GetString("comboVType.Items7"),
+            resources.GetString("comboVType.Items8"),
+            resources.GetString("comboVType.Items9"),
+            resources.GetString("comboVType.Items10"),
+            resources.GetString("comboVType.Items11"),
+            resources.GetString("comboVType.Items12"),
+            resources.GetString("comboVType.Items13"),
+            resources.GetString("comboVType.Items14"),
+            resources.GetString("comboVType.Items15")});
+			this.comboVType.MaxDropDownItems = 16;
 			this.comboVType.Name = "comboVType";
 			this.toolTip1.SetToolTip(this.comboVType, resources.GetString("comboVType.ToolTip"));
 			// 
@@ -1755,13 +1768,26 @@ namespace LMStud
 			// 
 			resources.ApplyResources(this.comboKType, "comboKType");
 			this.comboKType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+			this.comboKType.DropDownWidth = 100;
 			this.comboKType.FormattingEnabled = true;
 			this.comboKType.Items.AddRange(new object[] {
             resources.GetString("comboKType.Items"),
             resources.GetString("comboKType.Items1"),
             resources.GetString("comboKType.Items2"),
             resources.GetString("comboKType.Items3"),
-            resources.GetString("comboKType.Items4")});
+            resources.GetString("comboKType.Items4"),
+            resources.GetString("comboKType.Items5"),
+            resources.GetString("comboKType.Items6"),
+            resources.GetString("comboKType.Items7"),
+            resources.GetString("comboKType.Items8"),
+            resources.GetString("comboKType.Items9"),
+            resources.GetString("comboKType.Items10"),
+            resources.GetString("comboKType.Items11"),
+            resources.GetString("comboKType.Items12"),
+            resources.GetString("comboKType.Items13"),
+            resources.GetString("comboKType.Items14"),
+            resources.GetString("comboKType.Items15")});
+			this.comboKType.MaxDropDownItems = 16;
 			this.comboKType.Name = "comboKType";
 			this.toolTip1.SetToolTip(this.comboKType, resources.GetString("comboKType.ToolTip"));
 			// 
